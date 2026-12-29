@@ -45,7 +45,7 @@ def card(path, small, title, cells, big="", under=(), known=0):
 
 
 def score(path, small, title, rows):
-    """악보 그림. rows: [(이름, 악기 번호, 기록)]. 검은 줄이 음표, 빨간 칸이 빠진 시간."""
+    """악보 그림. rows: [(이름, 악기 번호, 기록)]. 검은 줄이 음표, 빨간 칸이 망가진 시간."""
     im = Image.new("RGB", (1200, 630), "white")
     d = ImageDraw.Draw(im)
     d.text((64, 42), small, font=font(32, False), fill=SUB)
@@ -68,7 +68,7 @@ def score(path, small, title, rows):
         for a, b in spans(rec["cells"]):
             d.rectangle((at(a), y, max(at(a) + 2, at(b)), y + tall), fill=RED)
     d.text((64, 556), "그거, 고장 안 나요?", font=font(34), fill=INK)
-    d.text((1136, 562), "빨간 칸은 고장 나서 악기가 빠진 시간", font=font(28, False), fill=RED, anchor="ra")
+    d.text((1136, 562), "빨간 칸은 고장 나서 노래가 망가진 시간", font=font(28, False), fill=RED, anchor="ra")
     path.parent.mkdir(parents=True, exist_ok=True)
     im.quantize(32).save(path, optimize=True)
 

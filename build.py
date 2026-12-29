@@ -457,7 +457,7 @@ class Site:
         return {"start": self.w.days[0].isoformat(), "off": [int(x) for x in self.w.off], "recs": recs, "cats": cats, "one": one, "my": self.u("/mine/")}
 
     LABEL = "지난 30일, 30초로 듣기"
-    ASK = '<button class="line thin" id="ask">지금도 다 연주하고 있나 물어보기</button><p class="still" id="still" role="status" hidden></p>'
+    ASK = '<button class="line thin" id="ask">지금은 멀쩡한지 물어보기</button><p class="still" id="still" role="status" hidden></p>'
 
     def seats(self, groups, solo=False, fixed=False):
         """[(품목, 기록이 있는 서비스들)] → 밴드 자리 목록(HTML)과 화면에 넘길 자료"""
@@ -483,8 +483,8 @@ class Site:
         n = len(set().union(*[r["s"]["rec"]["cells"] for _, (r,) in got]))
         top = max(range(len(got)), key=lambda i: got[i][1][0]["s"]["rec"]["hours"])
         t = got[top][1][0]["s"]
-        first = (f'30일 720시간 가운데 <b>{n}시간</b>은 누군가 빠져 있었어요. 가장 오래 빠진 건 {band.SCORE[band.LINE[top]]["name"]}, {e(t["name"])} {t["rec"]["hours"]}시간.' if n else "30일 내내 아무도 안 빠졌어요.")
-        return (f'<section class="band group" id="band"><p>{who} {len(got)}곳이 악기를 하나씩 맡았어요. 고장 글이 걸려 있던 시간에는 그 소리가 빠져요.</p><button class="go" id="bp">{self.LABEL}</button>'
+        first = (f'30일 720시간 가운데 <b>{n}시간</b>은 노래가 망가져요. 가장 오래 망가뜨린 건 {band.SCORE[band.LINE[top]]["name"]}, {e(t["name"])} {t["rec"]["hours"]}시간.' if n else "30일 내내 한 번도 안 망가져요.")
+        return (f'<section class="band group" id="band"><p>{who} {len(got)}곳이 악기를 하나씩 맡았어요. 고장 글이 걸려 있던 시간에는 노래가 망가져요.</p><button class="go" id="bp">{self.LABEL}</button>'
                 f'<p class="now" id="now" aria-live="polite">{first}</p><p class="oops" id="oops" role="status" hidden></p>{score}{self.ASK}</section>'), self.pack(got) | {"band": js}
 
     def stat(self, s):
@@ -534,8 +534,8 @@ class Site:
         a, b_, m = self.swap()
         one = f'<button class="line" id="one">{e(a["name"])}만 {e(b_["name"])}{ro(b_["name"])} 바꾸면 <i>{n}→{m}시간</i></button>' if a and n - m > 2 else '<button class="line" id="one" hidden></button>'
         body = (f'<section class="band" id="band"><div class="front"><h1>그거, <br><b>고장</b> 안 나요?</h1>'
-                f'<p class="lead">AI가 많이 추천한 서비스 {len(first)}곳이 지난 30일을 30초로 연주해요. 고장 난 시간에는 그 악기가 빠져요. 1년 치 결제하기 전날 밤에 들어 보세요.</p>'
-                f'<button class="go" id="bp">{self.LABEL}</button><p class="now" id="now" aria-live="polite">30일 720시간 가운데 <b>{n}시간</b>은 누군가 빠져 있었어요. 가장 오래 빠진 건 {ins}, <a href="{self.link(top)}">{e(top["name"])} {top["rec"]["hours"]}시간</a>.</p><p class="oops" id="oops" role="status" hidden></p></div>'
+                f'<p class="lead">AI가 많이 추천한 서비스 {len(first)}곳이 지난 30일을 30초로 연주해요. 고장 난 시간에는 노래가 망가져요. 1년 치 결제하기 전날 밤에 들어 보세요.</p>'
+                f'<button class="go" id="bp">{self.LABEL}</button><p class="now" id="now" aria-live="polite">30일 720시간 가운데 <b>{n}시간</b>은 노래가 망가져요. 가장 오래 망가뜨린 건 {ins}, <a href="{self.link(top)}">{e(top["name"])} {top["rec"]["hours"]}시간</a>.</p><p class="oops" id="oops" role="status" hidden></p></div>'
                 f'<div class="stage">{score}</div><div class="after"><p class="tell">빨간 칸이 고장 글이 걸려 있던 시간이에요. 누르면 무슨 일이었는지 보여요. AI 답에 많이 나온 곳일수록 크게 연주해요. 이름을 누르면 내가 쓰는 것으로 바뀌고, 다음에 열면 그사이 달라진 시간을 알려 줘요.</p>'
                 f'<div class="acts">{one}<button class="line thin half" id="least">다 바꾸면 <i>{n}→{self.calm()[1]}시간</i></button><button class="line thin half" id="work" aria-pressed="false">평일 낮 고장만</button>{self.ASK}<button class="again" id="send">이 밴드 보내기</button><button class="again" id="pic">그림으로 저장</button><a class="again" href="{self.u("/mine/")}">한 품목에서 둘 이상 쓴다면</a></div>'
                 f'<p class="small">고장 시간만 견준 거라 값과 기능은 따로 보세요. 품목마다 고장 기록이 있는 곳 가운데 AI 답에 가장 많이 나온 곳을 앉혔어요. AI {a0["n"]}/{cats[0]["answers"]}는 답 {cats[0]["answers"]}개 중 {a0["n"]}개에 그 이름이 나왔다는 뜻이에요(<a href="{GR}" rel="noopener">GenRank.com</a>, {self.period()}). 흐린 칸은 기록을 못 읽은 날이라 작게 연주해요. 곡과 소리는 직접 만들었어요.</p></div></section>')
@@ -668,8 +668,8 @@ class Site:
             q = "".join(f'<li>“{e(l["t"])}” <span class="k">{e(l["ai"])}, {md(day(l["w"]))} 주 <a href="{GR}/q/{urllib.parse.quote(l["q"])}" rel="noopener">답 원문(GenRank.com)</a></span></li>' for l in b["lines"][:3])
             body += f'<section><h2>AI는 이렇게 말해요</h2><p>{self.period()} 동안 {e(nm)}{jo(nm, "을", "를")} 콕 집어 ‘안정적’이라고 한 답이 <b>{len(b["answers"])}개</b> 있었어요. {f"고장 이야기를 한 답은 {len(self.said['talk'][s['id']])}개예요." if s["id"] in self.said["talk"] else "고장 이야기를 한 답은 없었어요."}</p>' + (f'<ul class="facts say3">{q}</ul>' if q else "") + "</section>"
         score, js = self.seats([(c, [r])], True)
-        body += (f'<section class="band solo" id="band"><h2>{e(nm)}{jo(nm, "이", "가")} 휘파람을 맡으면</h2><p>하루가 1초인 30초 노래예요. 고장 글이 걸려 있던 시간에는 휘파람이 빠지고, 나머지 악기만 들려요.</p>'
-                 f'<button class="go" id="bp">{self.LABEL}</button><p class="now" id="now" aria-live="polite">{f"30일 720시간 가운데 <b>{rec["hours"]}시간</b>은 휘파람 소리가 빠져요." if n else "30일 동안 한 번도 안 빠져요. 끝까지 이어져요."}</p><p class="oops" id="oops" role="status" hidden></p>{score}</section>')
+        body += (f'<section class="band solo" id="band"><h2>{e(nm)}{jo(nm, "이", "가")} 휘파람을 맡으면</h2><p>하루가 1초인 30초 노래예요. 고장 글이 걸려 있던 시간에는 휘파람이 렉 걸리고 노래가 망가져요.</p>'
+                 f'<button class="go" id="bp">{self.LABEL}</button><p class="now" id="now" aria-live="polite">{f"30일 720시간 가운데 <b>{rec["hours"]}시간</b>은 노래가 망가져요." if n else "30일 동안 한 번도 안 망가져요."}</p><p class="oops" id="oops" role="status" hidden></p>{score}</section>')
         body += (f'<div class="two"><section class="care" id="care"><h2>1년 치 냈다면, 다시 낼 때 알림</h2><p>결제한 날을 넣으면 갱신 2주 전에 이 기록을 다시 보라고 달력에 넣어 드려요.</p>'
                  f'<div class="care-in"><label>결제한 날<input type="date" id="bought"></label><label>기간<select id="yrs"><option value="1">1년</option><option value="2">2년</option><option value="3">3년</option></select></label></div>'
                  f'<button class="line" id="ics">달력에 넣기</button></section>')
