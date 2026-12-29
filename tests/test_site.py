@@ -11,6 +11,7 @@ import unittest
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 import build  # noqa: E402
+import month  # noqa: E402
 
 DIST = ROOT / "dist"
 SAMPLE = not (ROOT / "data/incidents.json").exists()
@@ -149,40 +150,68 @@ class Pages(unittest.TestCase):
             seen += 1
         self.assertGreater(seen, 20)
 
-    def test_band_drops_out_for_exactly_the_written_hours(self):
-        """밴드의 빈칸, 소리를 끄는 시간, 글로 적은 시간이 모두 같다."""
-        for t in (t for t in self.html.values() if 'id="band"' in t):
-            d = json.loads(re.search(r'id="d">(.*?)</script>', t, re.S).group(1))
-            on, rows = set(), re.findall(r'<li class="seat[^"]*".*?</li>', t, re.S)
-            self.assertEqual(len(rows), len(d["band"]["seats"]))
-            for s, li in zip(d["band"]["seats"], rows):
-                h = {x for a, b, *_ in d["recs"][d["cats"][s["c"]]["items"][s["pick"]]["r"]]["h"] for x in range(a, b)}
-                self.assertEqual(len(h), int(re.search(r'class="h" href="[^"]+"><b>(\d+)</b>', li).group(1)))
-                drawn = {x for a, w in re.findall(r"M(\d+) 0h(\d+)v40", li.split('class="real"')[1].split("</svg>")[0]) for x in range(int(a), int(a) + int(w))}
-                self.assertTrue(h <= drawn and len(drawn - h) <= len(d["recs"]) * 40)
-                on |= h
-            if on:
-                self.assertEqual(len(on), int(re.search(r"720시간 가운데 <b>(\d+)시간", t).group(1)))
+    def test_red_days_are_the_same_everywhere(self):
+        """큰 숫자, 달력의 빨간 칸, 화면에 넘긴 자료로 센 빨간 날이 모두 같다."""
+        t = (DIST / "index.html").read_text(encoding="utf-8")
+        d = json.loads(re.search(r'id="d">(.*?)</script>', t, re.S).group(1))
+        red = {i for s in d["month"]["seats"] for i, m in d["recs"][d["cats"][s["c"]]["items"][s["pick"]]["r"]]["m"] if m >= 60}
+        self.assertEqual(len(red), int(re.search(r'<span id="n">(\d+)</span>일', t).group(1)))
+        self.assertEqual(red, {int(i) for i in re.findall(r'class="day red" data-d="(\d+)"', t)})
+        self.assertEqual(len(re.findall(r'class="day[^"]*" data-d="', t)), len(d["month"]["days"]))
+        ten = re.search(r'id="ten">(.*?)</ol>', t, re.S).group(1).split("<li>")[1:]
+        self.assertEqual(len(ten), len(d["month"]["seats"]))
+        for s, li in zip(d["month"]["seats"], ten):
+            c = d["cats"][s["c"]]
+            x = c["items"][s["pick"]]
+            one = {i for i, m in d["recs"][x["r"]]["m"] if m >= 60}
+            self.assertEqual(len(one), int(re.search(r'class="h" href="[^"]+"><b>(\d+)</b>일', li).group(1)))
+            self.assertEqual({i * 10 for i in one}, {int(a) for a in re.findall(r"M(\d+) 0h9", li.split('class="on"')[1])})
+            self.assertIn(f'>{int(x["n"] / c["total"] * 100 + .5)}%</a>', li)
+
+    def test_an_hour_of_a_working_day_makes_it_red(self):
+        """평일 9~18시에 한 시간 넘게 걸려 있어야 빨간 날이다. 밤, 주말, 공휴일은 세지 않고, 겹친 글은 한 번만 센다."""
+        w = build.Window("2026-12-29 11:30")
+        self.assertEqual(len(w.workdays), 20)                                    # 11월 30일~12월 28일의 평일에서 성탄절을 뺀 날
+        r = lambda *x: build.read_record(rec(*x), w)["min"]
+        at = lambda day: w.workdays.index(day - 29 if day > 28 else day + 1)       # 12월 day일의 차례
+        self.assertEqual(r(("2026-12-07T02:58Z", "2026-12-07T17:33Z")), {at(7): 362})      # 11:58부터 퇴근까지
+        self.assertEqual(r(("2026-12-07T10:00Z", "2026-12-07T23:00Z")), {})                # 저녁 7시부터 다음 날 아침 8시
+        self.assertEqual(r(("2026-12-05T01:00Z", "2026-12-06T01:00Z"), ("2026-12-25T01:00Z", "2026-12-25T05:00Z")), {})
+        self.assertEqual(r(("2026-12-08T01:00Z", "2026-12-08T02:00Z"), ("2026-12-08T01:30Z", "2026-12-08T02:30Z")), {at(8): 90})
+        self.assertEqual(month.days({"min": {0: 59, 1: 60}}), 1)
+
+    def test_page_and_browser_use_the_same_rule(self):
+        js = (ROOT / "static/month.js").read_text(encoding="utf-8")
+        n = lambda k: int(re.search(rf"\b{k} = (\d+)", js).group(1))
+        self.assertEqual((n("OPEN"), n("OPEN") + n("DAY"), n("RED")), (month.OPEN, month.CLOSE, month.RED))
+
+    def test_calendar_rows(self):
+        """줄마다 월요일부터 금요일까지이고, 일하는 날이 한 번씩 차례로 나온다."""
+        for at in ("2026-12-29 11:30", "2027-01-04 09:00", "2027-01-11 09:00", "2027-02-01 09:00"):
+            w = build.Window(at)
+            five = month.weeks(w)
+            self.assertTrue(all(len(x) == 5 and x[0][0].weekday() == 0 for x in five))
+            self.assertLessEqual(len(five), 6)
+            self.assertEqual([i for x in five for _, i in x if isinstance(i, int)], list(range(len(w.workdays))))
 
     def test_words_come_before_drawings(self):
-        """첫 글의 앞 5,000자 안에 제목, AI 답의 0개, 바꾸기 단추, 자료 옆 GenRank.com 링크가 있다. 악보와 악기 그림은 뒤에 온다."""
+        """첫 글의 앞 5,000자 안에 제목, 빨간 날 수, AI 답의 0개, 자료 옆 GenRank.com 링크, 달력이 있다. 그림은 뒤에 온다."""
         t = (DIST / "index.html").read_text(encoding="utf-8")
         front = t[:5000]
-        for w in ("<h1>", 'class="zero"', 'id="bp"', 'id="one"', "네 주"):
+        for w in ("<h1>", 'id="n"', "고장 이야기를 한 답은", 'href="https://www.genrank.com/ko-kr"', 'id="cal"', "네 주"):
             self.assertIn(w, front)
-        self.assertGreaterEqual(len(re.findall(r'href="https://www\.genrank\.com/ko-kr/e/[^"]+"', front)), 3)
         for f, t in self.html.items():
             self.assertLess(t.index("<h1"), 2600, f)
             self.assertNotIn("<symbol", t[:t.index("</main>")], f)
 
-    def test_there_is_a_calmer_seat_to_slap_to(self):
-        """고장 난 자리를 탁 치면 옮겨 갈 곳: 같은 품목에서 AI 답에 나온 곳이고, 30일 치 기록이 있고, 고장 시간이 더 짧다."""
+    def test_there_is_a_calmer_place_to_move_to(self):
+        """바꿔 앉힐 곳은 같은 품목에서 AI 답에 나온 곳이고, 30일 치 기록이 있고, 빨간 날이 더 적다."""
         d = json.loads(re.search(r'id="d">(.*?)</script>', (DIST / "index.html").read_text(encoding="utf-8"), re.S).group(1))
-        size = lambda x: len({h for a, b, *_ in d["recs"][x["r"]]["h"] for h in range(a, b)})
+        red = lambda x: sum(m >= 60 for _, m in d["recs"][x["r"]]["m"])
         whole = lambda x: d["recs"][x["r"]]["z"] - d["recs"][x["r"]]["k"] >= 624
-        broken = [c for c in d["cats"] if size(c["items"][0])]
-        calmer = [c for c in broken if any(whole(x) and x["n"] > 0 and x["j"] == c["items"][0]["j"] and size(x) < size(c["items"][0]) for x in c["items"][1:])]
-        self.assertGreaterEqual(len(calmer), 3)
+        broken = [c for c in d["cats"] if red(c["items"][0])]
+        self.assertTrue(broken)
+        self.assertTrue(any(whole(x) and x["n"] > 0 and x["j"] == c["items"][0]["j"] and red(x) < red(c["items"][0]) for c in broken for x in c["items"][1:]))
 
     def test_a_stand_in_does_the_same_job(self):
         """대신 쓸 곳은 같은 일을 하는 곳이다: 재피어(자동화) 자리에 글라이드(앱 만들기)를 권하지 않는다."""
@@ -195,15 +224,6 @@ class Pages(unittest.TestCase):
                 self.assertEqual(x["j"], mixed.get(key, {}).get(x["id"], ""))
                 self.assertTrue(key not in mixed or x["j"], (key, x["id"], "무슨 일을 하는 곳인지 안 적혀 있음"))
 
-    def test_row_height_is_the_same_rule_on_both_sides(self):
-        """고장이 길수록 줄이 굵다. 미리 만든 글과 화면이 같은 셈을 쓴다."""
-        import band
-        js = (ROOT / "static/band.js").read_text(encoding="utf-8")
-        a, top, k = re.search(r"Math\.round\((\d+) \+ Math\.min\((\d+), ([\d.]+) \* Math\.sqrt\(h\)\)\)", js).groups()
-        for h in (0, 1, 2, 8, 39, 96, 300):
-            self.assertEqual(band.tall(h), int(int(a) + min(int(top), float(k) * h ** .5) + .5))
-        self.assertLess(band.tall(0), band.tall(96))
-
     def test_home_screen_icon(self):
         m = json.loads((DIST / "manifest.webmanifest").read_text(encoding="utf-8"))
         self.assertEqual(m["start_url"], "/gojang/now/")
@@ -211,11 +231,11 @@ class Pages(unittest.TestCase):
             self.assertTrue((DIST / i["src"].removeprefix("/gojang/")).exists())
 
     def test_one_swap_is_the_best_single_swap(self):
-        """'하나만 바꾸면'의 시간이, 열 자리에서 한 자리만 바꾸는 모든 경우 가운데 가장 짧다."""
+        """'하나만 바꾸면'의 날 수가, 열 자리에서 한 자리만 바꾸는 모든 경우 가운데 가장 적다."""
         t = (DIST / "index.html").read_text(encoding="utf-8")
-        a, b, n, m = re.search(r'id="one">(.+?)만 (.+?)(?:으로|로) 바꾸면 <i>(\d+)→(\d+)시간', t).groups()
+        a, b, n, m = re.search(r'id="one">(.+?)만 (.+?)(?:으로|로) 바꾸면 <i>(\d+)→(\d+)일', t).groups()
         d = json.loads(re.search(r'id="d">(.*?)</script>', t, re.S).group(1))
-        on = lambda x: {h for i in d["recs"][x["r"]]["h"] for h in range(i[0], i[1])}
+        on = lambda x: {i for i, m in d["recs"][x["r"]]["m"] if m >= 60}
         whole = lambda x: d["recs"][x["r"]]["z"] - d["recs"][x["r"]]["k"] >= 624
         seats = [[x for x in c["items"] if x["j"] == c["items"][0]["j"]] for c in d["cats"]]        # 같은 일을 하는 곳끼리만
         every = {(s[0]["name"], x["name"]): len(set().union(on(x), *[on(o[0]) for j, o in enumerate(seats) if j != i])) for i, s in enumerate(seats) for x in s[1:] if whole(x)}
@@ -235,16 +255,6 @@ class Pages(unittest.TestCase):
             if f.parent.parent.name == "s":
                 self.assertRegex(t, r'id="still" role="status">[^<]*<a href="https://', f)
 
-    def test_share_written_once_is_the_same_everywhere(self):
-        """악보 줄의 비율이 화면에 넘긴 자료로 셈한 것과 같다(반은 올린다)."""
-        for f, t in self.html.items():
-            if 'id="band"' not in t:
-                continue
-            d = json.loads(re.search(r'id="d">(.*?)</script>', t, re.S).group(1))
-            for s, li in zip(d["band"]["seats"], re.findall(r'<li class="seat[^"]*".*?</li>', t, re.S)):
-                c = d["cats"][s["c"]]
-                self.assertIn(f'>{int(c["items"][s["pick"]]["n"] / c["total"] * 100 + .5)}%</a>', li, f)
-
     def test_now_page_has_every_recorded_service_and_a_way_on(self):
         """지금 고장 난 곳: 기록이 있는 서비스가 모두 있고, 저마다 상태 페이지 링크와 대신 쓸 곳을 고를 품목이 있다."""
         t = (DIST / "now/index.html").read_text(encoding="utf-8")
@@ -259,21 +269,9 @@ class Pages(unittest.TestCase):
             if f.parent.parent.name == "s":
                 self.assertRegex(t, r'<a href="https://[^"]+" rel="noopener">[^<]+ 요금 보러 가기', f)
 
-    def test_calmer_choice_is_really_calmer(self):
-        t = (DIST / "index.html").read_text(encoding="utf-8")
-        n, m = map(int, re.search(r'id="least">.*?<i>(\d+)→(\d+)시간', t).groups())
-        d = json.loads(re.search(r'id="d">(.*?)</script>', t, re.S).group(1))
-        size = lambda x: len({h for a, b, *_ in d["recs"][x["r"]]["h"] for h in range(a, b)})
-        whole = lambda x: d["recs"][x["r"]]["z"] - d["recs"][x["r"]]["k"] >= 624
-        pick = [min([x for x in c["items"] if whole(x) and x["j"] == c["items"][0]["j"]] or c["items"][:1], key=size) for c in d["cats"]]
-        self.assertEqual(len({h for x in pick for a, b, *_ in d["recs"][x["r"]]["h"] for h in range(a, b)}), m)
-        self.assertLess(m, n)
-
-    def test_song(self):
-        notes = json.loads((ROOT / "data/score.json").read_text(encoding="utf-8"))
-        self.assertEqual(len(notes), 10)
-        self.assertTrue(all(0 <= t < 30 and 0 <= y <= 1 and 0 < d < 5 for x in notes for t, y, d in x["notes"]))
-        self.assertTrue(all((DIST / f"static/band/{i}.mp3").stat().st_size > 100_000 for i in range(11)))
+    def test_song_files(self):
+        self.assertTrue(all((DIST / f"static/song/{i}.mp3").stat().st_size > 100_000 for i in range(1, 11)))
+        self.assertEqual(sorted(month.SEAT.values()), list(range(10)))
 
     def test_every_question_has_a_page(self):
         for c in json.loads((ROOT / "data" / FILES[0]).read_text(encoding="utf-8"))["categories"].values():
@@ -284,7 +282,7 @@ class Pages(unittest.TestCase):
     def test_a_link_to_the_source_beside_every_count(self):
         """AI 답에 나온 수가 적힌 줄마다 그 자료가 나온 GenRank.com 쪽으로 가는 링크가 있다."""
         for f, t in self.html.items():
-            for li in re.findall(r"<li>(?:(?!</li>).)*?\d+/\d+</span>.*?</li>", t, re.S) + re.findall(r'<li class="seat[^"]*".*?</li>', t, re.S):
+            for li in re.findall(r"<li>(?:(?!</li>).)*?\d+/\d+</span>.*?</li>", t, re.S) + re.findall(r'<li><span class="who">.*?</li>', t, re.S):
                 self.assertRegex(li, r'href="https://www\.genrank\.com/ko-kr/e/', f)
 
     def test_quotes_are_said_word_for_word(self):

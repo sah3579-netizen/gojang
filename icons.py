@@ -25,10 +25,10 @@ ICON = {
 ORDER = list(ICON)
 
 
-# 탁 치는 손바닥과 세 줄
-TAK = ('<g transform="rotate(-28 15 13)">' + s("M9 13V6.6a1.5 1.5 0 0 1 3 0V12M12 11.6V4.3a1.5 1.5 0 0 1 3 0v7.3M15 11.7V5a1.5 1.5 0 0 1 3 0v7M18 12.2V7.4a1.5 1.5 0 0 1 3 0V15c0 4-2.4 6.8-6.2 6.8-3 0-4.6-1.3-6-3.6l-2.6-4.3c-.9-1.5.9-2.9 2.1-1.7L9.8 14", 1.9)
-       + "</g>" + s("M2.5 12.5l-1.7 1M4.2 7.2 2.2 6.2M7.8 3.2 7 1.2", 1.9))
-
-
 def symbols():
-    return "".join(f'<symbol id="i{i}" viewBox="0 0 24 24">{ICON[n]}</symbol>' for i, n in enumerate(ORDER)) + f'<symbol id="tak" viewBox="0 0 28 24">{TAK}</symbol>'
+    return "".join(f'<symbol id="i{i}" viewBox="0 0 24 24">{ICON[n]}</symbol>' for i, n in enumerate(ORDER))
+
+
+def sheet():
+    """한 쪽에 한 번만 넣는 악기 그림 열 개."""
+    return f'<svg width="0" height="0" aria-hidden="true" style="position:absolute">{symbols()}</svg>'

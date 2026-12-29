@@ -15,7 +15,8 @@ import shutil
 import sys
 import urllib.parse
 
-import band
+import icons
+import month
 from read_answers import talks
 
 ROOT = pathlib.Path(__file__).parent
@@ -91,6 +92,7 @@ class Window:
         self.start = self.end - dt.timedelta(days=DAYS)
         self.days = [(self.start + dt.timedelta(days=i)).date() for i in range(DAYS)]
         self.off = [d.weekday() > 4 or d.isoformat() in HOLIDAY for d in self.days]
+        self.workdays = [i for i, x in enumerate(self.off) if not x]      # 30일 가운데 일하는 날
         self.label = f"{md(self.days[0])}~{md(self.days[-1])}"
 
     def span(self, a, b):
@@ -129,7 +131,7 @@ def read_record(raw, w):
     big = max(hits, key=lambda h: h["b"] - h["a"], default=None)
     top = big["b"] - big["a"] if big else 0
     rest = len({c for h in hits if h is not big for c in range(h["a"], h["b"])})
-    return {"hits": hits, "cells": cells, "hours": len(cells), "top": top, "rest": rest, "full": last - known >= FULL, "before": before, "span": round((last - known) / 24), "work": sum(w.work(h) for h in cells), "known": known, "last": last, "how": raw["how"], "from": raw["from"], "read": when(raw["read"]), "ok": raw["ok"], "listed": (raw.get("list") or [0, ""])[0], "newest": (raw.get("list") or [0, ""])[1]}
+    return {"hits": hits, "min": month.minutes(hits, w, when(raw["read"])), "cells": cells, "hours": len(cells), "top": top, "rest": rest, "full": last - known >= FULL, "before": before, "span": round((last - known) / 24), "work": sum(w.work(h) for h in cells), "known": known, "last": last, "how": raw["how"], "from": raw["from"], "read": when(raw["read"]), "ok": raw["ok"], "listed": (raw.get("list") or [0, ""])[0], "newest": (raw.get("list") or [0, ""])[1]}
 
 
 def ours(s, title):
@@ -440,15 +442,15 @@ class Site:
         return f'<section><h2>AI에게 물은 말</h2><ul class="asks">{q}</ul><p class="src">AI 여섯 곳, {self.period()}, 답 {c["answers"]}개. 출처: {g}</p></section>'
 
     def page(self, path, title, desc, body, og="home", data=None, cls=""):
-        song = "band" in (data or {})
+        cal = "month" in (data or {})
         nav = f'<header class="top"><a class="logo" href="{self.u("/")}">{NAME}</a> <nav><a href="{self.u("/now/")}">지금 고장?</a> <a href="{self.u("/mine/")}">내 것만</a> <a href="{self.u("/facts/")}">발견</a> <a href="{self.u("/how/")}">세는 법</a></nav></header>'
         foot = (f'<footer><p>고장 기록은 회사가 자기 상태 페이지에 스스로 올린 글이에요. 한 기능만 고장 난 것도 들어 있고, 솔직하게 자주 올리는 곳이 많아 보일 수 있어요. 품질 순위가 아니에요. 광고와 제휴 링크는 없어요.</p>'
                 f'<p>추천 이름과 횟수 출처: <a href="{GR}" rel="noopener">GenRank.com</a>, {self.period()}. 고장 기록은 각 회사의 상태 페이지, {self.w.label}.</p>'
                 f'<p>숫자가 다르면 <a href="{REPO}/issues/new?title={urllib.parse.quote("숫자 고쳐 주세요: ")}" rel="noopener">알려 주세요</a>. 다시 보고 고친 날을 적을게요. <a href="{self.u("/how/")}" style="white-space:nowrap">세는 법</a></p></footer>')
         blob = f'<script type="application/json" id="d">{json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")}</script>' if data else ""
-        # 악보와 악기 그림은 맨 뒤에 둔다. 글만 읽는 사람과 검색엔진이 제목과 숫자부터 만나게
+        # 그림은 맨 뒤에 둔다. 글만 읽는 사람과 검색엔진이 제목과 숫자부터 만나게
         doc = (head(title, desc, path, og, self.origin, self.base) + f'<link rel="stylesheet" href="{self.file("style.css")}"></head>'
-               f'<body class="{cls}" data-at="{self.w.at.isoformat()}">{nav}<main>{body}</main>{foot}{DEFS}{band.symbols() if song else ""}{blob}<script src="{self.file("now.js")}" defer></script><script src="{self.file("app.js")}" defer></script>{f'<script src="{self.file("band.js")}" defer></script>' if song else ""}</body></html>')
+               f'<body class="{cls}" data-at="{self.w.at.isoformat()}">{nav}<main>{body}</main>{foot}{DEFS}{icons.sheet() if cal else ""}{blob}<script src="{self.file("now.js")}" defer></script><script src="{self.file("app.js")}" defer></script>{"".join(f'<script src="{self.file(x)}" defer></script>' for x in ("song.js", "month.js")) if cal else ""}</body></html>')
         f = DIST / path.strip("/") / "index.html"
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_text(doc, encoding="utf-8")
@@ -464,42 +466,15 @@ class Site:
                 rec = s["rec"]
                 if not rec:
                     continue
-                recs[s["key"]] = {"k": rec["known"], "z": rec["last"], "b": rec["before"], "url": self.stat(s), "l": live(s["src"]), "w": f'{day(rec["newest"]).year}년 {md(day(rec["newest"]))}' if rec["newest"] else "", "c": self.covers(s),
+                recs[s["key"]] = {"k": rec["known"], "z": rec["last"], "m": list(rec["min"].items()), "b": rec["before"], "url": self.stat(s), "l": live(s["src"]), "w": f'{day(rec["newest"]).year}년 {md(day(rec["newest"]))}' if rec["newest"] else "", "c": self.covers(s),
                                      "h": [[h["a"], h["b"], h["k"], h["t"], h["u"], range_text(h, self.w)] for h in rec["hits"]]}
                 items.append({"id": s["id"], "name": s["name"], "en": s["en"], "n": r["n"], "r": s["key"], "gr": f'{GR}/e/{urllib.parse.quote(r["slug"])}', "side": beside(c, r), "page": self.link(s), "pr": s.get("price") or "", "st": self.praised(c, s), "j": job(c, s)})
             cats.append({"name": c["name"], "total": c["answers"], "url": self.u(f'/{c["key"]}/'), "items": items})
         return {"start": self.w.days[0].isoformat(), "off": [int(x) for x in self.w.off], "recs": recs, "cats": cats, "one": one, "my": self.u("/mine/")}
 
-    LABEL = "지난 30일, 30초로 듣기"
-    ASK = '<button class="line thin" id="ask">지금은 멀쩡한지 물어보기</button><p class="still" id="still" role="status" hidden></p>'
-
-    def seats(self, groups, solo=False, fixed=False):
-        """[(품목, 기록이 있는 서비스들)] → 밴드 자리 목록(HTML)과 화면에 넘길 자료"""
-        li, js = "", []
-        for i, (c, rows) in enumerate(groups):
-            n = 0 if solo else band.LINE[i] if fixed else band.SEAT[c["key"]]
-            li += band.seat(i, n, c["name"], [{"name": r["s"]["name"], "rec": r["s"]["rec"], "n": r["n"], "total": c["answers"], "gr": f'{GR}/e/{urllib.parse.quote(r["slug"])}', "page": self.link(r["s"])} for r in rows], solo or fixed, solo)
-            js.append({"c": i, "n": n, "pick": 0})
-        d = self.w.days
-        axis = f'<p class="axis" aria-hidden="true"><span>{d[0].month}/{d[0].day}</span> <span>{d[15].month}/{d[15].day}</span> <span>{d[29].month}/{d[29].day}</span></p>'
-        cols = "" if solo else '<p class="cols" aria-hidden="true"><span>악기를 맡은 서비스</span> <span>AI가 추천한 비율 <i>' + self.weeks() + '</i></span> <span>고장 시간 <i>30일</i></span></p>'
-        return f'{cols}<ol class="score">{li}</ol>{axis}', {"seats": js, "base": self.u("/static/band/"), "v": self.file("band/1.mp3").split("?")[1], "label": self.LABEL, "fixed": solo or fixed, "weeks": self.weeks(), "said": [self.said["n"], self.said["outage"]]}
-
-    def group(self, c, rows, total, who):
-        """품목이나 질문 하나에 나온 곳들끼리의 밴드. (HTML, 화면에 넘길 자료)"""
-        got, seen = [], set()
-        for r in rows:                                        # 기록을 나눠 쓰는 두 이름은 하나만 앉힌다
-            if r["s"]["rec"] and r["s"]["key"] not in seen and len(got) < 10:
-                seen.add(r["s"]["key"]); got.append(({**c, "answers": total}, [r]))
-        if len(got) < 2:
-            return "", None
-        score, js = self.seats(got, fixed=True)
-        n = len(set().union(*[r["s"]["rec"]["cells"] for _, (r,) in got]))
-        top = max(range(len(got)), key=lambda i: got[i][1][0]["s"]["rec"]["hours"])
-        t = got[top][1][0]["s"]
-        first = (f'30일 720시간 가운데 <b>{n}시간</b>은 노래가 망가져요. 가장 오래 망가뜨린 건 {band.SCORE[band.LINE[top]]["name"]}, {e(t["name"])} {t["rec"]["hours"]}시간.' if n else "30일 내내 한 번도 안 망가져요.")
-        return (f'<section class="band group" id="band"><p>{who} {len(got)}곳이 악기를 하나씩 맡았어요. 고장 글이 걸려 있던 시간에는 노래가 망가져요.</p><button class="go" id="bp">{self.LABEL}</button>'
-                f'<p class="now" id="now" aria-live="polite">{first}</p><p class="oops" id="oops" role="status" hidden></p>{score}{self.ASK}</section>'), self.pack(got) | {"band": js}
+    def sound(self):
+        """악기 소리 파일이 있는 곳."""
+        return {"base": self.u("/static/song/"), "v": self.file("song/1.mp3").split("?")[1]}
 
     def stat(self, s):
         return "https://" + s["src"]["host"] + ("/appsstatus/dashboard/" if s["src"]["kind"].startswith("google") else "/")
@@ -511,7 +486,7 @@ class Site:
         H, hits, say = rec["hours"], rec["hits"], []
         if H >= 24:
             say.append(f"모으면 꼬박 {H // 24}일{f' {H % 24}시간' if H % 24 else ''}이에요.")
-        say.append((f'우리 평일 낮(9~18시)에 걸린 시간은 {rec["work"]}시간이에요.' if rec["work"] else "우리 평일 낮(9~18시)에 걸린 것은 하나도 없어요.") if H else f'{"30일" if rec["full"] else str(rec["span"]) + "일"} 동안 고장 글이 하나도 없었어요.')
+        say.append((f'일하는 {len(w.workdays)}일 가운데 {month.days(rec)}일이 고장 난 날이에요(평일 9~18시에 한 시간 넘게).' if month.days(rec) else "평일 낮(9~18시)에 한 시간 넘게 고장 난 날은 하루도 없어요.") if H else f'{"30일" if rec["full"] else str(rec["span"]) + "일"} 동안 고장 글이 하나도 없었어요.')
         if rec["before"] is not None and rec["full"]:
             say.append(f'그 앞 30일에는 {rec["before"]}시간이었어요.')
         side = beside(c, r)
@@ -538,37 +513,54 @@ class Site:
 
     # ---------- 화면 ----------
     def home(self):
+        """AI가 품목마다 가장 많이 추천한 곳들로 산 한 달 달력."""
         cats = [c for c in self.data if any(r["s"]["rec"] for r in c["rows"])]
         have = lambda c: [r for r in c["rows"] if r["s"]["rec"]]
         groups = [(c, have(c)) for c in cats]
-        score, js = self.seats(groups)
-        first, n = self.stack()
-        a0 = have(cats[0])[0]
-        a, b_, m = self.swap()
-        gone = not a or n - m < 3
-        one = f'<button class="line" id="one">{e(a["name"])}만 {e(b_["name"])}{ro(b_["name"])} 바꾸면 <i>{n}→{m}시간</i></button>' if not gone else '<button class="line" id="one" hidden></button>'
-        c0 = next((c for c in cats if a and have(c)[0]["s"] is a and any(r["s"] is b_ for r in have(c))), None)        # 바꾸는 자리의 품목. 비율은 그 품목의 답으로 센다
-        said = lambda x: next(f'<a href="{GR}/e/{urllib.parse.quote(r["slug"])}" rel="noopener">{e(x["name"])} {band.pct(r["n"], c0["answers"])}%</a>' for r in c0["rows"] if r["s"] is x)
-        one += f'<p class="onewhy" id="onewhy"{" hidden" if gone else ""}>' + ("" if gone else f'AI 답에 {said(a)}, {said(b_)} 나왔어요. <i>GenRank.com, {self.weeks()}</i>') + "</p>"
-        S = self.said                                       # AI 답이 말해 주지 않은 것이 먼저, 그래서 들려주는 것이 다음
-        zero = (f'<p class="zero"><b>{S["outage"]}개</b> <span>AI 답 {S["n"]:,}개 가운데 추천한 곳이 고장 난다고 말한 답 <i><a href="{GR}" rel="noopener">GenRank.com</a>, {self.weeks()}</i></span></p>' if S["n"] else "")
-        body = (f'<section class="band" id="band"><div class="front"><p class="kick">1년 치 결제하기 전날 밤에</p><h1>그거, <br><b>고장</b> 안 나요?</h1>{zero}'
-                f'<p class="lead">{"그래서 " if zero else ""}AI가 많이 추천한 {len(first)}곳의 지난 30일을 30초 노래로 들려드려요.</p>'
-                f'<button class="go" id="bp">{self.LABEL}</button><p class="now" id="now" aria-live="polite">30일 720시간 가운데 <b>{n}시간</b>은 고장 나서 노래가 망가져요. 그때 <b>탁</b> 치면 덜 고장 나는 곳으로 바뀌어요.</p><p class="oops" id="oops" role="status" hidden></p>{one}'
-                f'<p class="give"><button class="again" id="pic">그림 한 장으로 보내기</button> <button class="again" id="send">주소로 보내기</button></p><button class="hit" id="hit"><svg viewBox="0 0 28 24" aria-hidden="true"><use href="#tak"/></svg><span>망가지면 여기를 탁 치세요</span></button></div>'
-                f'<div class="stage">{score}</div><div class="after"><p class="tell">빨간 칸이 고장 글이 걸려 있던 시간이에요. 누르면 무슨 일이었는지 보여요. 고장이 길수록 줄이 굵고, AI가 많이 추천한 곳일수록 크게 연주해요. 이름을 누르면 내가 쓰는 것으로 바뀌고, 다음에 열면 그사이 달라진 시간을 알려 줘요.</p>'
-                f'<div class="acts"><button class="line thin half" id="least">다 바꾸면 <i>{n}→{self.calm()[1]}시간</i></button><button class="line thin half" id="work" aria-pressed="false">평일 낮 고장만</button>{self.ASK}<a class="again" href="{self.u("/mine/")}">한 품목에서 둘 이상 쓴다면</a><a class="again" href="{self.u("/now/")}">{len(self.services)}곳 모두 지금 확인하기</a></div>'
-                f'<p class="small">고장 시간만 견준 거라 값과 기능은 따로 보세요. 품목마다 고장 기록이 있는 곳 가운데 AI 답에 가장 많이 나온 곳을 앉혔어요. {band.pct(a0["n"], cats[0]["answers"])}%는 AI 답 {cats[0]["answers"]}개 중 {a0["n"]}개에 그 이름이 나왔다는 뜻이에요(<a href="{GR}/c/{cats[0]["genrank"][0]}" rel="noopener">GenRank.com</a>, {self.period()}). 흐린 칸은 기록을 못 읽은 날이라 작게 연주해요. 곡과 소리는 직접 만들었어요.</p></div></section>')
+        first = [h[0]["s"] for _, h in groups]
+        red, days, S = month.reds(first), len(self.w.workdays), self.said
+        n = len(red)
+        c0, a, b, m = self.fewer(groups)
+        said = lambda x: next(f'<a href="{GR}/e/{urllib.parse.quote(r["slug"])}" rel="noopener">{e(x["name"])} {month.pct(r["n"], c0["answers"])}%</a>' for r in c0["rows"] if r["s"] is x)
+        one = (f'<button class="line" id="one">{e(a["name"])}만 {e(b["name"])}{ro(b["name"])} 바꾸면 <i>{n}→{m}일</i></button><p class="onewhy" id="onewhy">AI 답에 {said(a)}, {said(b)} 나왔어요. <i>GenRank.com, {self.weeks()}</i></p>' if a
+               else '<button class="line" id="one" hidden></button><p class="onewhy" id="onewhy" hidden></p>')
+        zero = (f' 그런데 AI 답 {S["n"]:,}개 가운데 고장 이야기를 한 답은 <b>{S["outage"]}개</b>. <i>출처: <a href="{GR}" rel="noopener">GenRank.com</a>, {self.weeks()}</i>' if S["n"] else "")
+        ten = "".join(month.row(h[0]["s"]["name"], c, month.pct(h[0]["n"], c["answers"]), f'{GR}/e/{urllib.parse.quote(h[0]["slug"])}', self.link(h[0]["s"]), h[0]["s"]["rec"], days) for c, h in groups)
+        body = (f'<section class="month" id="month"><div class="front"><h1><span id="kick">AI가 가장 많이 추천한 {len(first)}곳으로 한 달을 일했더니</span> 빨간 날이 <b><span id="n">{n}</span>일</b></h1>'
+                f'<p class="lead">쉬는 날이 아니라 고장 난 날이에요.{zero}</p></div><div class="stage">{month.calendar(self.w, red)}<ol class="team" id="team" hidden></ol></div>'
+                f'<div class="panel"><p class="now" id="now" aria-live="polite">빨간 날을 누르면 무슨 일이었는지 보여요.</p><p class="oops" id="oops" role="status" hidden></p><div class="pick" id="pick" role="group" aria-label="고장 났을 때 고르기"></div>'
+                f'<button class="go" id="bp">이 한 달, 30초로 살아 보기</button>{one}<p class="give"><button class="again" id="pic">그림 한 장으로 보내기</button> <button class="again" id="send">주소로 보내기</button> <button class="again" id="back" hidden>처음대로</button></p></div>'
+                f'<div class="after"><p class="small">회사가 스스로 올린 고장 글이 평일 9~18시에 한 시간 넘게 걸려 있던 날을 빨간 날로 셌어요. 한 기능만 고장 난 날도 들어 있고, 솔직하게 자주 올리는 곳일수록 많아 보여요. 품질 순위가 아니에요. <a href="{self.u("/how/")}">세는 법</a></p>'
+                f'<h2>AI가 추천한 {len(first)}곳</h2><p>이름을 누르면 내가 쓰는 것으로 바꿔 볼 수 있어요. 품목마다 고장 기록을 공개한 곳 가운데 AI 답에 가장 많이 나온 곳이에요.</p>'
+                f'<p class="cols" aria-hidden="true"><span>추천받은 곳</span> <span>AI 답에 나온 비율 <i>{self.weeks()}</i></span> <span>빨간 날 <i>일하는 {days}일</i></span></p><ol class="ten" id="ten">{ten}</ol></div></section>')
         body += self.pairs()
-        body += '<section><h2>품목마다 들어 보기</h2><ul class="index">'
+        body += '<section><h2>품목마다 보기</h2><ul class="index">'
         for c in cats:
-            got = sorted(have(c), key=lambda r: r["s"]["rec"]["hours"])
+            got = sorted(month.days(r["s"]["rec"]) for r in have(c))
             body += (f'<li><a class="nm" href="{self.u("/" + c["key"] + "/")}">{e(c["name"])}</a> <a class="gr" href="{GR}/c/{c["genrank"][0]}" rel="noopener" aria-label="{e(c["name"])}, GenRank.com에서 보기">AI 답 {c["answers"]}개</a> '
-                     f'<span>{len(got)}곳, 고장 <b>{got[0]["s"]["rec"]["hours"]}</b>시간부터 <b>{got[-1]["s"]["rec"]["hours"]}</b>시간까지</span></li>')
+                     f'<span>{len(got)}곳, 빨간 날 ' + (f'<b>{got[0]}</b>일부터 <b>{got[-1]}</b>일까지' if got[0] < got[-1] else f'모두 <b>{got[0]}</b>일') + "</span></li>")
         body += '</ul></section><div class="two"><section><h2>이번에 알게 된 것</h2>' + (f'<p>{e(self.all["text"])}</p>' if self.all else "") + '<ul class="facts">'
         body += "".join(f'<li><span class="k">{e(c["name"])}</span> {e(f["t"])} {self.gr(f["r"])}</li>' for c, f in self.best(cats, 3)) + f'</ul><p class="more"><a href="{self.u("/facts/")}">근거까지 보기</a></p></section>' + self.queue() + "</div>"
-        self.page("/", f"{NAME} AI가 추천한 서비스, 지난 30일에 몇 시간 고장 났을까",
-                  (f"AI 답 {S["n"]:,}개를 뒤졌더니 고장 이야기는 {S["outage"]}개. " if S["n"] else "") + f"그래서 AI가 많이 추천한 서비스 {len(self.services)}개가 지난 30일에 몇 시간 고장 났는지 회사가 스스로 올린 기록으로 세고, 30초 노래로 들려드려요.", body, "home", self.pack(groups) | {"band": js}, "home")
+        self.page("/", f"{NAME} AI 추천대로 한 달 일했더니 빨간 날이 {n}일",
+                  f"AI가 품목마다 가장 많이 추천한 {len(first)}곳을 지난 한 달 그대로 썼다면, 일하는 {days}일 가운데 {n}일은 고장 난 날이었어요. " + (f"AI 답 {S['n']:,}개 가운데 고장 이야기는 {S['outage']}개. " if S["n"] else "") + "달력에서 눌러 보고 덜 고장 나는 곳으로 바꿔 보세요.", body, "home",
+                  self.pack(groups) | {"month": {"days": self.w.workdays, "seats": [{"c": i, "n": month.SEAT[c["key"]], "pick": 0} for i, (c, _) in enumerate(groups)], "weeks": self.weeks(), "said": [S["n"], S["outage"]]} | self.sound()}, "home")
+
+    def better(self, c, have):
+        """같은 일을 하는 곳 가운데 빨간 날이 가장 적은 곳. 같으면 고장 글이 덜 걸려 있던 쪽, 그다음은 AI가 더 많이 추천한 쪽."""
+        s, tired = have[0], lambda x: (month.days(x["rec"]), sum(x["rec"]["min"].values()))
+        got = min((x for x in have[1:] if x["rec"]["full"] and job(c, x) == job(c, s)), key=tired, default=None)
+        return got if got and month.days(got["rec"]) < month.days(s["rec"]) else None
+
+    def fewer(self, groups):
+        """한 자리만 바꿔서 빨간 날을 가장 많이 줄이는 길. (품목, 뺄 것, 앉힐 것, 그때의 빨간 날)"""
+        now = [h[0]["s"] for _, h in groups]
+        out = (None, None, None, len(month.reds(now)))
+        for i, (c, h) in enumerate(groups):
+            b = self.better(c, [r["s"] for r in h])
+            m = len(month.reds(now[:i] + [b] + now[i + 1:])) if b else out[3]
+            if m < out[3]:
+                out = c, now[i], b, m
+        return out
 
     def best(self, cats, k):
         """첫 화면에 둘 것: 종류도 품목도 서비스도 겹치지 않게, 눈에 띄는 것부터."""
@@ -603,23 +595,26 @@ class Site:
         return (f'<section class="wide"><h2>AI는 고장 이야기를 안 해요</h2><p class="answer">이 품목들을 물은 답 <a href="{GR}" rel="noopener">{S["n"]:,}개</a>({self.period()})를 뒤졌어요. 추천한 곳이 고장 난다고 말한 답은 <b class="hot">{none}</b>. ‘안정적’이라고 말한 답은 <a href="{self.u("/said/")}"><b>{S["stable"]}개</b></a>였어요.</p>'
                 + (f'<ul class="pairs">{li}</ul><p class="more"><a href="{self.u("/said/")}">‘안정적’이라던 곳 모두 보기</a></p>' if li else "") + "</section>")
 
-    def rows(self, c, limit=None, song=False):
-        """song: 바로 위 악보에 이미 30일이 그려져 있으면 점 띠를 다시 그리지 않는다."""
-        out = '<ol class="rows">'
+    def rows(self, c, limit=None):
+        """AI 답에 나온 차례. 줄마다 하루가 한 칸인 띠와 빨간 날 수."""
+        out, days = '<ol class="rows">', len(self.w.workdays)
         for r in c["rows"][:limit]:
             s = r["s"]
             rec = s["rec"]
             nm = f'<a href="{self.link(s)}">{e(s["name"])}</a>' if rec else e(s["name"])
             gr = f'<a class="gr" href="{GR}/e/{urllib.parse.quote(r["slug"])}" rel="noopener" aria-label="{e(s["name"])} GenRank.com에서 보기">GenRank</a>'
-            num = f'<b class="num">{rec["hours"]}<i>시간</i></b>' if rec else '<b class="num wait">기록 없음</b>'
-            day_ = f' <span>평일 낮 {rec["work"]}시간</span>' if rec and rec["hours"] else f' <span>마지막 글 {md(day(rec["newest"]))}</span>' if rec and rec["newest"] else ""
+            num = f'<b class="num">{month.days(rec)}<i>일</i></b>' if rec else '<b class="num wait">기록 없음</b>'
+            more = f' <span>30일 고장 글 {rec["hours"]}시간</span>' if rec and rec["hours"] else f' <span>마지막 글 {md(day(rec["newest"]))}</span>' if rec and rec["newest"] else ""
             if rec and not rec["full"]:
-                day_ += f' <span>{rec["span"]}일 치만 있어요</span>'
+                more += f' <span>{rec["span"]}일 치만 있어요</span>'
             if rec and rec["hours"] >= 24 and rec["top"] / rec["hours"] >= .6:
-                day_ += f' <span>한 건이 {rec["top"]}시간</span>'
-            out += (f'<li><p class="nm">{nm}</p><p class="ai">{ticks(r["n"], c["answers"])}<span>{r["n"]}/{c["answers"]}</span>{day_} {gr}</p>'
-                    + (("" if song else strip(rec, f'{s["name"]} 지난 30일 고장 글 {rec["hours"]}시간')) if rec else f'<p class="why">{self.why(s)}</p>') + num + "</li>")
+                more += f' <span>한 건이 {rec["top"]}시간</span>'
+            out += (f'<li><p class="nm">{nm}</p><p class="ai">{ticks(r["n"], c["answers"])}<span>{r["n"]}/{c["answers"]}</span>{more} {gr}</p>'
+                    + (month.bars(rec, days) if rec else f'<p class="why">{self.why(s)}</p>') + num + "</li>")
         return out + "</ol>"
+
+    def red_line(self):
+        return f'<p class="legend"><i class="sq"></i>이름이 나온 AI 답 <i class="rd"></i>빨간 날: 일하는 {len(self.w.workdays)}일 가운데 평일 9~18시에 고장 글이 한 시간 넘게 걸려 있던 날</p>'
 
     def why(self, s):
         """왜 숫자가 없는지."""
@@ -641,15 +636,13 @@ class Site:
                 f'<a class="line" href="{REPO}/issues/new?title={urllib.parse.quote("상태 페이지 주소: ")}" rel="noopener">공개한 주소 알려 주기</a></section>')
 
     def category(self, c):
-        body = f'<h1 class="sm">AI가 추천한 {e(c["name"])},<br><b>고장</b>은 몇 시간?</h1>'
-        have, data = [r for r in c["rows"] if r["s"]["rec"]], None
+        body = f'<h1 class="sm">AI가 추천한 {e(c["name"])},<br><b>빨간 날</b>은 며칠?</h1>'
+        have = [r for r in c["rows"] if r["s"]["rec"]]
         if not c["rows"]:
             body += '<p class="empty">이 품목은 이번 주 AI 답을 아직 못 받았어요. 다음 주에 다시 볼게요.</p>'
         else:
-            song, data = self.group(c, c["rows"], c["answers"], "AI 답에 나온")
-            body += song + '<h2>둘을 나란히 놓으니 보인 것</h2><ul class="facts">' + "".join(f"<li>{e(f['t'])} {self.gr(f['r'])}</li>" for f in facts(c)) + "</ul>"
-            body += '<p class="legend"><i class="sq"></i>이름이 나온 AI 답 ' + ("" if song else '<i class="rd"></i>고장 글이 걸려 있던 한 시간') + "</p>" + self.rows(c, song=bool(song)) + self.src(c)
-        self.page(f'/{c["key"]}/', f'{c["name"]} 고장 기록, AI가 추천한 서비스끼리 세어 봤어요', next((f["t"] for k in ("less", "moved", "top") for f in facts(c) if f["k"] == k), f'AI가 많이 추천한 {c["name"]} 서비스 {len(have)}개의 지난 30일 고장 기록을 셌어요.')[:120], body, c["key"], data, "cat")
+            body += self.red_line() + self.rows(c) + '<h2>둘을 나란히 놓으니 보인 것</h2><ul class="facts">' + "".join(f"<li>{e(f['t'])} {self.gr(f['r'])}</li>" for f in facts(c)) + "</ul>" + self.src(c)
+        self.page(f'/{c["key"]}/', f'{c["name"]} 고장 기록, AI가 추천한 서비스끼리 세어 봤어요', next((f["t"] for k in ("less", "moved", "top") for f in facts(c) if f["k"] == k), f'AI가 많이 추천한 {c["name"]} 서비스 {len(have)}개의 지난 30일 고장 기록을 셌어요.')[:120], body, c["key"], None, "cat")
 
     def question(self, c, q):
         """AI에게 물은 말 하나. 그 답들에 나온 이름과 고장 시간."""
@@ -660,16 +653,14 @@ class Site:
         body = (f'<p class="crumb"><a href="{self.u("/" + c["key"] + "/")}">{e(c["name"])}</a> · AI에게 물은 말</p><h1 class="sm ask">“{e(q["text"])}”</h1>'
                 f'<p class="lead">AI 여섯 곳이 {self.period()} 동안 한 답 <a href="{url}" rel="noopener">{n}개</a>에 나온 곳이에요.'
                 + (f" ‘안정적’이라고 한 답은 {stable[2]}개, 추천한 곳이 고장 난다고 한 답은 {stable[1]}개예요." if stable[0] else "") + "</p>")
-        song, data = self.group(c, rows, n, "이 답들에 나온")
-        body += song
         if rows:
-            body += f'<h2>이 질문의 답에 나온 차례</h2><p class="legend"><i class="sq"></i>이 이름이 나온 답 ' + ("" if song else '<i class="rd"></i>고장 글이 걸려 있던 한 시간') + "</p>" + self.rows({**c, "answers": n, "rows": rows}, 12, bool(song))
+            body += "<h2>이 질문의 답에 나온 차례</h2>" + self.red_line() + self.rows({**c, "answers": n, "rows": rows}, 12)
         else:
             body += '<p class="empty">이 질문의 답에는 우리가 아는 서비스가 아직 없어요.</p>'
         more = "".join(f'<li><a href="{self.u("/q/" + x["slug"] + "/")}">{e(x["text"])}</a></li>' for x in c["qs"] if x is not q)
         body += f'<section><h2>비슷한 질문</h2><ul class="facts">{more}</ul></section><p class="src">출처: <a href="{url}" rel="noopener">GenRank.com의 이 질문</a>, {self.period()}, 답 {n}개</p>'
-        lead = f"{', '.join(r['s']['name'] + ' ' + str(r['s']['rec']['hours']) + '시간' for r in have[:4])}" if have else "아직 기록이 없어요"
-        self.page(f'/q/{q["slug"]}/', f'“{q["text"]}” 답에 나온 곳의 고장 시간', f'“{q["text"]}”라고 물었을 때 AI 답에 나온 곳들의 지난 30일 고장 시간: {lead}.'[:150], body, "q-" + q["slug"], data, "cat")
+        lead = ", ".join(f"{r['s']['name']} {month.days(r['s']['rec'])}일" for r in have[:4]) if have else "아직 기록이 없어요"
+        self.page(f'/q/{q["slug"]}/', f'“{q["text"]}” 답에 나온 곳의 고장 난 날', f'“{q["text"]}”라고 물었을 때 AI 답에 나온 곳들이 지난 한 달 일하는 {len(self.w.workdays)}일 가운데 고장 난 날: {lead}.'[:150], body, "q-" + q["slug"], None, "cat")
 
     def service(self, c, r):
         s, w = r["s"], self.w
@@ -688,9 +679,8 @@ class Site:
         if b:
             q = "".join(f'<li>“{e(l["t"])}” <span class="k">{e(l["ai"])}, {md(day(l["w"]))} 주 <a href="{GR}/q/{urllib.parse.quote(l["q"])}" rel="noopener">답 원문(GenRank.com)</a></span></li>' for l in b["lines"][:3])
             body += f'<section><h2>AI는 이렇게 말해요</h2><p>{self.period()} 동안 {e(nm)}{jo(nm, "을", "를")} 콕 집어 ‘안정적’이라고 한 답이 <b>{len(b["answers"])}개</b> 있었어요. {f"고장 이야기를 한 답은 {len(self.said['talk'][s['id']])}개예요." if s["id"] in self.said["talk"] else "고장 이야기를 한 답은 없었어요."}</p>' + (f'<ul class="facts say3">{q}</ul>' if q else "") + "</section>"
-        score, js = self.seats([(c, [r])], True)
-        body += (f'<section class="band solo" id="band"><h2>{e(nm)}{jo(nm, "이", "가")} 휘파람을 맡으면</h2><p>하루가 1초인 30초 노래예요. 고장 글이 걸려 있던 시간에는 휘파람이 렉 걸리고 노래가 망가져요.</p>'
-                 f'<button class="go" id="bp">{self.LABEL}</button><p class="now" id="now" aria-live="polite">{f"30일 720시간 가운데 <b>{rec["hours"]}시간</b>은 노래가 망가져요." if n else "30일 동안 한 번도 안 망가져요."}</p><p class="oops" id="oops" role="status" hidden></p>{score}</section>')
+        body += (f'<section class="mon"><h2>일하는 날로 보면 {f"빨간 날 {month.days(rec)}일" if month.days(rec) else "빨간 날이 없어요"}</h2>{month.calendar(w, month.reds([s]), lambda d: f"{rec["min"][d] / 60:.0f}시간")}'
+                 f'<p class="small">평일 9~18시에 고장 글이 한 시간 넘게 걸려 있던 날이 빨간 날이에요. 적힌 시간은 그날 일하는 시간에 걸려 있던 길이예요. <a href="{self.u("/")}">AI가 추천한 10곳을 함께 쓴 한 달 보기</a></p></section>')
         body += (f'<div class="two"><section class="care" id="care"><h2>1년 치 냈다면, 다시 낼 때 알림</h2><p>결제한 날을 넣으면 갱신 2주 전에 이 기록을 다시 보라고 달력에 넣어 드려요.</p>'
                  f'<div class="care-in"><label>결제한 날<input type="date" id="bought"></label><label>기간<select id="yrs"><option value="1">1년</option><option value="2">2년</option><option value="3">3년</option></select></label></div>'
                  f'<button class="line" id="ics">달력에 넣기</button></section>')
@@ -702,34 +692,13 @@ class Site:
                  f'<tr><th>읽은 곳</th><td>{e(rec["how"])}{f", 글 {rec["listed"]}건" if rec["listed"] else ""}{f"<br>마지막 글 {md(day(rec["newest"]))}" if rec["newest"] else ""}</td></tr><tr><th>기간</th><td>{since}</td></tr><tr><th>고장 글</th><td>{n}건</td></tr><tr><th>걸려 있던 시간</th><td>{rec["hours"]}시간</td></tr><tr><th>그 앞 30일</th><td>{"아직 몰라요" if rec["before"] is None else f'{rec["before"]}시간'}</td></tr>'
                  f'<tr><th>마지막으로 읽은 때</th><td>{md(rec["read"])} {rec["read"].hour}:{rec["read"].minute:02d}</td></tr></table>'
                  f'<p class="small">여러 글이 겹친 시간은 한 번만 세요. <a href="{self.u("/how/")}">세는 법</a></p><p class="src"><a href="{GR}/e/{urllib.parse.quote(r["slug"])}" rel="noopener">GenRank.com에서 {e(nm)} 보기</a><br>{self.period()}, 답 {c["answers"]}개 중 {r["n"]}개</p></section>')
-        self.page(f'/s/{s["id"]}/', f'{nm} 고장 기록, 지난 30일 {rec["hours"]}시간', f'{nm}({s["en"]}) 상태 페이지에 고장 글이 걸려 있던 시간은 지난 30일 {rec["hours"]}시간, 우리 평일 낮에는 {rec["work"]}시간이에요. 언제 무슨 일이었는지와 지금 상태를 보는 곳까지.', body, s["id"], self.pack([(c, [r])], True) | {"band": js}, "prod")
+        self.page(f'/s/{s["id"]}/', f'{nm} 고장 기록, 지난 30일 {rec["hours"]}시간', f'{nm}({s["en"]}) 상태 페이지에 고장 글이 걸려 있던 시간은 지난 30일 {rec["hours"]}시간이고, 일하는 {len(w.workdays)}일 가운데 {month.days(rec)}일이 고장 난 날이에요. 언제 무슨 일이었는지와 지금 상태를 보는 곳까지.', body, s["id"], self.pack([(c, [r])], True), "prod")
 
     def stack(self):
         """AI가 품목마다 가장 많이 부른 것(기록이 있는 것 가운데)을 그대로 다 쓴다면."""
         first = [next((r for r in c["rows"] if r["s"]["rec"]), None) for c in self.data]
         first = [r["s"] for r in first if r]
         return first, len(set().union(*[s["rec"]["cells"] for s in first])) if first else 0
-
-    def swap(self):
-        """한 자리만, 같은 일을 하는 곳으로 바꿔서 가장 많이 줄이는 길. (뺄 것, 앉힐 것, 그때 합친 시간)"""
-        seats = [(c, [r["s"] for r in c["rows"] if r["s"]["rec"]]) for c in self.data]
-        seats, out = [s for s in seats if s[1]], (None, None, HOURS)
-        for i, (c, have) in enumerate(seats):
-            rest = set().union(*[s[0]["rec"]["cells"] for j, (_, s) in enumerate(seats) if j != i])
-            for b in have[1:]:
-                m = len(rest | set(b["rec"]["cells"]))
-                if b["rec"]["full"] and job(c, b) == job(c, have[0]) and m < out[2]:
-                    out = have[0], b, m
-        return out
-
-    def calm(self):
-        """품목마다 같은 일을 하는 곳 가운데 고장 시간이 가장 짧은 것으로 앉힌다면. 30일 치 기록이 있는 것만 견준다."""
-        out = []
-        for c in self.data:
-            have = [r["s"] for r in c["rows"] if r["s"]["rec"]]
-            if have:
-                out.append(min((s for s in have if s["rec"]["full"] and job(c, s) == job(c, have[0])), key=lambda s: s["rec"]["hours"], default=have[0]))
-        return out, len(set().union(*[s["rec"]["cells"] for s in out])) if out else 0
 
     def mine(self):
         first, n = self.stack()
@@ -755,11 +724,14 @@ class Site:
     def facts_page(self):
         body = '<h1 class="sm">이번에<br>알게 된 것</h1><p class="lead">AI 답에 나온 횟수와 고장 시간을 나란히 놓아야 보이는 것만 적어요.</p>'
         body += self.pairs(6)
-        first, n = self.stack()
-        (calm, m), (a, b, k) = self.calm(), self.swap()
-        if m < n:
-            body += (f'<section><h2>같은 품목에서 덜 고장 난 곳을 고르면?</h2><p class="answer">품목마다 AI 답에 가장 많이 나온 곳(고장 기록이 있는 곳 가운데) {len(first)}개를 함께 쓰면 720시간 가운데 {n}시간은 하나라도 고장이었어요. 한 자리만 바꾼다면 {e(a["name"])}{jo(a["name"], "을", "를")} {e(b["name"])}{ro(b["name"])} 바꾸는 것이 가장 많이 줄여서 <b class="hot">{k}시간</b>이에요. 열 자리를 모두 같은 일을 하는 곳 가운데 고장 시간이 가장 짧은 곳({", ".join(e(s["name"]) for s in calm)})으로 바꾸면 <b class="hot">{m}시간</b>이에요.</p>'
-                     f'<p class="more"><a href="{self.u("/")}">30초 노래로 견줘 듣기</a></p></section>')
+        groups = [(c, [r for r in c["rows"] if r["s"]["rec"]]) for c in self.data]
+        groups = [g for g in groups if g[1]]
+        now = [h[0]["s"] for _, h in groups]
+        n, best = len(month.reds(now)), len(month.reds([self.better(c, [r["s"] for r in h]) or h[0]["s"] for c, h in groups]))
+        _, a, b, k = self.fewer(groups)
+        if a:
+            body += (f'<section><h2>같은 품목에서 덜 고장 난 곳을 고르면?</h2><p class="answer">품목마다 AI 답에 가장 많이 나온 곳(고장 기록을 공개한 곳 가운데) {len(now)}개를 함께 쓰면 일하는 {len(self.w.workdays)}일 가운데 {n}일이 고장 난 날이었어요. 한 자리만 바꾼다면 {e(a["name"])}{jo(a["name"], "을", "를")} {e(b["name"])}{ro(b["name"])} 바꾸는 것이 가장 커서 {k}일로 줄어요.{f" 줄일 수 있는 곳을 모두 바꾸면 {best}일이에요." if best < k else ""}</p>'
+                     f'<p class="more"><a href="{self.u("/")}">달력에서 보기</a></p></section>')
         if self.all:
             body += (f'<section class="first"><h2>AI 답에 많이 나온 만큼 고장도 적을까?</h2><p class="answer">{e(self.all["text"])}</p>'
                      f'<figure class="map"><p class="ylab">30일 고장 시간</p>{scatter(self.all["pts"], self.link)}<figcaption>점 하나가 서비스 하나예요. 오른쪽일수록 AI 답에 많이 나오고, 위일수록 고장 글이 오래 걸려 있었어요. 누르면 그 서비스로 가요.</figcaption></figure></section>')
@@ -801,13 +773,13 @@ class Site:
             rows = sorted((r for r in c["all"] if r["s"]["rec"]), key=lambda r: -r["n"])
             if not rows:
                 continue
-            cats.append({"name": c["name"], "ids": [[r["s"]["id"], band.pct(r["n"], c["answers"]), job(c, r["s"])] for r in rows]})
+            cats.append({"name": c["name"], "ids": [[r["s"]["id"], month.pct(r["n"], c["answers"]), job(c, r["s"])] for r in rows]})
             mine = [r for r in rows if self.services[r["s"]["id"]][0] is c]
             for r in mine:
                 s = r["s"]
                 items[s["id"]] = {"name": s["name"], "url": self.stat(s), "l": live(s["src"]), "page": self.link(s)}
             li += f'<section><h2>{e(c["name"])}</h2><ul class="lamps">' + "".join(
-                f'<li id="lamp-{r["s"]["id"]}"><a class="nm" href="{self.link(r["s"])}">{e(r["s"]["name"])}</a> <a class="gr" href="{GR}/e/{urllib.parse.quote(r["slug"])}" rel="noopener" aria-label="{e(r["s"]["name"])}, AI 답 {c["answers"]}개 중 {r["n"]}개. GenRank.com에서 보기">AI {band.pct(r["n"], c["answers"])}%</a> <a class="st" href="{e(self.stat(r["s"]))}" rel="noopener">상태 페이지</a></li>' for r in mine) + "</ul></section>"
+                f'<li id="lamp-{r["s"]["id"]}"><a class="nm" href="{self.link(r["s"])}">{e(r["s"]["name"])}</a> <a class="gr" href="{GR}/e/{urllib.parse.quote(r["slug"])}" rel="noopener" aria-label="{e(r["s"]["name"])}, AI 답 {c["answers"]}개 중 {r["n"]}개. GenRank.com에서 보기">AI {month.pct(r["n"], c["answers"])}%</a> <a class="st" href="{e(self.stat(r["s"]))}" rel="noopener">상태 페이지</a></li>' for r in mine) + "</ul></section>"
         n = len(items)
         body = (f'<h1 class="sm">지금 <b>고장</b> 난 곳<br>있나요?</h1><p class="lead">갑자기 안 될 때 여세요. {n}곳의 상태 페이지에 바로 물어보고, 고장 난 곳은 대신 쓸 곳까지 알려 드려요.</p>'
                 f'<button class="go" id="asknow">지금 물어보기</button><p class="now" id="nowsay" role="status">상태 페이지에 물을 준비를 하고 있어요.</p><ol class="down" id="down"></ol><div class="lampbox">{li}</div>'
@@ -820,11 +792,14 @@ class Site:
                 '<li><b>읽기</b> 그 회사가 스스로 여는 상태 페이지의 고장 글을 읽어요. 먼저 그 집의 robots.txt를 보고, 막은 주소는 읽지 않아요. 대부분 구독하라고 열어 둔 피드예요.</li>'
                 '<li><b>세기</b> 첫 글부터 "해결" 글까지를 고장 시간으로 봐요. 한국 시각으로 옮기고, 1분이라도 걸치면 그 한 시간을 켜요. 겹친 글은 한 번만 세요.</li>'
                 '<li><b>빼기</b> 미리 알린 점검과 공지는 빼요. 한 회사가 여러 제품의 글을 한곳에 올리면, 다른 제품 이야기라고 적힌 글도 빼요. 크기가 작은 고장은 빼지 않아요. 크기를 안 적는 곳이 많아서, 모두 같은 자로 재려고요.</li>'
+                f'<li><b>빨간 날</b> 그 시간이 평일 9~18시와 한 시간 넘게 겹친 날이 고장 난 날, 곧 빨간 날이에요. 주말과 공휴일은 빼요. 지난 30일에 일하는 날은 {len(self.w.workdays)}일이었어요.</li>'
+                '<li><b>바꿔 앉히기</b> 같은 일을 하는 곳 가운데 빨간 날이 가장 적은 곳을 권해요. 같으면 고장 글이 덜 걸려 있던 쪽, 그다음은 AI가 더 많이 추천한 쪽이에요. 30일 치 기록이 있는 곳만 견주고, 값과 기능은 보지 않아요.</li>'
+                f'<li><b>살아 보기</b> 일하는 시간만 이어 붙인 30초예요. 하루가 {30 / max(1, len(self.w.workdays)):.1f}초예요. 추천받은 열 곳이 악기를 하나씩 맡아 한 곡을 연주하고, 빨간 날에는 그 악기가 렉 걸려요. 고장이 반나절(4시간)을 넘고 더 나은 곳이 있으면 거기서 멈춰서 물어요.</li>'
                 '<li><b>지금 묻기</b> 지금 괜찮은지는 보는 분의 브라우저가 그 회사 상태 페이지에 바로 물어요. 우리를 거치지 않아서, 무엇을 골랐는지 우리는 몰라요.</li></ol>'
                 '<h2>AI 답은 이렇게 뒤졌어요</h2><p>AI 여섯 곳의 답 원문에서 두 가지만 찾아요. 하나는 ‘안정적’, ‘안정성’이라는 말이고, 하나는 고장 이야기(장애, 먹통, 접속 불가, 서비스 중단, 가동률 같은 말)예요. ‘장애 접수 기능’이나 ‘선택 장애’처럼 고장이 아닌 말은 빼요. 걸린 문장은 모두 저장소에 남겨서 누구나 다시 셀 수 있어요.</p>' + self.sources() +
                 '<h2>이 숫자가 말하지 않는 것</h2><ul class="facts"><li>서비스 전체가 멈춘 시간이 아니에요. 한 나라, 한 기능만 고장 난 글도 들어 있어요.</li><li>작은 고장까지 솔직하게 올리는 회사가 더 길게 나와요. 글이 없다고 고장이 없었다는 뜻도 아니에요.</li>'
                 '<li>글을 늦게 닫으면 길어져요. 원문을 눌러 무슨 일이었는지 함께 보세요.</li><li>AI 답에 많이 나온다고 좋은 서비스라는 뜻도 아니에요.</li></ul>'
-                '<h2>읽은 곳 모두</h2><div class="scroll"><table class="all"><tr><th>서비스</th><th>읽은 곳</th><th>30일</th><th>평일 낮</th><th>마지막으로 읽음</th></tr>')
+                '<h2>읽은 곳 모두</h2><div class="scroll"><table class="all"><tr><th>서비스</th><th>읽은 곳</th><th>30일</th><th>빨간 날</th><th>마지막으로 읽음</th></tr>')
         done = set()
         for c, r in sorted(self.services.values(), key=lambda x: x[1]["s"]["name"]):
             s = r["s"]
@@ -832,9 +807,9 @@ class Site:
                 continue
             done.add(s["key"])
             rec = s["rec"]
-            body += f'<tr><td><a href="{self.link(s)}">{e(s["name"])}</a></td><td><a href="{e(rec["from"])}" rel="noopener">{e(rec["how"])}</a></td><td>{rec["hours"]}시간</td><td>{rec["work"]}시간</td><td>{md(rec["read"])}</td></tr>'
+            body += f'<tr><td><a href="{self.link(s)}">{e(s["name"])}</a></td><td><a href="{e(rec["from"])}" rel="noopener">{e(rec["how"])}</a></td><td>{rec["hours"]}시간</td><td>{month.days(rec)}일</td><td>{md(rec["read"])}</td></tr>'
         body += "</table></div>"
-        see = [("/?state=nosound", "악기 소리를 못 받았을 때", "첫 화면에서 검은 단추를 누르면 그림만 흘러요"), ("/now/?state=noask", "상태 페이지에 못 물어봤을 때", "직접 여는 링크를 보여 줘요"), ("/?state=stale", "새 기록을 나흘 넘게 못 읽었을 때", "맨 위에 읽은 날짜를 적어요"), ("/meeting/", "고장 기록이 없는 곳", "0시간이 아니라 '기록 없음'과 까닭을 적어요"), ("/404.html", "없는 주소를 열었을 때", "첫 화면으로 가는 길을 보여 줘요")]
+        see = [("/?state=nosound", "소리를 못 받았을 때", "첫 화면에서 검은 단추를 누르면 그림만 흘러요"), ("/now/?state=noask", "상태 페이지에 못 물어봤을 때", "직접 여는 링크를 보여 줘요"), ("/?state=stale", "새 기록을 나흘 넘게 못 읽었을 때", "맨 위에 읽은 날짜를 적어요"), ("/meeting/", "고장 기록이 없는 곳", "0시간이 아니라 '기록 없음'과 까닭을 적어요"), ("/404.html", "없는 주소를 열었을 때", "첫 화면으로 가는 길을 보여 줘요")]
         body += '<h2>잘 안 될 때는 이렇게 보여요</h2><ul class="facts">' + "".join(f'<li><a href="{self.u(a)}">{e(b)}</a> <span class="k">{e(c_)}</span></li>' for a, b, c_ in see) + "</ul>"
         miss = [(k, v) for k, v in incidents["records"].items() if not v.get("since") or not v["ok"]]
         if miss:
@@ -862,7 +837,7 @@ class Site:
         self.how(incidents)
         app = {"name": NAME, "short_name": "고장 안 나요?", "lang": "ko", "description": "갑자기 안 될 때, 지금 고장 난 곳과 대신 쓸 곳", "start_url": self.u("/now/"), "scope": self.u("/"), "display": "standalone", "background_color": "#ffffff", "theme_color": "#ffffff",
                "icons": [{"src": self.u(f"/icon-{n}.png"), "sizes": f"{n}x{n}", "type": "image/png", "purpose": "any maskable"} for n in (192, 512)],
-               "shortcuts": [{"name": "지금 고장 난 곳", "url": self.u("/now/")}, {"name": "지난 30일, 30초로 듣기", "url": self.u("/")}]}
+               "shortcuts": [{"name": "지금 고장 난 곳", "url": self.u("/now/")}, {"name": "AI 추천대로 일한 한 달", "url": self.u("/")}]}
         (DIST / "manifest.webmanifest").write_text(json.dumps(app, ensure_ascii=False), encoding="utf-8")
         d = self.w.at.date().isoformat()
         sm = "".join(f"<url><loc>{e(self.origin + p)}</loc><lastmod>{d}</lastmod></url>" for p in self.pages)

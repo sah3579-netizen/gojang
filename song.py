@@ -1,5 +1,5 @@
 """밴드가 연주하는 30초 노래. 하루가 1초, 한 박이 반 초(120박), 열다섯 마디.
-악기 열 개를 따로 구워 static/band/1.mp3 ~ 10.mp3로 둔다. 0.mp3는 휘파람만 뺀 나머지다. 화면이 고장 난 시간마다 그 악기의 소리를 끈다.
+악기 열 개를 따로 구워 static/song/1.mp3 ~ 10.mp3로 둔다. 첫 화면의 '살아 보기'에서 AI가 추천한 열 곳이 하나씩 맡고, 고장 난 시간마다 그 악기가 렉 걸린다(static/song.js).
 
     python3 song.py          (numpy, scipy, ffmpeg)
 
@@ -14,7 +14,7 @@ from scipy.signal import butter, fftconvolve, lfilter, sosfilt
 
 SR, BEAT = 44100, .5
 LEN = 30 * SR
-OUT = pathlib.Path(__file__).parent / "static" / "band"
+OUT = pathlib.Path(__file__).parent / "static" / "song"
 rng = np.random.default_rng(12)
 hz = lambda m: 440 * 2 ** ((m - 69) / 12)
 
@@ -254,12 +254,6 @@ def bake(file, x, rate="56k"):
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    score, all_ = [], stems()
-    for i, (name, x, notes) in enumerate(all_, 1):
-        lo, hi = min(m for _, m, _ in notes), max(m for _, m, _ in notes)
-        score.append({"name": name, "notes": [[t, round((m - lo) / max(1, hi - lo), 3), d] for t, m, d in notes if t < 30]})
+    for i, (name, x, notes) in enumerate(stems(), 1):
         bake(f"{i}.mp3", x)
         print(i, name, f"{(OUT / f'{i}.mp3').stat().st_size // 1024}KB", f"rms {20 * np.log10(np.sqrt(np.mean(x ** 2)) + 1e-9):.1f}dB", len(notes), "음")
-    bake("0.mp3", sum(x for _, x, _ in all_[1:]), "80k")      # 휘파람만 뺀 나머지 아홉. 서비스 쪽에서 쓴다
-    # 화면에 그릴 음표: [몇 초, 높이 0~1, 길이 초]
-    (pathlib.Path(__file__).parent / "data" / "score.json").write_text("[\n" + ",\n".join(json.dumps(x, ensure_ascii=False, separators=(",", ":")) for x in score) + "\n]\n", encoding="utf-8")
