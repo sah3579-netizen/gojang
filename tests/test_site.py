@@ -1,5 +1,6 @@
 """python3 -m unittest discover -s tests"""
 import datetime as dt
+import html
 import json
 import pathlib
 import re
@@ -137,6 +138,48 @@ class Pages(unittest.TestCase):
             self.assertTrue(all(0 <= h < 720 for h in on))
             seen += 1
         self.assertGreater(seen, 20)
+
+    def test_band_drops_out_for_exactly_the_written_hours(self):
+        """밴드의 빈칸, 소리를 끄는 시간, 글로 적은 시간이 모두 같다."""
+        for t in (t for t in self.html.values() if 'id="band"' in t):
+            d = json.loads(re.search(r'id="d">(.*?)</script>', t, re.S).group(1))
+            on, rows = set(), re.findall(r'<li class="seat".*?</li>', t, re.S)
+            self.assertEqual(len(rows), len(d["band"]["seats"]))
+            for s, li in zip(d["band"]["seats"], rows):
+                h = {x for a, b, *_ in d["recs"][d["cats"][s["c"]]["items"][s["pick"]]["r"]]["h"] for x in range(a, b)}
+                self.assertEqual(len(h), int(re.search(r'class="h" href="[^"]+"><b>(\d+)</b>', li).group(1)))
+                drawn = {x for a, w in re.findall(r"M(\d+) 0h(\d+)v40", li.split('class="ghost"')[1].split("</svg>")[0]) for x in range(int(a), int(a) + int(w))}
+                self.assertTrue(h <= drawn and len(drawn - h) <= len(d["recs"]) * 40)
+                on |= h
+            if on:
+                self.assertEqual(len(on), int(re.search(r"720시간 가운데 <b>(\d+)시간", t).group(1)))
+
+    def test_song(self):
+        notes = json.loads((ROOT / "data/score.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(notes), 10)
+        self.assertTrue(all(0 <= t < 30 and 0 <= y <= 1 and 0 < d < 5 for x in notes for t, y, d in x["notes"]))
+        self.assertTrue(all((DIST / f"static/band/{i}.mp3").stat().st_size > 100_000 for i in range(11)))
+
+    def test_every_question_has_a_page(self):
+        for c in json.loads((ROOT / "data" / FILES[0]).read_text(encoding="utf-8"))["categories"].values():
+            for q in c["questions"]:
+                t = (DIST / "q" / q["slug"] / "index.html").read_text(encoding="utf-8")
+                self.assertIn(f'https://www.genrank.com/ko-kr/q/{q["slug"]}"', t)
+
+    def test_a_link_to_the_source_beside_every_count(self):
+        """AI가 부른 수가 적힌 줄마다 그 자료가 나온 GenRank.com 쪽으로 가는 링크가 있다."""
+        for f, t in self.html.items():
+            for li in re.findall(r"<li>(?:(?!</li>).)*?\d+/\d+</span>.*?</li>", t, re.S) + re.findall(r'<li class="seat".*?</li>', t, re.S):
+                self.assertRegex(li, r'href="https://www\.genrank\.com/ko-kr/e/', f)
+
+    def test_quotes_are_said_word_for_word(self):
+        p = ROOT / "data/said.json"
+        if not p.exists():
+            self.skipTest("아직 없음")
+        said = {l["t"] for v in json.loads(p.read_text(encoding="utf-8"))["weeks"].values() for l in v["lines"]}
+        t = (DIST / "index.html").read_text(encoding="utf-8")
+        for q in re.findall(r'class="quote">“(.*?)”</p>', t):
+            self.assertIn(html.unescape(q), said)
 
     def test_all_of_mine(self):
         """내 것만: AI가 품목마다 가장 많이 부른 것을 합친 시간이 화면의 점과 같다."""

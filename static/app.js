@@ -6,7 +6,7 @@
   if (st && at && (Date.now() - Date.parse(at) > 4 * 864e5 || location.search.includes("state=stale"))) st.hidden = false;
 
   const raw = $("#d");
-  if (!raw) return;
+  if (!raw || !$("#grid")) return;
   const D = JSON.parse(raw.textContent), X0 = 26, Y0 = 4, DX = 10, DY = 8;
   const svg = $("#grid"), lit = $("#lit"), off = $("#off"), band = $(".band", svg), tip = $("#tip");
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;

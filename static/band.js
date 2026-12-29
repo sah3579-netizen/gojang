@@ -1,0 +1,164 @@
+// 하루가 1초. 고장 글이 걸려 있던 시간에는 그 서비스가 맡은 악기의 소리를 끈다. 서버로 보내는 것은 없다.
+(() => {
+  const box = document.querySelector("#band");
+  if (!box) return;
+  const $ = (s, r = box) => r.querySelector(s), all = (s, r = box) => [...r.querySelectorAll(s)];
+  const D = JSON.parse(document.querySelector("#d").textContent), B = D.band, HOURS = 720, LEN = 30, RATE = HOURS / LEN;
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const jo = (w, a, b) => { const c = w.replace(/\)$/, "").slice(-1), k = c.charCodeAt(0) - 0xAC00; return k >= 0 && k < 11172 ? (k % 28 ? a : b) : "lmnr136780".includes(c.toLowerCase()) ? a : b; };
+  const dayOf = h => { const d = new Date(D.start + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + Math.floor(h / 24)); return `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일`; };
+  const PAN = [0, -.25, .45, -.5, .35, .2, -.2, .5, 0, 0];
+  const btn = $("#bp"), now = $("#now"), rows = all(".seat"), least = $("#least"), send = $("#send");
+
+  // ---- 자리마다 누가 앉았는지 ----
+  const seats = B.seats.map((s, i) => ({ ...s, el: rows[i], items: D.cats[s.c].items, cat: D.cats[s.c], ins: $(".ins i", rows[i]).textContent }));
+  const spans = r => { const out = []; for (const [a, b] of r.h.map(h => [h[0], h[1]]).sort((x, y) => x[0] - y[0])) { const l = out.at(-1); l && a <= l[1] ? l[1] = Math.max(l[1], b) : out.push([a, b]); } return out; };
+  const sit = s => {
+    const x = s.items[s.pick], r = x && D.recs[x.r];
+    s.x = x; s.rec = r; s.out = r ? spans(r) : []; s.on = new Uint8Array(HOURS); s.sum = new Uint16Array(HOURS + 1);
+    s.out.forEach(([a, b]) => s.on.fill(1, a, b));
+    for (let h = 0; h < HOURS; h++) s.sum[h + 1] = s.sum[h] + s.on[h];
+  };
+  const union = () => { let n = 0; for (let h = 0; h < HOURS; h++) n += seats.some(s => s.on[h]); return n; };
+  const show = s => {
+    const el = s.el, x = s.x, d = s.out.map(([a, b]) => `M${a} 0h${Math.max(2, b - a)}v40H${a}z`).join("");
+    el.classList.toggle("none", !x);
+    $(".who b", el).textContent = x ? x.name : "안 써요";
+    const sel = $("select", el); if (sel) sel.value = s.pick;
+    all(".out, clipPath path", el).forEach(p => p.setAttribute("d", d));
+    const u = all(".unk", el), few = x && s.rec.z - s.rec.k < 624;
+    u[0].style.width = (x ? s.rec.k / HOURS * 100 : 0) + "%"; u[1].style.width = (x ? (HOURS - s.rec.z) / HOURS * 100 : 0) + "%";
+    $(".few", el).textContent = few ? `${Math.floor((s.rec.z - s.rec.k) / 24)}일 치만` : "";
+    const g = $(".gr", el), h = $(".h", el);
+    g.hidden = h.hidden = !x;
+    if (!x) return;
+    g.href = x.gr; g.textContent = `AI ${x.n}/${s.cat.total}`; g.setAttribute("aria-label", `${x.name}, AI 답 ${s.cat.total}개 중 ${x.n}개. GenRank.com에서 보기`);
+    h.href = x.page; $("b", h).textContent = s.sum[HOURS];
+    $(".part", el).setAttribute("aria-label", `${x.name} 지난 30일 고장 글 ${s.sum[HOURS]}시간`);
+  };
+  const COUNT = ["", "하나", "둘", "셋", "넷", "다섯", "여섯", "일곱", "여덟", "아홉", "열"];
+  const rest = () => {                                            // 연주하지 않을 때의 한마디
+    const n = union(), top = seats.filter(s => s.x).sort((a, b) => b.sum[HOURS] - a.sum[HOURS])[0], k = seats.filter(s => s.x).length;
+    if (!k) return "이름을 눌러 내가 쓰는 것을 앉혀 주세요.";
+    if (D.one) return top.sum[HOURS] ? `30일 720시간 가운데 <b>${n}시간</b>은 ${esc(top.ins)} 소리가 빠져요.` : "30일 동안 한 번도 안 빠져요. 끝까지 이어져요.";
+    return n ? `30일 720시간 가운데 <b>${n}시간</b>은 ${k > 1 ? "누군가 빠져 있었어요" : "빠져 있었어요"}. 가장 오래 빠진 건 ${esc(top.ins)}, ${esc(top.x.name)} ${top.sum[HOURS]}시간.` : `${COUNT[k]}${jo(COUNT[k], "이", "가")} 30일 내내 한 번도 안 빠졌어요.`;
+  };
+
+  const oops = $("#oops"), note = t => { oops.textContent = t; oops.hidden = !t; };
+
+  // ---- 소리 ----
+  let ctx, live = null, turn = 0;
+  const got = {};
+  const fetchOne = async i => got[i] ??= await fetch(`${B.base}${i}.mp3`).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).then(b => new Promise((ok, no) => ctx.decodeAudioData(b, ok, no)));
+  const pop = () => {                                              // 선이 뽑히는 소리
+    const n = ctx.sampleRate * .09 | 0, b = ctx.createBuffer(1, n, ctx.sampleRate), x = b.getChannelData(0);
+    for (let i = 0; i < n; i++) { const t = i / ctx.sampleRate; x[i] = Math.sin(2 * Math.PI * (70 * t + 90 * (1 - Math.exp(-t * 60)) / 60)) * Math.exp(-t * 45) + (Math.random() * 2 - 1) * .5 * Math.exp(-t * 700); }
+    return b;
+  };
+  const play = files => {
+    const T = ctx.currentTime + .12, out = ctx.createDynamicsCompressor(), nodes = [];
+    out.threshold.value = -5; out.ratio.value = 8; out.attack.value = .002; out.release.value = .12; out.connect(ctx.destination);
+    files.forEach(([file, s]) => {
+      const src = ctx.createBufferSource(), g = ctx.createGain(), low = .16; let to = g;
+      src.buffer = got[file]; src.connect(g);
+      if (ctx.createStereoPanner && s) { to = ctx.createStereoPanner(); to.pan.value = PAN[s.n]; g.connect(to); }
+      to.connect(out);
+      g.gain.setValueAtTime(s && s.rec.k > 0 ? low : 1, 0);
+      if (s) {
+        if (s.rec.k > 0) { g.gain.setValueAtTime(low, T + s.rec.k / RATE); g.gain.linearRampToValueAtTime(1, T + s.rec.k / RATE + .03); }
+        if (s.rec.z < HOURS) { g.gain.setValueAtTime(1, T + s.rec.z / RATE); g.gain.linearRampToValueAtTime(low, T + s.rec.z / RATE + .03); }
+        s.out.forEach(([a, b]) => {
+          const at = T + a / RATE, back = T + b / RATE;
+          g.gain.setValueAtTime(1, at); g.gain.linearRampToValueAtTime(0, at + .005); g.gain.setValueAtTime(0, Math.max(at + .006, back - .004)); g.gain.linearRampToValueAtTime(1, back + .006);
+          if (b - a >= 6) { const p = ctx.createBufferSource(), pg = ctx.createGain(); p.buffer = got.pop ??= pop(); pg.gain.value = .5; p.connect(pg); pg.connect(to); p.start(at); nodes.push(p); }
+        });
+      }
+      src.start(T); nodes.push(src);
+    });
+    return { T, stop: () => { nodes.forEach(n => { try { n.stop(); } catch { /* 이미 끝남 */ } }); out.disconnect(); } };
+  };
+
+  // ---- 그림: t초일 때의 모습 ----
+  let told = "", hold = 0;
+  const draw = t => {
+    const h = Math.min(HOURS - 1, Math.max(0, Math.floor(t * RATE)));
+    box.style.setProperty("--p", Math.min(1, Math.max(0, t / LEN)));
+    let fresh = "";
+    for (const s of seats) {
+      if (!s.x) continue;
+      const off = !!s.on[h];
+      if (off !== s.off) { s.off = off; s.el.classList.toggle("off", off); if (!off) $(".ic svg", s.el).style.animationDelay = `-${(t % .5).toFixed(3)}s`; }
+      $(".h b", s.el).textContent = s.sum[h + 1];
+      if (off) { const i = s.rec.h.filter(i => i[0] <= h && h < i[1]).sort((a, b) => b[1] - b[0] - (a[1] - a[0]))[0]; if (i && i[1] - i[0] >= 3 && (!fresh || i[1] - i[0] > fresh.long)) fresh = { long: i[1] - i[0], say: `${esc(s.x.name)} ${esc(s.ins)}${jo(s.ins, "이", "가")} 빠졌어요. ‘${esc(i[2])}’ 고장` }; }
+    }
+    if (fresh && fresh.say !== told || t >= hold) { if (fresh) { told = fresh.say; hold = t + 1.1; } else told = "모두 연주하고 있어요."; }
+    now.innerHTML = `<b class="date">${dayOf(h)}</b> ${told}`;
+  };
+  box.at = t => { box.classList.add("live"); draw(t); };          // 시연 영상을 찍을 때 쓴다
+
+  const end = done => {
+    turn++; live?.stop(); live = null;
+    box.classList.remove("live"); box.style.removeProperty("--p");
+    seats.forEach(s => { s.off = false; s.el.classList.remove("off"); if (s.x) $(".h b", s.el).textContent = s.sum[HOURS]; });
+    btn.textContent = done ? "다시 듣기" : B.label; btn.classList.remove("busy");
+    now.innerHTML = rest();
+  };
+  const start = async () => {
+    if (live || btn.classList.contains("busy")) return end(false);
+    const me = ++turn, files = D.one ? [[0, null], [1, seats[0]]] : seats.filter(s => s.x).map(s => [s.n + 1, s]);
+    if (!files.length) return;
+    btn.classList.add("busy"); btn.textContent = "악기 부르는 중"; told = ""; hold = 0;
+    const slow = setTimeout(() => { if (me === turn) note("연결이 느려서 악기를 아직 부르고 있어요. 다시 누르면 그만둬요."); }, 3500);
+    let sound = null;
+    note("");
+    try {
+      if (navigator.audioSession) navigator.audioSession.type = "playback";
+      ctx ??= new (window.AudioContext || window.webkitAudioContext)();
+      ctx.resume();
+      let n = 0;
+      if (location.search.includes("state=nosound")) throw 0;
+      await Promise.all(files.map(([f]) => fetchOne(f).then(() => { if (me === turn && !live) btn.textContent = `악기 부르는 중 ${++n}/${files.length}`; })));
+      if (me === turn) { sound = play(files); note(ctx.state === "suspended" ? "소리가 안 들리면 화면을 한 번 더 눌러 주세요." : ""); }
+    } catch { note("악기 소리를 못 받아서 그림만 보여 드려요. 인터넷을 확인하고 다시 눌러 주세요."); }
+    clearTimeout(slow);
+    if (me !== turn) return;
+    const T0 = performance.now() + 120, clock = () => sound ? ctx.currentTime - sound.T : (performance.now() - T0) / 1000;
+    live = sound || { stop() { } };
+    btn.classList.remove("busy"); btn.textContent = "멈추기"; box.classList.add("live");
+    const top = box.querySelector(".score").getBoundingClientRect();
+    if (top.bottom > innerHeight && innerWidth < 1000) btn.scrollIntoView({ block: "start", behavior: calm ? "auto" : "smooth" });
+    const step = () => {
+      if (me !== turn) return;
+      const t = clock();
+      if (t >= LEN) return end(true);
+      draw(Math.max(0, t));
+      requestAnimationFrame(step);
+    };
+    step();
+  };
+  btn.onclick = start;
+
+  // ---- 자리 바꾸기, 보내기 ----
+  const KEY = "gojang-band", first = seats.map(s => s.pick);
+  const ids = () => seats.map(s => s.x ? s.x.id : "no").join("+");
+  const keep = () => { if (B.fixed) return; const same = seats.every((s, i) => s.pick === first[i]); history.replaceState(null, "", same ? location.pathname + location.search : "#" + ids()); try { same ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, ids()); } catch { /* 저장이 막힌 브라우저 */ } };
+  const set = picks => { end(false); picks.forEach((p, i) => { seats[i].pick = p; sit(seats[i]); show(seats[i]); }); now.innerHTML = rest(); keep(); calmBest(); };
+  const best = () => seats.map(s => s.items.map((x, i) => [i, D.recs[x.r]]).filter(([, r]) => r.z - r.k >= 624).map(([i, r]) => [i, spans(r).reduce((n, [a, b]) => n + b - a, 0)]).sort((a, b) => a[1] - b[1] || a[0] - b[0])[0]?.[0] ?? s.pick);
+  const calmBest = () => { if (!least) return; const b = best(), same = seats.every((s, i) => s.pick === b[i]); least.textContent = same ? "AI가 1등으로 부른 곳으로 되돌리기" : "가장 덜 빠지는 곳으로 바꿔 듣기"; least.dataset.to = same ? "first" : "best"; };
+  seats.forEach(s => { sit(s); const sel = $("select", s.el); if (sel) sel.onchange = () => set(seats.map(o => o === s ? +sel.value : o.pick)); });
+  if (least) least.onclick = () => { const was = union(); set(least.dataset.to === "first" ? first : best()); now.innerHTML = `${was}시간에서 <b>${union()}시간</b>으로 ${union() < was ? "줄었어요. 들어 보세요." : "돌아왔어요."}`; btn.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" }); };
+  if (send) send.onclick = async () => {
+    const url = location.origin + location.pathname + "#" + ids(), text = `내가 쓰는 서비스로 만든 밴드예요. 30일 720시간 가운데 ${union()}시간은 누군가 빠졌어요.`;
+    try { if (navigator.share && innerWidth < 1000) return await navigator.share({ title: "그거, 고장 안 나요?", text, url }); await navigator.clipboard.writeText(`${text} ${url}`); send.textContent = "복사했어요. 붙여 넣어 보내세요"; } catch (x) { if (x?.name !== "AbortError") send.textContent = "주소창의 주소를 복사하세요"; }
+  };
+  const read = () => {
+    let v = decodeURIComponent(location.hash.slice(1));
+    if (!v.includes("+")) try { v = localStorage.getItem(KEY) || ""; } catch { v = ""; }
+    const a = v.split("+");
+    return a.length === seats.length ? seats.map((s, i) => a[i] === "no" ? -1 : Math.max(0, s.items.findIndex(x => x.id === a[i]))) : null;
+  };
+  const mine = B.fixed ? null : read();
+  if (mine) set(mine); else { now.innerHTML = rest(); calmBest(); }
+  if (!B.fixed) addEventListener("hashchange", () => { const m = read(); if (m && location.hash.slice(1) !== ids()) set(m); });
+})();

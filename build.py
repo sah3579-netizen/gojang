@@ -14,6 +14,8 @@ import shutil
 import sys
 import urllib.parse
 
+import band
+
 ROOT = pathlib.Path(__file__).parent
 DIST = ROOT / "dist"
 GR = "https://www.genrank.com/ko-kr"
@@ -143,11 +145,12 @@ def merge(cats, week, services, records, incidents, w):
         qs = [q for q in week["categories"].get(c["key"], {"questions": []})["questions"] if q["answers"]]
         found = {}
         for q in qs:
-            top = {}
+            q["rows"], top = [], {}
             for x in q["names"]:
                 s = by.get(norm(x["name"]))
                 if s and x["n"] > top.get(s["id"], (0,))[0]:
                     top[s["id"]] = (x["n"], x["slug"], s)
+            q["rows"] = sorted(({"s": s, "n": n, "slug": slug} for n, slug, s in top.values() if n >= FEW * q["answers"]), key=order)
             for k, (n, slug, s) in top.items():
                 r = found.setdefault(k, {"s": s, "n": 0, "best": 0, "slug": slug})
                 r["n"] += n
@@ -155,7 +158,8 @@ def merge(cats, week, services, records, incidents, w):
                     r["best"], r["slug"] = n, slug
         ranked = sorted((r for r in found.values() if r["n"] >= FEW * sum(q["answers"] for q in qs)), key=order)
         rows = sorted([r for r in ranked if r["s"]["rec"]][:SHOW] + [r for r in ranked if not r["s"]["rec"]][:WAIT], key=order)
-        out.append({**c, "qs": qs, "answers": sum(q["answers"] for q in qs), "rows": rows})
+        asked = {x["s"]["id"] for q in qs for x in q["rows"]}
+        out.append({**c, "qs": qs, "answers": sum(q["answers"] for q in qs), "rows": rows, "all": [r for r in found.values() if r in rows or r["s"]["id"] in asked]})
     return out
 
 
@@ -172,7 +176,7 @@ def facts(c):
     nm = lambda r: r["s"]["name"]
     eun = lambda r: nm(r) + jo(nm(r), "은", "는")
     wide = lambda r: f" {r['s']['scope']} 기록이에요." if r["s"].get("scope") else ""
-    say = lambda k, r, text, size: out.append({"k": k, "s": nm(r), "t": nice(text + wide(r)), "w": size * r["n"] / c["answers"]})
+    say = lambda k, r, text, size: out.append({"k": k, "s": nm(r), "t": nice(text + wide(r)), "w": size * r["n"] / c["answers"], "r": r})
     lead = f"AI가 가장 많이 부른 {nm(a)}(답 {c['answers']}개 중 {a['n']}개)"
     if a is t:
         say("top", a, f"{lead}{jo(nm(a), '은', '는')} 30일 동안 고장 글이 " + (f"{H(a)}시간 걸려 있었어요." if H(a) else "하나도 없었어요."), H(a))
@@ -207,6 +211,29 @@ def facts(c):
 def nice(x):
     """줄이 어색하게 갈리지 않게."""
     return re.sub(r"(?<=[A-Za-z0-9])-(?=[A-Za-z0-9])", "-\u2060", x).replace(")예요", ")\u2060예요").replace(")의", ")\u2060의").replace(")인", ")\u2060인")
+
+
+def read_said(raw, weeks):
+    """AI 답에서 찾은 두 가지 말. 서비스마다 '안정적'이라고 한 답의 수와, 그대로 옮겨도 뜻이 통하는 한 문장."""
+    out = {"n": 0, "outage": 0, "stable": 0, "q": {}, "by": {}, "talk": {}}
+    for w, v in raw.get("weeks", {}).items():
+        for q, x in v["q"].items():
+            t = out["q"].setdefault(q, [0, 0, 0])
+            for i in range(3):
+                t[i] += x[i]
+        for l in v["lines"]:
+            if l["k"] == "outage":
+                for i in l["ids"]:
+                    out["talk"].setdefault(i, set()).add((l["q"], w, l["ai"]))
+            if l["k"] == "stable" and len(l["ids"]) == 1 and re.search("안정적|안정성|안정된", l["t"]):
+                b = out["by"].setdefault(l["ids"][0], {"answers": set(), "lines": []})
+                b["answers"].add((l["q"], w, l["ai"]))
+                if 14 <= len(l["t"]) <= 64 and not re.search(r"[|$→➔👉]|\d{3}", l["t"]):
+                    b["lines"].append(l)
+    out["n"], out["outage"], out["stable"] = (sum(t[i] for t in out["q"].values()) for i in range(3))
+    for b in out["by"].values():
+        b["lines"].sort(key=lambda l: (l["w"], -len(l["t"])), reverse=True)
+    return out
 
 
 def overall(data):
@@ -322,13 +349,14 @@ def head(title, desc, path, og, origin):
 
 
 class Site:
-    def __init__(self, week, data, w, origin, base):
+    def __init__(self, week, data, w, origin, base, said=None):
         self.week, self.data, self.w, self.origin, self.base = week, data, w, origin.rstrip("/"), base.rstrip("/")
+        self.said = said or read_said({}, [])
         self.pages = []
         self.all = overall(data)
         self.services = {}          # 서비스마다 가장 많이 불린 품목 하나를 집으로
         for c in data:
-            for r in c["rows"]:
+            for r in c["all"]:
                 k = r["s"]["id"]
                 if r["s"]["rec"] and (k not in self.services or r["n"] / c["answers"] > self.services[k][1]["n"] / self.services[k][0]["answers"]):
                     self.services[k] = (c, r)
@@ -342,12 +370,20 @@ class Site:
     def period(self):
         return f"{md(day(self.week['from']))}~{md(day(self.week['to']))} 네 주" if self.week.get("from") else ""
 
+    def gr(self, r, text="GenRank"):
+        return f'<a class="gr" href="{GR}/e/{urllib.parse.quote(r["slug"])}" rel="noopener" aria-label="{e(r["s"]["name"])}, GenRank.com에서 AI 답 보기">{text}</a>'
+
+    def quiet(self, k, n):
+        """AI 답 가운데 고장 이야기를 한 것이 얼마나 되나."""
+        return f"AI 답 {n:,}개가 한 번도 말하지 않은" if not k else f"AI 답 {n:,}개 가운데 {k}개만 말한"
+
     def src(self, c):
-        q = " · ".join(f'<a href="{GR}/q/{urllib.parse.quote(x["slug"])}" rel="noopener">{e(x["text"])}</a>' for x in c["qs"])
+        q = "".join(f'<li><a href="{self.u("/q/" + x["slug"] + "/")}">{e(x["text"])}</a><a class="gr" href="{GR}/q/{urllib.parse.quote(x["slug"])}" rel="noopener" aria-label="{e(x["text"])}, GenRank.com에서 답 원문 보기">답 {x["answers"]}개</a></li>' for x in c["qs"])
         g = ", ".join(f'<a href="{GR}/c/{k}" rel="noopener">GenRank.com{"" if i == 0 else " " + str(i + 1)}</a>' for i, k in enumerate(c["genrank"]))
-        return f'<p class="src">AI에게 물은 말: {q}<br>AI 여섯 곳, {self.period()}, 답 {c["answers"]}개. 출처: {g}</p>'
+        return f'<section><h2>AI에게 물은 말</h2><ul class="asks">{q}</ul><p class="src">AI 여섯 곳, {self.period()}, 답 {c["answers"]}개. 출처: {g}</p></section>'
 
     def page(self, path, title, desc, body, og="home", data=None, cls=""):
+        song = "band" in (data or {})
         nav = f'<header class="top"><a class="logo" href="{self.u("/")}">{NAME}</a><nav><a href="{self.u("/mine/")}">내 것만</a><a href="{self.u("/facts/")}">알게 된 것</a><a href="{self.u("/how/")}">세는 법</a></nav></header>'
         stale = f'<p class="stale" id="stale" hidden>새 기록을 아직 못 읽었어요. {md(self.w.at)}에 읽은 것으로 보여 드려요.</p>'
         foot = (f'<footer><p>고장 기록은 회사가 자기 상태 페이지에 스스로 올린 글이에요. 한 기능만 고장 난 것도 들어 있고, 솔직하게 자주 올리는 곳이 많아 보일 수 있어요. 품질 순위가 아니에요. 광고와 제휴 링크는 없어요.</p>'
@@ -355,7 +391,7 @@ class Site:
                 f'<p>숫자가 다르면 <a href="{REPO}/issues/new?title={urllib.parse.quote("숫자 고쳐 주세요: ")}" rel="noopener">알려 주세요</a>. 다시 보고 고친 날을 적을게요.</p></footer>')
         blob = f'<script type="application/json" id="d">{json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")}</script>' if data else ""
         doc = (head(title, desc, path, og, self.origin) + f'<link rel="stylesheet" href="{self.u("/static/style.css")}"></head>'
-               f'<body class="{cls}" data-at="{self.w.at.isoformat()}">{DEFS}{nav}{stale}<main>{body}</main>{foot}{blob}<script src="{self.u("/static/app.js")}" defer></script></body></html>')
+               f'<body class="{cls}" data-at="{self.w.at.isoformat()}">{DEFS}{band.symbols() if song else ""}{nav}{stale}<main>{body}</main>{foot}{blob}<script src="{self.u("/static/app.js")}" defer></script>{f'<script src="{self.u("/static/band.js")}" defer></script>' if song else ""}</body></html>')
         f = DIST / path.strip("/") / "index.html"
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_text(doc, encoding="utf-8")
@@ -373,9 +409,38 @@ class Site:
                     continue
                 recs[s["record"]] = {"k": rec["known"], "z": rec["last"], "b": rec["before"], "url": "https://" + s["src"]["host"] + ("/appsstatus/dashboard/" if s["src"]["kind"].startswith("google") else "/"), "c": s["src"]["covers"],
                                      "h": [[h["a"], h["b"], h["k"], h["t"], h["u"], range_text(h, self.w)] for h in rec["hits"]]}
-                items.append({"name": s["name"], "en": s["en"], "n": r["n"], "r": s["record"], "gr": f'{GR}/e/{urllib.parse.quote(r["slug"])}', "side": beside(c, r), "page": self.link(s)})
+                items.append({"id": s["id"], "name": s["name"], "en": s["en"], "n": r["n"], "r": s["record"], "gr": f'{GR}/e/{urllib.parse.quote(r["slug"])}', "side": beside(c, r), "page": self.link(s)})
             cats.append({"name": c["name"], "total": c["answers"], "url": self.u(f'/{c["key"]}/'), "items": items})
         return {"start": self.w.days[0].isoformat(), "off": [int(x) for x in self.w.off], "recs": recs, "cats": cats, "one": one, "my": self.u("/mine/")}
+
+    LABEL = "지난 30일, 30초로 듣기"
+
+    def seats(self, groups, solo=False, fixed=False):
+        """[(품목, 기록이 있는 서비스들)] → 밴드 자리 목록(HTML)과 화면에 넘길 자료"""
+        li, js = "", []
+        for i, (c, rows) in enumerate(groups):
+            n = 0 if solo else band.LINE[i] if fixed else band.SEAT[c["key"]]
+            li += band.seat(i, n, c["name"], [{"name": r["s"]["name"], "rec": r["s"]["rec"], "n": r["n"], "total": c["answers"], "gr": f'{GR}/e/{urllib.parse.quote(r["slug"])}', "page": self.link(r["s"])} for r in rows], solo or fixed)
+            js.append({"c": i, "n": n, "pick": 0})
+        d = self.w.days
+        axis = f'<p class="axis" aria-hidden="true"><span>{d[0].month}/{d[0].day}</span><span>{d[15].month}/{d[15].day}</span><span>{d[29].month}/{d[29].day}</span></p>'
+        return f'<ol class="score">{li}</ol>{axis}', {"seats": js, "base": self.u("/static/band/"), "label": self.LABEL, "fixed": solo or fixed}
+
+    def group(self, c, rows, total, who):
+        """품목이나 질문 하나에 나온 곳들끼리의 밴드. (HTML, 화면에 넘길 자료)"""
+        got, seen = [], set()
+        for r in rows:                                        # 기록을 나눠 쓰는 두 이름은 하나만 앉힌다
+            if r["s"]["rec"] and r["s"]["record"] not in seen and len(got) < 10:
+                seen.add(r["s"]["record"]); got.append(({**c, "answers": total}, [r]))
+        if len(got) < 2:
+            return "", None
+        score, js = self.seats(got, fixed=True)
+        n = len(set().union(*[r["s"]["rec"]["cells"] for _, (r,) in got]))
+        top = max(range(len(got)), key=lambda i: got[i][1][0]["s"]["rec"]["hours"])
+        t = got[top][1][0]["s"]
+        first = (f'30일 720시간 가운데 <b>{n}시간</b>은 누군가 빠져 있었어요. 가장 오래 빠진 건 {band.SCORE[band.LINE[top]]["name"]}, {e(t["name"])} {t["rec"]["hours"]}시간.' if n else "30일 내내 아무도 안 빠졌어요.")
+        return (f'<section class="band group" id="band"><p>{who} {len(got)}곳이 악기를 하나씩 맡았어요. 고장 글이 걸려 있던 시간에는 그 소리가 빠져요.</p><button class="go" id="bp">{self.LABEL}</button>'
+                f'<p class="now" id="now" aria-live="polite">{first}</p><p class="oops" id="oops" role="status" hidden></p>{score}</section>'), self.pack(got) | {"band": js}
 
     def play(self, c, r, tabs="", pick=""):
         return (f'<section class="play" id="play">{tabs}{pick}'
@@ -393,20 +458,27 @@ class Site:
         tabs = '<div class="tabs" role="tablist" aria-label="품목">' + "".join(
             f'<button role="tab" aria-selected="{"true" if i == 0 else "false"}" data-c="{i}">{e(c["name"])}</button>' for i, c in enumerate(cats)) + "</div>"
         pick = '<label class="pick"><select id="p" aria-label="서비스">' + "".join(f'<option value="{i}">{e(r["s"]["name"])}</option>' for i, r in enumerate(have(cats[0]))) + "</select></label>"
-        body = '<h1>그거, <br><b>고장</b> 안 나요?</h1><p class="lead">AI가 골라 준 서비스, 구독하기 전에 1분만요.</p>'
-        body += self.play(cats[0], have(cats[0])[0], tabs, pick)
+        groups = [(c, have(c)) for c in cats]
+        score, js = self.seats(groups)
         first, n = self.stack()
-        if len(first) > 3:
-            both = {"cells": set().union(*[s["rec"]["cells"] for s in first]), "known": 0, "last": HOURS}
-            body += (f'<section class="wide"><h2>AI가 1등으로 부른 {len(first)}개를 다 쓰면?</h2><p class="answer">30일 720시간 가운데 <b class="hot">{n}시간</b>은 하나라도 고장 글이 걸려 있었어요. 열 시간에 {n / 72:.0f}시간꼴이에요.</p>'
-                     f'<p class="small">{", ".join(e(s["name"]) for s in first)}. 품목마다 기록이 있는 것 가운데 AI가 가장 많이 부른 것이에요.</p>{strip(both, f"{len(first)}개를 다 쓸 때 고장 글이 걸려 있던 {n}시간")}<a class="line" href="{self.u("/mine/")}">내가 쓰는 것으로 바꿔 보기</a></section>')
+        top = max(first, key=lambda x: x["rec"]["hours"])
+        quiet = self.quiet(self.said["outage"], self.said["n"]) if self.said["n"] else "AI가 말해 주지 않은"
+        ins = band.SCORE[band.SEAT[next(c["key"] for c in cats if have(c)[0]["s"] is top)]]["name"]
+        body = (f'<section class="band" id="band"><div class="front"><h1>그거, <br><b>고장</b> 안 나요?</h1>'
+                f'<p class="lead">1년 치 결제하기 전날 들어 보세요. {quiet} 고장을, AI가 1등으로 추천한 {len(first)}곳이 30초 노래로 들려줘요. 고장 난 시간에는 그 악기가 빠져요.</p>'
+                f'<button class="go" id="bp">{self.LABEL}</button><p class="now" id="now" aria-live="polite">30일 720시간 가운데 <b>{n}시간</b>은 누군가 빠져 있었어요. 가장 오래 빠진 건 {ins}, {e(top["name"])} {top["rec"]["hours"]}시간.</p><p class="oops" id="oops" role="status" hidden></p></div>'
+                f'<div class="stage">{score}<p class="tell">빨간 칸이 고장 글이 걸려 있던 시간이에요. 이름을 누르면 내가 쓰는 것으로 바뀌어요.</p>'
+                f'<div class="acts"><button class="line" id="least">가장 덜 빠지는 곳으로 바꿔 듣기</button><button class="again" id="send">이 밴드 보내기</button><a class="again" href="{self.u("/mine/")}">한 품목에서 둘 넘게 쓴다면</a></div>'
+                f'<p class="small">AI 숫자는 GenRank.com이 AI 여섯 곳에 물은 답 가운데 그 이름이 나온 답이에요. {self.period()}. 흐린 칸은 기록을 못 읽은 날이라 작게 연주해요. 곡과 소리는 직접 만들었어요.</p></div></section>')
+        body += self.pairs()
+        body += '<section class="guess"><h2>하나만 골라 맞혀 보기</h2>' + self.play(cats[0], have(cats[0])[0], tabs, pick) + "</section>"
         body += '<section class="wide"><h2>AI가 많이 부른 만큼 고장도 적을까?</h2>' + (f'<p class="answer">{e(self.all["text"])}</p>' if self.all else "") + '<p class="legend"><i class="sq"></i>AI가 이름을 부른 답 <i class="rd"></i>고장 글이 걸려 있던 한 시간</p>'
         for i, c in enumerate(cats):
             body += f'<div data-list="{i}"><h3>{e(c["name"])}</h3>' + self.rows(c, 6) + f'<p class="more"><a href="{self.u("/" + c["key"] + "/")}">{e(c["name"])} 모두 보기</a></p></div>'
         body += '</section><div class="two"><section><h2>이번에 알게 된 것</h2><ul class="facts">'
-        body += "".join(f'<li><span class="k">{e(c["name"])}</span>{e(f)}</li>' for c, f in self.best(cats, 4)) + f'</ul><p class="more"><a href="{self.u("/facts/")}">근거까지 보기</a></p></section>' + self.queue() + "</div>"
+        body += "".join(f'<li><span class="k">{e(c["name"])}</span>{e(f["t"])} {self.gr(f["r"])}</li>' for c, f in self.best(cats, 4)) + f'</ul><p class="more"><a href="{self.u("/facts/")}">근거까지 보기</a></p></section>' + self.queue() + "</div>"
         self.page("/", f"{NAME} AI가 추천한 서비스, 지난 30일에 몇 시간 고장 났을까",
-                  f"AI 여섯 곳이 많이 추천한 서비스 {len(self.services)}개가 지난 30일에 몇 시간 고장 났는지, 회사가 스스로 올린 기록으로 셌어요. 먼저 맞혀 보고 확인하세요.", body, "home", self.pack([(c, have(c)) for c in cats]), "home")
+                  f"AI 여섯 곳이 많이 추천한 서비스 {len(self.services)}개가 지난 30일에 몇 시간 고장 났는지, 회사가 스스로 올린 기록으로 셌어요. 30초 노래로 듣고, 내가 쓰는 것으로 바꿔 보세요.", body, "home", self.pack(groups) | {"band": js}, "home")
 
     def best(self, cats, k):
         """첫 화면에 둘 것: 종류도 품목도 서비스도 겹치지 않게, 눈에 띄는 것부터."""
@@ -416,7 +488,27 @@ class Site:
             left = [(c, f) for c, f in every if f["k"] == want and all(c is not o[0] and f["s"] != o[1]["s"] for o in out)]
             if left:
                 out.append(max(left, key=lambda x: x[1]["w"]))
-        return [(c, f["t"]) for c, f in out[:k]]
+        return out[:k]
+
+    def pairs(self, k=3):
+        """AI가 '안정적'이라고 한 것과, 그 회사가 스스로 올린 고장 글을 나란히."""
+        S = self.said
+        if not S["n"]:
+            return ""
+        got = []
+        for i, b in S["by"].items():
+            if i in self.services and b["lines"] and len(b["answers"]) > 2:
+                c, r = self.services[i]
+                got.append((len(b["answers"]), b["lines"][0], c, r))
+        got.sort(key=lambda x: -x[0])
+        li = ""
+        for n, l, c, r in got[:k]:
+            rec, nm = r["s"]["rec"], r["s"]["name"]
+            li += (f'<li><p class="quote">“{e(l["t"])}”</p><p class="by">{e(l["ai"])}, {md(day(l["w"]))} 주. 이렇게 말한 답이 {c["answers"]}개 중 {n}개 <a class="gr" href="{GR}/q/{urllib.parse.quote(l["q"])}" rel="noopener">답 원문(GenRank.com)</a></p>'
+                   f'<p class="fact"><b class="num">{rec["hours"]}<i>시간</i></b><span>{e(nm)}{jo(nm, "이", "가")} 스스로 올린 고장 글이 걸려 있던 시간{"" if rec["full"] else f" ({rec["span"]}일 치만)"} <a href="{self.link(r["s"])}">무슨 일이었나</a></span></p>{strip(rec, f"{nm} 고장 글 {rec["hours"]}시간")}</li>')
+        none = "한 번도 없었어요" if not S["outage"] else f"{S['outage']}개뿐이었어요"
+        return (f'<section class="wide"><h2>AI는 고장 이야기를 안 해요</h2><p class="answer">이 품목들을 물은 답 <a href="{GR}" rel="noopener">{S["n"]:,}개</a>({self.period()})를 뒤졌어요. 추천한 곳이 고장 난다고 말한 답은 <b class="hot">{none}</b>. ‘안정적’이라고 말한 답은 <b>{S["stable"]}개</b>였어요.</p>'
+                + (f'<ul class="pairs">{li}</ul>' if li else "") + "</section>")
 
     def rows(self, c, limit=None):
         out = '<ol class="rows">'
@@ -452,19 +544,40 @@ class Site:
         if not li:
             return ""
         li.sort(key=lambda x: -x[0])
-        items = "".join(f'<li><b>{e(r["s"]["name"])}</b> <span>{e(c["name"])}, AI 답 {c["answers"]}개 중 {r["n"]}개. {self.why(r["s"])}</span></li>' for _, r, c in li[:7])
+        items = "".join(f'<li><b>{e(r["s"]["name"])}</b> <span>{e(c["name"])}, AI 답 {c["answers"]}개 중 {r["n"]}개 {self.gr(r)}<br>{self.why(r["s"])}</span></li>' for _, r, c in li[:6])
         return (f'<section><h2>AI는 많이 부르는데 기록이 없는 곳</h2><p>고장이 없었다는 뜻이 아니라, 지난 고장을 밖에서 볼 수 없다는 뜻이에요.</p><ol class="queue">{items}</ol>'
                 f'<a class="line" href="{REPO}/issues/new?title={urllib.parse.quote("상태 페이지 주소: ")}" rel="noopener">공개한 주소 알려 주기</a></section>')
 
     def category(self, c):
         body = f'<h1 class="sm">AI가 추천한 {e(c["name"])},<br><b>고장</b>은 몇 시간?</h1>'
-        have = [r for r in c["rows"] if r["s"]["rec"]]
+        have, data = [r for r in c["rows"] if r["s"]["rec"]], None
         if not c["rows"]:
             body += '<p class="empty">이 품목은 이번 주 AI 답을 아직 못 받았어요. 다음 주에 다시 볼게요.</p>'
         else:
-            body += '<ul class="facts">' + "".join(f"<li>{e(f['t'])}</li>" for f in facts(c)) + "</ul>"
+            song, data = self.group(c, c["rows"], c["answers"], "AI가 부른")
+            body += song + '<h2>둘을 나란히 놓으니 보인 것</h2><ul class="facts">' + "".join(f"<li>{e(f['t'])} {self.gr(f['r'])}</li>" for f in facts(c)) + "</ul>"
             body += '<p class="legend"><i class="sq"></i>AI가 이름을 부른 답 <i class="rd"></i>고장 글이 걸려 있던 한 시간</p>' + self.rows(c) + self.src(c)
-        self.page(f'/{c["key"]}/', f'{c["name"]} 고장 기록, AI가 추천한 서비스끼리 세어 봤어요', next((f["t"] for k in ("less", "moved", "top") for f in facts(c) if f["k"] == k), f'AI가 많이 추천한 {c["name"]} 서비스 {len(have)}개의 지난 30일 고장 기록을 셌어요.')[:120], body, c["key"], cls="cat")
+        self.page(f'/{c["key"]}/', f'{c["name"]} 고장 기록, AI가 추천한 서비스끼리 세어 봤어요', next((f["t"] for k in ("less", "moved", "top") for f in facts(c) if f["k"] == k), f'AI가 많이 추천한 {c["name"]} 서비스 {len(have)}개의 지난 30일 고장 기록을 셌어요.')[:120], body, c["key"], data, "cat")
+
+    def question(self, c, q):
+        """AI에게 물은 말 하나. 그 답들에 나온 이름과 고장 시간."""
+        rows, n = q["rows"], q["answers"]
+        url = f'{GR}/q/{urllib.parse.quote(q["slug"])}'
+        stable = self.said["q"].get(q["slug"], [0, 0, 0])
+        have = [r for r in rows if r["s"]["rec"]]
+        body = (f'<p class="crumb"><a href="{self.u("/" + c["key"] + "/")}">{e(c["name"])}</a> · AI에게 물은 말</p><h1 class="sm ask">“{e(q["text"])}”</h1>'
+                f'<p class="lead">AI 여섯 곳이 {self.period()} 동안 한 답 <a href="{url}" rel="noopener">{n}개</a>에 나온 곳이에요.'
+                + (f" ‘안정적’이라고 한 답은 {stable[2]}개, 추천한 곳이 고장 난다고 한 답은 {stable[1]}개예요." if stable[0] else "") + "</p>")
+        song, data = self.group(c, rows, n, "이 답들에 나온")
+        body += song
+        if rows:
+            body += f'<h2>이 질문의 답에 나온 차례</h2><p class="legend"><i class="sq"></i>이 이름이 나온 답 <i class="rd"></i>고장 글이 걸려 있던 한 시간</p>' + self.rows({**c, "answers": n, "rows": rows}, 12)
+        else:
+            body += '<p class="empty">이 질문의 답에는 우리가 아는 서비스가 아직 없어요.</p>'
+        more = "".join(f'<li><a href="{self.u("/q/" + x["slug"] + "/")}">{e(x["text"])}</a></li>' for x in c["qs"] if x is not q)
+        body += f'<section><h2>비슷한 질문</h2><ul class="facts">{more}</ul></section><p class="src">출처: <a href="{url}" rel="noopener">GenRank.com의 이 질문</a>, {self.period()}, 답 {n}개</p>'
+        lead = f"{', '.join(r['s']['name'] + ' ' + str(r['s']['rec']['hours']) + '시간' for r in have[:4])}" if have else "아직 기록이 없어요"
+        self.page(f'/q/{q["slug"]}/', f'“{q["text"]}” AI가 부른 곳의 고장 시간', f'“{q["text"]}”라고 물으면 AI가 부르는 곳들의 지난 30일 고장 시간: {lead}.'[:150], body, "q-" + q["slug"], data, "cat")
 
     def service(self, c, r):
         s, w = r["s"], self.w
@@ -479,6 +592,13 @@ class Site:
         if n:
             li = "".join(f'<li><b>{e(h["k"])}</b><i>{h["b"] - h["a"]}시간</i><span>{range_text(h, w)}</span><a href="{e(h["u"] or stat)}" rel="noopener" lang="en">{e(h["t"])}</a></li>' for h in sorted(rec["hits"], key=lambda h: -(h["b"] - h["a"]))[:10])
             body += f'<section><h2>무슨 일이 있었나</h2><ol class="log">{li}</ol>' + (f'<p class="small">긴 것부터 10건이에요. 모두 {n}건.</p>' if n > 10 else "") + "</section>"
+        b = self.said["by"].get(s["id"])
+        if b:
+            q = "".join(f'<li>“{e(l["t"])}”<span class="k">{e(l["ai"])}, {md(day(l["w"]))} 주 <a href="{GR}/q/{urllib.parse.quote(l["q"])}" rel="noopener">답 원문(GenRank.com)</a></span></li>' for l in b["lines"][:3])
+            body += f'<section><h2>AI는 이렇게 말해요</h2><p>{self.period()} 동안 {e(nm)}{jo(nm, "을", "를")} 콕 집어 ‘안정적’이라고 한 답이 <b>{len(b["answers"])}개</b> 있었어요. {f"고장 이야기를 한 답은 {len(self.said['talk'][s['id']])}개예요." if s["id"] in self.said["talk"] else "고장 이야기를 한 답은 없었어요."}</p>' + (f'<ul class="facts say3">{q}</ul>' if q else "") + "</section>"
+        score, js = self.seats([(c, [r])], True)
+        body += (f'<section class="band solo" id="band"><h2>{e(nm)}{jo(nm, "이", "가")} 휘파람을 맡으면</h2><p>하루가 1초인 30초 노래예요. 고장 글이 걸려 있던 시간에는 휘파람이 빠지고, 나머지 악기만 들려요.</p>'
+                 f'<button class="go" id="bp">{self.LABEL}</button><p class="now" id="now" aria-live="polite">{f"30일 720시간 가운데 <b>{rec["hours"]}시간</b>은 휘파람 소리가 빠져요." if n else "30일 동안 한 번도 안 빠져요. 끝까지 이어져요."}</p><p class="oops" id="oops" role="status" hidden></p>{score}</section>')
         body += (f'<div class="two"><section class="care"><h2>1년 치 냈다면, 다시 낼 때 알림</h2><p>결제한 날을 넣으면 갱신 2주 전에 이 기록을 다시 보라고 달력에 넣어 드려요.</p>'
                  f'<div class="care-in"><label>결제한 날<input type="date" id="bought"></label><label>기간<select id="yrs"><option value="1">1년</option><option value="2">2년</option><option value="3">3년</option></select></label></div>'
                  f'<button class="line" id="ics">달력에 넣기</button></section>')
@@ -491,7 +611,7 @@ class Site:
                  f'<tr><th>읽은 곳</th><td>{e(rec["how"])}{f", 글 {rec["listed"]}건" if rec["listed"] else ""}{f"<br>마지막 글 {md(day(rec["newest"]))}" if rec["newest"] else ""}</td></tr><tr><th>기간</th><td>{since}</td></tr><tr><th>고장 글</th><td>{n}건</td></tr><tr><th>걸려 있던 시간</th><td>{rec["hours"]}시간</td></tr><tr><th>그 앞 30일</th><td>{"아직 몰라요" if rec["before"] is None else f'{rec["before"]}시간'}</td></tr>'
                  f'<tr><th>마지막으로 읽은 때</th><td>{md(rec["read"])} {rec["read"].hour}:{rec["read"].minute:02d}</td></tr></table>'
                  f'<p class="small">여러 글이 겹친 시간은 한 번만 세요. <a href="{self.u("/how/")}">세는 법</a></p><p class="src"><a href="{GR}/e/{urllib.parse.quote(r["slug"])}" rel="noopener">GenRank.com에서 {e(nm)} 보기</a><br>{self.period()}, 답 {c["answers"]}개 중 {r["n"]}개</p></section>')
-        self.page(f'/s/{s["id"]}/', f'{nm} 고장 기록, 지난 30일 {rec["hours"]}시간', f'{nm}({s["en"]}) 상태 페이지에 고장 글이 걸려 있던 시간은 지난 30일 {rec["hours"]}시간, 우리 평일 낮에는 {rec["work"]}시간이에요. 언제 무슨 일이었는지와 지금 상태를 보는 곳까지.', body, s["id"], self.pack([(c, [r])], True), "prod")
+        self.page(f'/s/{s["id"]}/', f'{nm} 고장 기록, 지난 30일 {rec["hours"]}시간', f'{nm}({s["en"]}) 상태 페이지에 고장 글이 걸려 있던 시간은 지난 30일 {rec["hours"]}시간, 우리 평일 낮에는 {rec["work"]}시간이에요. 언제 무슨 일이었는지와 지금 상태를 보는 곳까지.', body, s["id"], self.pack([(c, [r])], True) | {"band": js}, "prod")
 
     def stack(self):
         """AI가 품목마다 가장 많이 부른 것(기록이 있는 것 가운데)을 그대로 다 쓴다면."""
@@ -565,6 +685,9 @@ class Site:
             self.category(c)
         for c, r in self.services.values():
             self.service(c, r)
+        for c in self.data:
+            for q in c["qs"]:
+                self.question(c, q)
         self.mine()
         self.facts_page()
         self.how(incidents)
@@ -588,7 +711,9 @@ def main(argv):
     opt = lambda k, d: argv[argv.index(k) + 1] if k in argv else d
     origin = opt("--origin", "https://sah3579-netizen.github.io/gojang")
     week, inc, w, data = load(opt("--week", "week.json"), opt("--incidents", "incidents.json"))
-    s = Site(week, data, w, origin, opt("--base", urllib.parse.urlparse(origin).path))
+    f = ROOT / "data" / "said.json"
+    said = read_said(json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}, week)
+    s = Site(week, data, w, origin, opt("--base", urllib.parse.urlparse(origin).path), said)
     s.write(inc)
     if "--no-og" not in argv:
         import og
