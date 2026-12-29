@@ -464,6 +464,12 @@ class Site:
         f.write_text(doc, encoding="utf-8")
         self.pages.append(path)
 
+    def raw(self, s):
+        """고장 기록 하나를 화면이 읽을 모양으로."""
+        rec = s["rec"]
+        return {"k": rec["known"], "z": rec["last"], "m": list(rec["min"].items()), "b": rec["before"], "url": self.stat(s), "l": live(s["src"]), "p": s["parts"], "w": f'{day(rec["newest"]).year}년 {md(day(rec["newest"]))}' if rec["newest"] else "", "c": self.covers(s),
+                "h": [[h["a"], h["b"], h["k"], h["t"], h["u"], range_text(h, self.w)] for h in rec["hits"]]}
+
     # 화면에서 쓰는 자료 한 벌. 상태 페이지 하나를 여럿이 나눠 쓰므로 기록은 따로 둔다
     def pack(self, groups, one=False):
         recs, cats = {}, []
@@ -474,8 +480,7 @@ class Site:
                 rec = s["rec"]
                 if not rec:
                     continue
-                recs[s["key"]] = {"k": rec["known"], "z": rec["last"], "m": list(rec["min"].items()), "b": rec["before"], "url": self.stat(s), "l": live(s["src"]), "p": s["parts"], "w": f'{day(rec["newest"]).year}년 {md(day(rec["newest"]))}' if rec["newest"] else "", "c": self.covers(s),
-                                     "h": [[h["a"], h["b"], h["k"], h["t"], h["u"], range_text(h, self.w)] for h in rec["hits"]]}
+                recs[s["key"]] = self.raw(s)
                 items.append({"id": s["id"], "name": s["name"], "en": s["en"], "n": r["n"], "r": s["key"], "gr": f'{GR}/e/{urllib.parse.quote(r["slug"])}', "side": beside(c, r), "page": self.link(s), "pr": s.get("price") or "", "st": self.praised(c, s), "j": job(c, s)})
             cats.append({"name": c["name"], "total": c["answers"], "url": self.u(f'/{c["key"]}/'), "items": items})
         return {"start": self.w.days[0].isoformat(), "off": [int(x) for x in self.w.off], "recs": recs, "cats": cats, "one": one, "my": self.u("/mine/")}
@@ -600,7 +605,7 @@ class Site:
         body += "".join(f'<li><span class="k">{e(c["name"])}</span> {e(f["t"])} {self.gr(f["r"])}</li>' for c, f in self.best(cats, 3)) + f'</ul><p class="more"><a href="{self.u("/facts/")}">근거까지 보기</a></p></section>' + self.queue() + "</div>"
         self.page("/", f"{NAME} 챗GPT, 노션, 줌이 갑자기 안 될 때",
                   f"챗GPT, 노션, 피그마, 줌이 안 되면 누르세요. 지금 고장인지 {len(order)}곳의 상태 페이지에 바로 물어보고, 같은 일을 하는 곳 가운데 지금 되는 곳을 AI가 많이 추천한 차례로 열어 드려요.", body, "home",
-                  self.pack(groups) | {"only": {"items": self.asking()}, "spare": self.spares(), "month": {"days": self.w.workdays, "seats": [{"c": i, "pick": 0, "id": h[0]["s"]["id"]} for i, (c, h) in enumerate(groups)], "weeks": self.weeks()}}, "home")
+                  (lambda d: d | {"recs": {r["s"]["key"]: self.raw(r["s"]) for _, r in self.services.values()} | d["recs"]})(self.pack(groups)) | {"only": {"items": self.asking()}, "spare": self.spares(), "month": {"days": self.w.workdays, "seats": [{"c": i, "pick": 0, "id": h[0]["s"]["id"]} for i, (c, h) in enumerate(groups)], "weeks": self.weeks()}}, "home")
 
     def spare_card(self):
         """안 되기 전에 정해 두는 한 장. static/spare.js가 바꾸고 보내고 저장하는 일을 맡는다."""

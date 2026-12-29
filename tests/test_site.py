@@ -216,6 +216,7 @@ class Pages(unittest.TestCase):
             self.assertEqual(pct, sorted(pct, reverse=True), i)
             self.assertNotIn(i, [a[0] for a in x["alts"]])
             self.assertTrue(all(a[0] in I and a[2] <= x["h"] for a in x["alts"]), i)
+            self.assertTrue(not x["r"] or x["r"] in d["recs"], i)              # 지난 고장 때로 돌아가 물을 때 쓰는 기록
             some += bool(x["alts"])
         self.assertGreater(some, 35)
         self.assertEqual([a[0] for a in I["chatgpt"]["alts"]][:1], [max(I["chatgpt"]["alts"], key=lambda a: a[1])[0]])

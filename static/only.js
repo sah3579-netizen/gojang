@@ -49,7 +49,7 @@
   // 이 기기에서 그 서비스까지 닿는지. 작은 아이콘 하나를 불러 왔는지만 본다(내용은 못 본다). 닿으면 걸린 초, 아니면 null
   const touch = async u => {
     const t = performance.now(), stop = new AbortController(), late = setTimeout(() => stop.abort(), 8000);
-    try { if (TEST === "offline" || TEST === "blocked" && !u.startsWith(location.origin)) throw 0; await fetch(u, { mode: "no-cors", cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer", signal: stop.signal }); return (performance.now() - t) / 1000; }
+    try { if (TEST === "offline" || TEST === "blocked" && u === I[cur]?.ping) throw 0; await fetch(u, { mode: "no-cors", cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer", signal: stop.signal }); return (performance.now() - t) / 1000; }
     catch { return null; } finally { clearTimeout(late); }
   };
   const touched = memo(touch), reach = (i, fresh) => touched(I[i].ping, fresh, I[i].ping);
@@ -59,9 +59,11 @@
   // ---- 단추: 열자마자 지금 상태를 묻는다 ----
   const tiles = () => all(".tile[data-i]").filter(t => t.offsetParent);
   const light = (t, a) => { t.classList.remove("ok", "bad", "na"); t.classList.add(!known(a) ? "na" : down(a) ? "bad" : "ok"); $("i", t).textContent = !known(a) ? "눌러 보기" : a.word; };
+  // 휴대폰에서 한 줄로 물러난 단추들 가운데 고른 것이 보이게. 글자가 바뀌면 폭도 바뀌어서 상태가 켜진 뒤에도 다시 맞춘다
+  const bring = () => { const t = $(".tile.on"), p = t?.parentNode; if (p) p.scrollLeft = t.offsetLeft - p.offsetLeft - 20; };
   const survey = async fresh => {
     if (!sum) return;
-    const l = tiles(), res = await Promise.all(l.map(async t => { const a = await ask(t.dataset.i, fresh); light(t, a); return [t.dataset.i, a]; }));
+    const l = tiles(), res = await Promise.all(l.map(async t => { const a = await ask(t.dataset.i, fresh); light(t, a); return [t.dataset.i, a]; })); bring();
     const bad = res.filter(([, a]) => down(a)), ok = res.filter(([, a]) => known(a) && !down(a)).length;
     sum.innerHTML = !ok && !bad.length ? (await online() ? "지금은 상태 페이지에 못 물어봤어요. 눌러 보면 이 기기에서 닿는지는 알 수 있어요." : "<b>지금 인터넷이 끊겨 있어요.</b> 아무것도 안 되는 게 맞아요.") : bad.length ? `${askedAt()} 지금 <b>${bad.map(([i]) => esc(I[i].name)).join(", ")}</b> 고장이에요.` : `${askedAt()} 지금 ${ok}곳 모두 정상이래요.`;
   };
@@ -74,16 +76,16 @@
   };
   let cur = null, watch = null, past = null;                       // past: 지난 고장 때로 돌아가 묻기 { h, say }
   const broken = (i, h) => (D.recs[I[i].r]?.h || []).filter(x => x[0] <= h && h < x[1]).sort((a, b) => b[1] - b[0] - (a[1] - a[0]))[0];
-  const then_ = (i, h) => { const x = broken(i, h); return { state: x ? "minor" : "none", word: x ? "고장" : "정상", what: x ? [x[3]] : [], range: x && x[5] }; };
+  const then_ = (i, h) => { if (!D.recs[I[i].r]) return null; const x = broken(i, h); return { state: x ? "minor" : "none", word: x ? "고장" : "정상", what: x ? [x[3]] : [], range: x && x[5] }; };
   const card = (i, x) => `<li><a class="alt" href="${esc(I[x.j].open)}" target="_blank" rel="noopener"><b>${esc(I[x.j].name)}</b> <span>${past ? known(x.a) ? "그때 정상" : "기록 없는 곳" : known(x.a) ? "지금 정상" : "지금 닿아요"}, AI 답 ${x.pct}%에 나온 곳${I[i].h >= 5 && x.both >= 0 ? `<br>지난 30일, ${esc(I[i].name)}${jo(I[i].name, "과", "와")} 같이 고장 ${x.both ? `${x.both}시간` : "난 적 없음"}` : ""}</span> <i>열기</i></a></li>`;
   const show = async (i, fresh) => {
     cur = i; const x = I[i], w = x.name, me = {}; ans.turn = me;
-    all(".tile").forEach(t => { t.classList.toggle("on", t.dataset.i === i); if (t.dataset.i === i) setTimeout(() => t.parentNode.scrollTo?.({ left: t.offsetLeft - t.parentNode.offsetLeft - 20 })); }); ans.hidden = false; box.classList.add("asked");
+    all(".tile").forEach(t => t.classList.toggle("on", t.dataset.i === i)); ans.hidden = false; box.classList.add("asked"); bring();
     if (!past) $("#big").innerHTML = `${esc(w)}에 묻는 중…`;
     const [a, m] = past ? [then_(i, past.h), 0] : await Promise.all([ask(i, fresh), reach(i, fresh)]);
     const cut = !past && m === null && !known(a) && !await online();     // 아무 데도 안 닿으면 인터넷이 끊긴 것
     if (ans.turn !== me) return;
-    const t = all(".tile[data-i]").find(t => t.dataset.i === i); if (t && !past) light(t, a);
+    const t = all(".tile[data-i]").find(t => t.dataset.i === i); if (t && !past) { light(t, a); bring(); }
     const bad = down(a), hard = bad && ["major", "critical"].includes(a.state), far = m === null;
     $("#when").hidden = !past; $("#when").innerHTML = past ? `${esc(past.say)}에 물었다면 <button class="again" id="today">지금으로</button>` : "";
     if (past) $("#today").onclick = () => { past = null; mark(i); show(i); };
@@ -103,7 +105,7 @@
     // 지금 되는 곳: 같은 일을 하는 곳만, AI 답에 많이 나온 차례. 정상이라고 답한 곳 먼저, 모자라면 상태는 모르지만 닿는 곳으로 채운다
     const near = x.alts.slice(0, 6), res = past || cut ? [] : await Promise.all(near.map(([j]) => Promise.all([ask(j), reach(j)])));
     if (ans.turn !== me) return;
-    const can = cut ? [] : near.map(([j, pct, both], k) => ({ j, pct, both, a: past ? I[j].r ? then_(j, past.h) : null : res[k][0], m: past ? 0 : res[k][1] })).filter(o => !down(o.a) && o.m !== null), up = [...can.filter(o => known(o.a)), ...can.filter(o => !known(o.a))].slice(0, 3);
+    const can = cut ? [] : near.map(([j, pct, both], k) => ({ j, pct, both, a: past ? then_(j, past.h) : res[k][0], m: past ? 0 : res[k][1] })).filter(o => !down(o.a) && o.m !== null), up = [...can.filter(o => known(o.a)), ...can.filter(o => !known(o.a))].slice(0, 3);
     const list = $("#alts"), h3 = $("#altsay");
     h3.hidden = list.hidden = $("#from").hidden = !up.length; h3.textContent = x.stay ? `자주 이러면 옮겨 볼 ${x.job}` : bad && known(up[0]?.a) ? `${past ? "그때" : "지금"} 되는 ${x.job}` : `${bad ? "" : "급하면 "}대신 쓸 ${x.job}`;
     ans.insertBefore($("#duo"), x.stay ? h3 : $("#keep"));       // 내 자료가 그 안에 있는 곳은 기다렸다 돌아가는 것이 먼저다
