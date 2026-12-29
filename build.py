@@ -114,7 +114,8 @@ def facts(c):
         q = min(c["silent"], key=lambda p: (p["rate"], -p["reviews"]))
         if done and q["rate"] < done[0]["p"]["rate"]:
             out.append(f"AI 답에는 한 번도 안 나왔지만 고장 이야기가 적은 제품도 있어요. {q['name']}(후기 {comma(q['reviews'])}개, 1,000개에\u00a0{fmt(q['rate'])}개)예요.")
-    return [s.replace(")예요", ")\u2060예요") for s in out]   # 괄호 뒤에서 줄이 갈리지 않게
+    # 괄호 뒤와 제품 번호의 붙임표에서 줄이 갈리지 않게
+    return [re.sub(r"(?<=[A-Za-z0-9])-(?=[A-Za-z0-9])", "-\u2060", s).replace(")예요", ")\u2060예요") for s in out]
 
 
 def how_read(p):
