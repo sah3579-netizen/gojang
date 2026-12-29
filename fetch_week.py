@@ -13,7 +13,7 @@ import genrank_api as api
 
 ROOT = pathlib.Path(__file__).parent
 OUT = ROOT / "data" / "week.json"
-RULE = 2            # 남기는 규칙이 바뀌면 올린다. 숫자가 다르면 다시 받는다
+RULE = 3            # 남기는 규칙이 바뀌면 올린다. 숫자가 다르면 다시 받는다
 STATUS = ROOT / "data" / "status.json"
 
 
@@ -56,20 +56,25 @@ def main():
     if OUT.exists() and "--force" not in sys.argv:
         old = json.loads(OUT.read_text(encoding="utf-8"))
         have = {q["slug"] for c in old["categories"].values() for q in c["questions"]}
-        if old.get("to") == week and old.get("rule") == RULE and have >= {q for c in cats for q in c["questions"]}:
+        if old.get("to") == week and old.get("rule") == RULE and have >= {q for c in cats for q in c["questions"]} - set(old.get("gone", [])):
             print("이미 받은 주예요:", week)
             return
     keep = ours()
     out = {"rule": RULE, "to": week, "from": None, "categories": {}}
+    all_ = api.questions([q for c in cats for q in c["questions"]])
     for c in cats:
         q = []
         for slug in c["questions"]:
-            r = count_question(api.question(slug), keep)
+            if slug not in all_:                     # 없어진 질문은 건너뛴다
+                print("없는 질문:", slug)
+                continue
+            r = count_question(all_[slug], keep)
             r["slug"] = slug
             q.append(r)
             out["from"] = r["from"]
         out["categories"][c["key"]] = {"questions": q}
         print(c["name"], sum(x["answers"] for x in q), "답")
+    out["gone"] = [q for c in cats for q in c["questions"] if q not in all_]
     OUT.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")).replace('{"from"', '\n{"from"') + "\n", encoding="utf-8")
 
 

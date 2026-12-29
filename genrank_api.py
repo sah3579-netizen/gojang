@@ -2,7 +2,8 @@
 
 부르는 주소 (모두 GET, https://www.genrank.com/api/v2)
   /runs?language=ko                                  끝난 측정 주 찾기
-  /questions/{slug}/results?language=ko              질문 하나의 AI 여섯 곳 답, 네 주 언급 횟수(cells_4w)
+  /questions/results?slugs=...&language=ko           질문 49개를 한 번에: 네 주 답 수와 이름이 불린 횟수(cells_4w)
+  /questions/{slug}/results?week=...&language=ko     질문 하나의 한 주 답 원문: '안정적'이라는 말과 고장 이야기 찾기
 
 키는 환경 변수 GENRANK_API_KEY에서만 읽는다. 화면, 파일, 기록에 남기지 않는다.
 """
@@ -54,5 +55,14 @@ def latest_week():
     return done[-1]
 
 
-def question(slug):
-    return get(f"/questions/{urllib.parse.quote(slug)}/results")
+def questions(slugs):
+    """질문 50개까지 한 번에. {slug: 결과}"""
+    got = {}
+    for i in range(0, len(slugs), 50):
+        got |= {r["question"]["slug"]: r for r in get("/questions/results", slugs=",".join(slugs[i:i + 50]))["results"]}
+    return got
+
+
+def question(slug, week):
+    """질문 하나의 한 주 결과. responses에 AI마다의 답 원문이 있다."""
+    return get(f"/questions/{urllib.parse.quote(slug)}/results", week=week)

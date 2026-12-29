@@ -36,13 +36,16 @@ jobs:
       - name: GenRank.com에서 새 주 받기 (못 받으면 지난 자료 그대로)
         env: { GENRANK_API_KEY: "${{ secrets.GENRANK_API_KEY }}" }
         run: python3 fetch_week.py || echo "::warning::지난 자료로 만들어요"
+      - name: AI 답 원문에서 '안정적'이라는 말과 고장 이야기 찾기
+        env: { GENRANK_API_KEY: "${{ secrets.GENRANK_API_KEY }}" }
+        run: python3 read_answers.py || echo "::warning::지난번에 찾은 것으로 만들어요"
       - name: 회사들이 공개한 고장 글 읽기 (robots.txt가 막은 곳은 건너뜀)
         run: python3 fetch_status.py || echo "::warning::지난 기록으로 만들어요"
       - name: 받은 자료 남기기
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for f in data/status.json data/week.json data/incidents.json; do if [ -f "$f" ]; then git add "$f"; fi; done
+          for f in data/status.json data/week.json data/said.json data/incidents.json; do if [ -f "$f" ]; then git add "$f"; fi; done
           git diff --cached --quiet || (git commit -qm "새로 읽은 자료" && git pull -q --rebase && git push -q)
       - name: 자료가 하나도 없으면 멈추기
         run: test -f data/week.json && test -f data/incidents.json
