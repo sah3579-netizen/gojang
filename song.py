@@ -58,11 +58,12 @@ def air(x, f, db): return x + (10 ** (db / 20) - 1) * high(x, f, 1)      # f보�
 
 
 class Track:
-    def __init__(self): self.x, self.notes = np.zeros(LEN + 2 * SR), []
+    """late와 soft는 사람 손의 흔들림: 음마다 몇 밀리초 이르거나 늦고, 조금 세거나 여리다. 악보에는 적지 않는다."""
+    def __init__(self, late=0.0, soft=0.0): self.x, self.notes, self.late, self.soft = np.zeros(LEN + 2 * SR), [], late, soft
 
     def add(self, bar, beat, s, g=1.0, m=None, d=.25):
         """m과 d를 주면 악보에도 적는다(화면의 음표가 된다)."""
-        i = int(round((bar * 4 + beat) * BEAT * SR)); s = s[:max(0, len(self.x) - i)]; self.x[i:i + len(s)] += g * s
+        i = max(0, int(round(((bar * 4 + beat) * BEAT + rng.normal(0, self.late)) * SR))); g *= 1 + float(np.clip(rng.normal(0, self.soft), -.3, .3)); s = s[:max(0, len(self.x) - i)]; self.x[i:i + len(s)] += g * s
         if m is not None: self.notes.append((round((bar * 4 + beat) * BEAT, 3), m, round(d * BEAT, 3)))
 
 
@@ -88,7 +89,7 @@ def room(x, d=.32, wet=.16):
 
 # ---- 악기 열 ----
 def whistle():
-    t = Track(); prev = None
+    t = Track(.006, .07); prev = None
     for b, notes in enumerate(TUNE):
         for beat, m, d in notes:
             n = int((d * BEAT + .05) * SR); tt = np.arange(n) / SR; f = np.full(n, hz(m))
@@ -101,7 +102,7 @@ def whistle():
 
 
 def piano():
-    t = Track()
+    t = Track(.005, .1)
     def note(m, d):
         tt = T(d); f = hz(m); s = np.zeros(len(tt))
         for j in range(1, 10):
@@ -118,7 +119,7 @@ def piano():
 
 
 def arp():
-    t = Track(); pat = (0, 1, 2, 3, 2, 1, 2, 3, 0, 1, 2, 3, 4, 3, 2, 1)
+    t = Track(.001, .14); pat = (0, 1, 2, 3, 2, 1, 2, 3, 0, 1, 2, 3, 4, 3, 2, 1)
     for b, c in enumerate(BARS):
         tri = CHORD[c][1]; ns = [m + 12 for m in tri] + [tri[0] + 24, tri[1] + 24]
         if b == len(BARS) - 1: seq = [(i, ns[min(i, 4)]) for i in range(6)]
@@ -134,7 +135,7 @@ SHAPE = {"C": (48, 52, 55, 60, 64), "G/B": (47, 50, 55, 59, 67), "G": (43, 47, 5
 
 
 def guitar():
-    t = Track(); cache = {}
+    t = Track(.003, .13); cache = {}
     def pluck(m, up):
         k = (m, up)
         if k not in cache: cache[k] = string(m, 1.5, .9945, .75 if up else .55)
@@ -152,7 +153,7 @@ def guitar():
 
 
 def marimba():
-    t = Track(); pats = [((.5, 2), (1, 1), (2.5, 2), (3, 0), (3.5, 1)), ((0, 0), (.5, 1), (1.5, 2), (2.5, 1), (3, 2))]
+    t = Track(.007, .13); pats = [((.5, 2), (1, 1), (2.5, 2), (3, 0), (3.5, 1)), ((0, 0), (.5, 1), (1.5, 2), (2.5, 1), (3, 2))]
     def note(m):
         tt = T(.7); f = hz(m)
         return np.sin(2 * np.pi * f * tt) * np.exp(-tt * 6.5) + .34 * np.sin(2 * np.pi * f * 3.93 * tt) * np.exp(-tt * 19) + .1 * np.sin(2 * np.pi * f * 9.2 * tt) * np.exp(-tt * 48)
@@ -189,7 +190,7 @@ def choir():
 
 
 def trumpet():
-    t = Track()
+    t = Track(.008, .08)
     def note(m, d):
         n = int(d * SR); tt = np.arange(n) / SR; f = hz(m) * (1 + .004 * np.sin(2 * np.pi * 5.3 * tt) * np.clip((tt - .18) / .2, 0, 1)) * (1 - .03 * np.exp(-tt / .018))
         ph = 2 * np.pi * np.cumsum(f) / SR; e = adsr(n, .035, .06) * (.8 + .2 * np.exp(-tt * 9))
@@ -205,7 +206,7 @@ def trumpet():
 
 
 def drums():
-    t = Track()
+    t = Track(.002, .1)
     def kick():
         tt = T(.28); return np.sin(2 * np.pi * (48 * tt + 62 * (1 - np.exp(-tt * 34)) / 34)) * np.exp(-tt * 12) + .2 * high(rng.normal(size=len(tt)), 2500) * np.exp(-tt * 300)
     def clap():
@@ -222,7 +223,7 @@ def drums():
 
 
 def bass():
-    t = Track()
+    t = Track(.004, .07)
     def note(m, d):
         n = int(d * SR); s = string(m, d + .02, .9975, .2)[:n]; tt = np.arange(n) / SR
         return (low(s, 900) * 1.5 + .55 * np.sin(2 * np.pi * hz(m) * tt) * np.exp(-tt * 2.2)) * adsr(n, .003, .03)
