@@ -92,7 +92,7 @@
       $(".h b", s.el).textContent = s.sum[h + 1];
       if (off) { const i = s.rec.h.filter(i => i[0] <= h && h < i[1]).sort((a, b) => b[1] - b[0] - (a[1] - a[0]))[0]; if (i && i[1] - i[0] >= 3 && (!fresh || i[1] - i[0] > fresh.long)) fresh = { long: i[1] - i[0], say: `${esc(s.x.name)} ${esc(s.ins)}${jo(s.ins, "이", "가")} 빠졌어요. ‘${esc(i[2])}’ 고장` }; }
     }
-    if (fresh && fresh.say !== told || t >= hold) { if (fresh) { told = fresh.say; hold = t + 1.1; } else told = "모두 연주하고 있어요."; }
+    if (fresh && fresh.say !== told || t >= hold) { if (fresh) { told = fresh.say; hold = t + 1.1; } else told = D.one ? (h < seats[0].rec.k || h >= seats[0].rec.z ? "기록을 못 읽은 날이라 작게 연주해요." : "휘파람이 이어지고 있어요.") : "모두 연주하고 있어요."; }
     const line = `<b class="date">${dayOf(h)}</b> ${told}`;
     if (line !== shown) now.innerHTML = shown = line;
   };
