@@ -460,7 +460,7 @@ class Site:
 
     def play(self, c, r, tabs="", pick=""):
         return (f'<section class="play" id="play">{tabs}{pick}'
-                f'<p class="ai" id="ai">{ticks(r["n"], c["answers"])}<span>AI 답 {c["answers"]}개 중 <b>{r["n"]}개</b>가 부른 서비스</span></p>'
+                f'<p class="ai" id="ai">{ticks(r["n"], c["answers"])}<span>AI 답 {c["answers"]}개 중 <b>{r["n"]}개</b>가 부른 서비스 {self.gr(r)}</span></p>'
                 f'<figure class="field">{grid(self.w)}<figcaption id="tip">점 하나가 한 시간이에요.</figcaption></figure>'
                 f'<div id="guess"><p class="q">지난 30일, 720시간을 점으로 깔았어요.<br><b>고장 글이 걸려 있던 시간은?</b></p>'
                 f'<div class="slide"><input type="range" id="g" min="0" max="200" value="20" aria-label="고장 글이 걸려 있던 시간 어림"><output id="gv">20시간</output></div>'
@@ -512,9 +512,13 @@ class Site:
             return ""
         got = []
         for i, b in S["by"].items():
-            if i in self.services and b["lines"] and len(b["answers"]) > 2:
-                c, r = self.services[i]
-                got.append((len(b["answers"]), b["lines"][0], c, r))
+            if i not in self.services:
+                continue
+            c, r = self.services[i]
+            asked = {q["slug"] for q in c["qs"]}                  # 분모가 그 품목의 답이므로, 그 품목에서 나온 답만 센다
+            n, l = sum(a[0] in asked for a in b["answers"]), [l for l in b["lines"] if l["q"] in asked]
+            if n > 2 and l:
+                got.append((n, l[0], c, r))
         got.sort(key=lambda x: -x[0])
         li = ""
         for n, l, c, r in got[:k]:

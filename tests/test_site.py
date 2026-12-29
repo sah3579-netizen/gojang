@@ -199,6 +199,15 @@ class Pages(unittest.TestCase):
         t = (DIST / "index.html").read_text(encoding="utf-8")
         for q in re.findall(r'class="quote">“(.*?)”</p>', t):
             self.assertIn(html.unescape(q), said)
+        # 'N개 중 n개'의 n은 그 품목의 질문에서 나온 답만 센 것
+        cats = {q: c["key"] for c in json.loads((ROOT / "data/categories.json").read_text(encoding="utf-8")) for q in c["questions"]}
+        lines = [{**l, "w": w} for w, v in json.loads(p.read_text(encoding="utf-8"))["weeks"].items() for l in v["lines"]]
+        for s, total, n in re.findall(r'이렇게 말한 답이 (\d+)개 중 (\d+)개.*?href="/gojang/s/([^/]+)/"', t, re.S) and [(m[2], int(m[0]), int(m[1])) for m in re.findall(r'이렇게 말한 답이 (\d+)개 중 (\d+)개.*?href="/gojang/s/([^/]+)/"', t, re.S)]:
+            by = {}
+            for l in lines:
+                if l["k"] == "stable" and l["ids"] == [s] and re.search("안정적|안정성|안정된", l["t"]):
+                    by.setdefault(cats[l["q"]], set()).add((l["q"], l["w"], l["ai"]))
+            self.assertIn(n, {len(v) for v in by.values()})
 
     def test_all_of_mine(self):
         """내 것만: AI가 품목마다 가장 많이 부른 것을 합친 시간이 화면의 점과 같다."""

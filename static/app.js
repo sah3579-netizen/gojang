@@ -101,7 +101,7 @@
     a.setAttribute("width", left); z.setAttribute("width", right); z.setAttribute("x", X0 + 300 - right);
     box.hidden = true; box.innerHTML = ""; guess.hidden = false; tip.textContent = "점 하나가 한 시간이에요." + (left || right ? " 흐린 날은 기록을 못 읽은 날이에요." : "");
     const k = Math.min(c.total, 24), on = Math.round(x.n / c.total * k);
-    $("#ai").innerHTML = `<span class="ticks" aria-hidden="true">${Array.from({ length: k }, (_, i) => `<i class="${i < on ? "on" : ""}"></i>`).join("")}</span><span>AI 답 ${c.total}개 중 <b>${x.n}개</b>가 부른 서비스</span>`;
+    $("#ai").innerHTML = `<span class="ticks" aria-hidden="true">${Array.from({ length: k }, (_, i) => `<i class="${i < on ? "on" : ""}"></i>`).join("")}</span><span>AI 답 ${c.total}개 중 <b>${x.n}개</b>가 부른 서비스 <a class="gr" href="${esc(x.gr)}" rel="noopener" aria-label="${esc(x.name)}, GenRank.com에서 AI 답 보기">GenRank</a></span>`;
   };
 
   const verdict = (me, H) => {
