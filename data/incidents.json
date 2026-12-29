@@ -2,192 +2,196 @@
 "records": {
 "openai": {
 "since": "2026-12-01T05:34Z",
-"read": "2026-12-29T02:30Z",
+"read": "2026-12-29T02:38Z",
 "items": [
 [
 "01MA8FJX2WRMQ34T4AB3ATABZZ",
 "2026-12-20T01:03Z",
 "2026-12-20T03:45Z",
 "Elevated errors and latency across several APIs",
-""
+"https://status.openai.com/incidents/01MA8FJX2WRMQ34T4AB3ATABZZ"
 ],
 [
 "01MA5BNV2RZZF6BR4WXDGV5ECD",
 "2026-12-18T19:57Z",
 "2026-12-18T20:47Z",
 "Issues with Codex reviews, ChatGPT Automations, and API webhooks",
-""
+"https://status.openai.com/incidents/01MA5BNV2RZZF6BR4WXDGV5ECD"
 ],
 [
 "01MA4ZBEKATQ731FN6HPE08YQ9",
 "2026-12-18T16:21Z",
 "2026-12-18T18:29Z",
 "Elevated errors across ChatGPT plans (Plus, Pro, Business, Team)",
-""
+"https://status.openai.com/incidents/01MA4ZBEKATQ731FN6HPE08YQ9"
 ],
 [
 "01MA3JF2R6SXKN7GE5E1319J6Q",
 "2026-12-18T03:17Z",
 "2026-12-18T03:28Z",
 "Elevated errors with ChatGPT Work conversations",
-""
+"https://status.openai.com/incidents/01MA3JF2R6SXKN7GE5E1319J6Q"
 ],
 [
 "01MA37A2APHTRAC9CNQQN6MNJP",
 "2026-12-18T00:02Z",
 "2026-12-18T11:08Z",
 "Issue creating new support requests",
-""
+"https://status.openai.com/incidents/01MA37A2APHTRAC9CNQQN6MNJP"
 ],
 [
 "01MA2FKGW2GF5JCKBP5WPB5PNC",
 "2026-12-17T17:08Z",
 "2026-12-17T18:25Z",
 "Elevated errors with ChatGPT conversations",
-""
+"https://status.openai.com/incidents/01MA2FKGW2GF5JCKBP5WPB5PNC"
 ],
 [
 "01M9XP3AVEKE64AMNNWTR9T4TC",
 "2026-12-15T20:25Z",
 "2026-12-16T06:57Z",
 "Some private plugin skills may not load in ChatGPT",
-""
+"https://status.openai.com/incidents/01M9XP3AVEKE64AMNNWTR9T4TC"
 ],
 [
 "01M9WHGEF3X6GW7EP189WBZ7A3",
 "2026-12-15T09:46Z",
 "2026-12-15T13:48Z",
 "Elevated errors with Responses API background mode",
-""
+"https://status.openai.com/incidents/01M9WHGEF3X6GW7EP189WBZ7A3"
 ],
 [
 "01M9VJT5YX934SDTK57YZT3N62",
 "2026-12-15T00:49Z",
 "2026-12-15T01:43Z",
 "Elevated error rates across ChatGPT, Codex",
-""
+"https://status.openai.com/incidents/01M9VJT5YX934SDTK57YZT3N62"
 ],
 [
 "01M9VE1PE09RNXST33PT0ZTXPT",
 "2026-12-14T23:26Z",
 "2026-12-16T05:50Z",
 "Delays opening and sharing files in ChatGPT",
-""
+"https://status.openai.com/incidents/01M9VE1PE09RNXST33PT0ZTXPT"
 ],
 [
 "01M9VARJQ2DT0ARA9MM5PCSP4H",
 "2026-12-14T22:09Z",
 "2026-12-14T22:09Z",
 "Elevated error rates for GPT-5.4 Scale Tier API requests in the US region",
-""
+"https://status.openai.com/incidents/01M9VARJQ2DT0ARA9MM5PCSP4H"
 ],
 [
 "01M9RNR3B60NGC52DM88NQ673R",
 "2026-12-13T21:43Z",
 "2026-12-14T17:27Z",
 "Elevated error rates in ChatGPT, Codex",
-""
+"https://status.openai.com/incidents/01M9RNR3B60NGC52DM88NQ673R"
 ],
 [
 "01M9JGQ2Q4W0YCBJ9Y7MK83G1A",
 "2026-12-11T12:19Z",
 "2026-12-11T13:01Z",
 "Elevated errors with ChatGPT conversations on Business, Education and Team plans, and Work",
-""
+"https://status.openai.com/incidents/01M9JGQ2Q4W0YCBJ9Y7MK83G1A"
 ],
 [
 "01M9HNXJMJS7GX6CTBV93TCCWH",
 "2026-12-11T04:31Z",
 "2026-12-11T06:27Z",
 "Elevated errors with Codex and ChatGPT conversations",
-""
+"https://status.openai.com/incidents/01M9HNXJMJS7GX6CTBV93TCCWH"
 ],
 [
 "01M9FMQASSJSZ0Q3SJ4NW2ZMPN",
 "2026-12-10T09:32Z",
 "2026-12-10T10:40Z",
 "Elevated errors with ChatGPT web and Codex Web",
-""
+"https://status.openai.com/incidents/01M9FMQASSJSZ0Q3SJ4NW2ZMPN"
 ],
 [
 "01M9A77Y1ESXC8R0B0SV7Q3M8F",
 "2026-12-08T07:00Z",
 "2026-12-08T07:04Z",
 "Elevated errors with ChatGPT conversations",
-""
+"https://status.openai.com/incidents/01M9A77Y1ESXC8R0B0SV7Q3M8F"
 ],
 [
 "01M9771AXPCZWVY3RR7NRE11N6",
 "2026-12-07T02:58Z",
 "2026-12-07T17:33Z",
 "Elevated errors with ChatGPT conversations",
-""
+"https://status.openai.com/incidents/01M9771AXPCZWVY3RR7NRE11N6"
 ],
 [
 "01M94FTRJS73YW2AP7XEB4WSES",
 "2026-12-06T01:34Z",
 "2026-12-06T02:58Z",
 "Delayed sign-in verification in ChatGPT",
-""
+"https://status.openai.com/incidents/01M94FTRJS73YW2AP7XEB4WSES"
 ],
 [
 "01M944191D1M1Z7RX5S060K8Y5",
 "2026-12-05T22:08Z",
 "2026-12-06T01:29Z",
 "Elevated errors in ChatGPT conversations",
-""
+"https://status.openai.com/incidents/01M944191D1M1Z7RX5S060K8Y5"
 ],
 [
 "01M91KSA0G2CSC3N9HSRBXSWJC",
 "2026-12-04T22:46Z",
 "2026-12-05T19:20Z",
 "Elevated error rates in the Agents API",
-""
+"https://status.openai.com/incidents/01M91KSA0G2CSC3N9HSRBXSWJC"
 ],
 [
 "01M917EE0Y1DMFPWYC5PNV4KP1",
 "2026-12-04T19:10Z",
 "2026-12-07T17:38Z",
 "Intermittent errors starting and resuming Codex Cloud tasks",
-""
+"https://status.openai.com/incidents/01M917EE0Y1DMFPWYC5PNV4KP1"
 ],
 [
 "01M8T24AK7PJH9Z9TBXH58SY6X",
 "2026-12-02T00:23Z",
 "2026-12-02T01:38Z",
 "Elevated errors with ChatGPT conversations",
-""
+"https://status.openai.com/incidents/01M8T24AK7PJH9Z9TBXH58SY6X"
 ],
 [
 "01M8SCPQM8AA90GBT7FDYV7M0Q",
 "2026-12-01T18:08Z",
 "2026-12-01T19:03Z",
 "Degraded performance with Dots and Chat",
-""
+"https://status.openai.com/incidents/01M8SCPQM8AA90GBT7FDYV7M0Q"
 ],
 [
 "01M8S0Z6V5Y4DN225ZCHTWNE3Z",
 "2026-12-01T14:43Z",
 "2026-12-01T15:18Z",
 "Elevated errors with ChatGPT conversations and Codex thread creation and resumption",
-""
+"https://status.openai.com/incidents/01M8S0Z6V5Y4DN225ZCHTWNE3Z"
 ],
 [
 "01M8R1HB3Z8JBC95KCZCD4DBJA",
 "2026-12-01T05:34Z",
 "2026-12-01T06:20Z",
 "Errors viewing API usage",
-""
+"https://status.openai.com/incidents/01M8R1HB3Z8JBC95KCZCD4DBJA"
 ]
 ],
 "ok": true,
 "how": "공개 JSON",
 "from": "https://status.openai.com/api/v2/incidents.json",
-"why": ""
+"why": "",
+"list": [
+25,
+"2026-12-20"
+]
 },
 "claude": {
 "since": "2026-10-28T16:19Z",
-"read": "2026-12-29T02:30Z",
+"read": "2026-12-29T02:38Z",
 "items": [
 [
 "32367696",
@@ -368,56 +372,315 @@
 "ok": true,
 "how": "구독용 피드",
 "from": "https://status.claude.com/history.atom",
-"why": ""
+"why": "",
+"list": [
+25,
+"2026-12-27"
+]
 },
 "perplexity": {
-"since": "2026-09-20T02:30Z",
-"read": "2026-12-29T02:30Z",
+"since": "2026-09-20T02:38Z",
+"read": "2026-12-29T02:38Z",
 "items": [
 [
 "01M915PACNW98P5015NZ4NTQHE",
 "2026-12-04T18:40Z",
 "2026-12-15T02:59Z",
 "Third-party Computer connectors unavailable",
-""
+"https://status.perplexity.com/incidents/01M915PACNW98P5015NZ4NTQHE"
 ],
 [
 "01M910J9KVFNZVQ1SESSS2VFZF",
 "2026-12-04T17:10Z",
 "2026-12-06T18:01Z",
 "Slack integrations unavailable",
-""
+"https://status.perplexity.com/incidents/01M910J9KVFNZVQ1SESSS2VFZF"
 ],
 [
 "01M4HD3DNF1K94CR5D51C37RRN",
 "2026-10-09T22:38Z",
 "2026-10-09T23:15Z",
 "Elevated API errors and timeouts",
-""
+"https://status.perplexity.com/incidents/01M4HD3DNF1K94CR5D51C37RRN"
 ]
 ],
 "ok": true,
 "how": "공개 JSON",
 "from": "https://status.perplexity.com/api/v2/incidents.json",
-"why": ""
+"why": "",
+"list": [
+25,
+"2026-12-04"
+]
 },
 "gemini": {
-"since": null,
-"read": null,
+"since": "2026-09-20T02:38Z",
+"read": "2026-12-29T02:38Z",
 "items": [],
-"ok": false,
-"why": "robots.txt가 막음"
+"ok": true,
+"how": "공개 JSON",
+"from": "https://www.google.com/appsstatus/dashboard/incidents.json",
+"why": "",
+"list": [
+4,
+"2026-09-11"
+]
 },
 "cursor": {
-"since": null,
-"read": null,
-"items": [],
-"ok": false,
-"why": "robots.txt가 막음"
+"since": "2026-10-03T06:50Z",
+"read": "2026-12-29T02:38Z",
+"items": [
+[
+"ps_c494e673ba959963",
+"2026-12-28T13:53Z",
+"2026-12-28T19:05Z",
+"Degraded agent performance requests on Default and Grok models",
+"https://status.x.ai/automations/ps_c494e673ba959963"
+],
+[
+"ps_50d85c976539a3d4",
+"2026-12-21T06:42Z",
+"2026-12-21T08:25Z",
+"Degraded performance on Grok 4.7 Coding",
+"https://status.x.ai/cloud-agents/ps_50d85c976539a3d4"
+],
+[
+"ps_45bb55f3127cb516",
+"2026-12-07T15:16Z",
+"2026-12-07T16:40Z",
+"Bugbot reviews delayed or not completing",
+"https://status.x.ai/review-agents/ps_45bb55f3127cb516"
+],
+[
+"ps_b8d31b3ae0d081ee",
+"2026-12-07T08:06Z",
+"2026-12-07T08:38Z",
+"Degraded performance affecting Grok models",
+"https://status.x.ai/automations/ps_b8d31b3ae0d081ee"
+],
+[
+"ps_cd4d9d35290c3267",
+"2026-12-05T06:05Z",
+"2026-12-05T06:29Z",
+"Tab completion requests failing",
+"https://status.x.ai/cursor-desktop/ps_cd4d9d35290c3267"
+],
+[
+"ps_502521fc26eb22b9",
+"2026-11-27T15:57Z",
+"2026-11-27T16:30Z",
+"Elevated errors affecting chat and agent requests",
+"https://status.x.ai/automations/ps_502521fc26eb22b9"
+],
+[
+"ps_ce2b4247388345bd",
+"2026-11-23T03:02Z",
+"2026-11-23T03:36Z",
+"Grok 4.5 Degraded",
+"https://status.x.ai/cursor-desktop/ps_ce2b4247388345bd"
+],
+[
+"ps_9bc5a5e59f3188cf",
+"2026-11-20T19:26Z",
+"2026-11-20T20:06Z",
+"Degraded Performance Agent SDK",
+"https://status.x.ai/agent-sdk/ps_9bc5a5e59f3188cf"
+],
+[
+"ps_94275750e294382d",
+"2026-11-12T20:08Z",
+"2026-11-12T21:39Z",
+"Elevated errors for some requests",
+"https://status.x.ai/cursor-com/ps_94275750e294382d"
+],
+[
+"ps_36cccee22d7e0c91",
+"2026-11-09T23:10Z",
+"2026-11-09T23:44Z",
+"Elevated errors for OpenAI model requests",
+"https://status.x.ai/automations/ps_36cccee22d7e0c91"
+],
+[
+"ps_78783e1b35b98b43",
+"2026-11-05T15:06Z",
+"2026-11-05T15:56Z",
+"composer-2.5 degraded",
+"https://status.x.ai/automations/ps_78783e1b35b98b43"
+],
+[
+"ps_b88ca87004b1d3b9",
+"2026-11-03T21:40Z",
+"2026-11-03T22:53Z",
+"3 \"Slow clones from GH due to Github degradation\"",
+"https://status.x.ai/cloud-agents/ps_b88ca87004b1d3b9"
+],
+[
+"ps_dece7cc03ecef152",
+"2026-11-02T09:09Z",
+"2026-11-02T10:24Z",
+"Issues with source control integrations",
+"https://status.x.ai/cursor-desktop/ps_dece7cc03ecef152"
+],
+[
+"ps_838fe2a3a154acfa",
+"2026-11-01T05:38Z",
+"2026-11-01T10:53Z",
+"Service Degradation - Billing and Usage Dashboard",
+"https://status.x.ai/cursor-com/ps_838fe2a3a154acfa"
+],
+[
+"ps_061cf14060aff263",
+"2026-10-31T06:04Z",
+"2026-10-31T06:47Z",
+"Multiple services degraded",
+"https://status.x.ai/automations/ps_061cf14060aff263"
+],
+[
+"ps_35b661ea1cde5cbc",
+"2026-10-29T23:29Z",
+"2026-10-30T07:11Z",
+"Cloud Agent Degradation",
+"https://status.x.ai/automations/ps_35b661ea1cde5cbc"
+],
+[
+"ps_ad31c985bfc193b9",
+"2026-10-29T21:38Z",
+"2026-10-30T07:12Z",
+"Investigating Service Degradation with VS Code Extensions",
+"https://status.x.ai/cursor-desktop/ps_ad31c985bfc193b9"
+],
+[
+"ps_95a4f0b2be913452",
+"2026-10-29T09:01Z",
+"2026-10-29T09:18Z",
+"Degraded performance — Origin and Cloud Agents",
+"https://status.x.ai/automations/ps_95a4f0b2be913452"
+],
+[
+"ps_d25569b21cabd283",
+"2026-10-28T21:15Z",
+"2026-10-28T23:13Z",
+"Multiple services degraded",
+"https://status.x.ai/automations/ps_d25569b21cabd283"
+],
+[
+"ps_7e6bd6bbd3e53c30",
+"2026-10-27T07:33Z",
+"2026-10-27T08:18Z",
+"Elevated errors affecting repository integrations",
+"https://status.x.ai/automations/ps_7e6bd6bbd3e53c30"
+],
+[
+"ps_3e59314c94d41d47",
+"2026-10-27T00:19Z",
+"2026-10-27T00:24Z",
+"Payment System Sync Issues",
+"https://status.x.ai/cursor-com/ps_3e59314c94d41d47"
+],
+[
+"ps_67a789782eda77b3",
+"2026-10-26T22:02Z",
+"2026-10-27T01:19Z",
+"Degraded agent personalization and codebase sync",
+"https://status.x.ai/automations/ps_67a789782eda77b3"
+],
+[
+"ps_1bf7caceaa5f7a94",
+"2026-10-24T00:03Z",
+"2026-10-24T00:04Z",
+"Degraded Model Performance",
+"https://status.x.ai/cursor-cli/ps_1bf7caceaa5f7a94"
+],
+[
+"z1rz4fcd48j6",
+"2026-10-23T23:39Z",
+"2026-10-24T00:20Z",
+"Investigating service outage - Grok models unavailable",
+"https://status.x.ai/automations/z1rz4fcd48j6"
+],
+[
+"691lnxhmwgs6",
+"2026-10-21T17:40Z",
+"2026-10-21T17:53Z",
+"Elevated errors for Bitbucket Cloud integrations",
+"https://status.x.ai/cloud-agents/691lnxhmwgs6"
+],
+[
+"qy67qt0s4n18",
+"2026-10-21T15:46Z",
+"2026-10-21T17:40Z",
+"Investigating service degradation",
+"https://status.x.ai/cursor-com/qy67qt0s4n18"
+],
+[
+"h76w09vs1vqq",
+"2026-10-15T22:25Z",
+"2026-10-16T05:20Z",
+"Elevated errors affecting Grok models",
+"https://status.x.ai/cloud-agents/h76w09vs1vqq"
+],
+[
+"8nlyd6t95xjm",
+"2026-10-13T00:22Z",
+"2026-10-13T03:07Z",
+"Degraded performance and errors across Cursor services",
+"https://status.x.ai/automations/8nlyd6t95xjm"
+],
+[
+"gh45ycs0zs0g",
+"2026-10-09T22:37Z",
+"2026-10-09T23:09Z",
+"Investigating service degradation — Cloud Agents and Grok Bot",
+"https://status.x.ai/cloud-agents/gh45ycs0zs0g"
+],
+[
+"ktfzb72q01z5",
+"2026-10-09T21:31Z",
+"2026-10-09T21:42Z",
+"Investigating service degradation — Cloud Agents",
+"https://status.x.ai/cloud-agents/ktfzb72q01z5"
+],
+[
+"lft9b2dfmfsy",
+"2026-10-06T22:48Z",
+"2026-10-06T23:04Z",
+"Investigating service degradation — Cloud Agents",
+"https://status.x.ai/cloud-agents/lft9b2dfmfsy"
+],
+[
+"bccntkmymws0",
+"2026-10-06T19:27Z",
+"2026-10-06T22:06Z",
+"Investigating service degradation — Cloud Agents and Grok Bot",
+"https://status.x.ai/cloud-agents/bccntkmymws0"
+],
+[
+"xgj4x58k55dx",
+"2026-10-06T17:49Z",
+"2026-10-06T18:56Z",
+"Investigating service degradation — Security Reviewer Agents",
+"https://status.x.ai/review-agents/xgj4x58k55dx"
+],
+[
+"tjs10pzx9qxg",
+"2026-10-03T06:50Z",
+"2026-10-03T07:26Z",
+"Investigating service degradation — Grok Bot and Review Agents",
+"https://status.x.ai/review-agents/tjs10pzx9qxg"
+]
+],
+"ok": true,
+"how": "구독용 피드",
+"from": "https://status.x.ai/feed.xml",
+"why": "",
+"list": [
+34,
+"2026-12-28"
+]
 },
 "github": {
 "since": "2026-11-19T15:56Z",
-"read": "2026-12-29T02:30Z",
+"read": "2026-12-29T02:38Z",
 "items": [
 [
 "32328853",
@@ -598,20 +861,28 @@
 "ok": true,
 "how": "구독용 피드",
 "from": "https://www.githubstatus.com/history.atom",
-"why": ""
+"why": "",
+"list": [
+25,
+"2026-12-22"
+]
 },
 "clickup": {
-"since": "2026-09-20T02:30Z",
-"read": "2026-12-29T02:30Z",
+"since": "2026-09-20T02:38Z",
+"read": "2026-12-29T02:38Z",
 "items": [],
 "ok": true,
-"how": "구독용 피드",
-"from": "https://status.clickup.com/history.atom",
-"why": ""
+"how": "공개 JSON",
+"from": "https://status.clickup.com/api/v2/incidents.json",
+"why": "",
+"list": [
+25,
+"2026-07-27"
+]
 },
 "asana": {
-"since": "2026-09-20T02:30Z",
-"read": "2026-12-29T02:30Z",
+"since": "2026-09-20T02:38Z",
+"read": "2026-12-29T02:38Z",
 "items": [
 [
 "32267674",
@@ -666,11 +937,15 @@
 "ok": true,
 "how": "구독용 피드",
 "from": "https://status.asana.com/history.atom",
-"why": ""
+"why": "",
+"list": [
+25,
+"2026-12-16"
+]
 },
 "trello": {
-"since": "2026-09-20T02:30Z",
-"read": "2026-12-29T02:30Z",
+"since": "2026-09-20T02:38Z",
+"read": "2026-12-29T02:38Z",
 "items": [
 [
 "32021105",
@@ -683,196 +958,204 @@
 "ok": true,
 "how": "구독용 피드",
 "from": "https://trello.status.atlassian.com/history.atom",
-"why": ""
+"why": "",
+"list": [
+25,
+"2026-11-23"
+]
 },
 "notion": {
 "since": "2026-09-29T13:30Z",
-"read": "2026-12-29T02:30Z",
+"read": "2026-12-29T02:38Z",
 "items": [
 [
 "01MAF3DTC174BTC2E61VH781YN",
 "2026-12-22T14:45Z",
 "2026-12-23T15:48Z",
 "Confluence imports into Notion not working",
-""
+"https://www.notion-status.com/incidents/01MAF3DTC174BTC2E61VH781YN"
 ],
 [
 "01MA3D6KH49ZJT5CZTVWVC1FZ0",
 "2026-12-18T01:45Z",
 "2026-12-18T01:58Z",
 "Issues loading images and files",
-""
+"https://www.notion-status.com/incidents/01MA3D6KH49ZJT5CZTVWVC1FZ0"
 ],
 [
 "01M9SZ3RKCN91C9RS2Z8HTH5FE",
 "2026-12-14T09:46Z",
 "2026-12-15T02:39Z",
 "Search errors for some users",
-""
+"https://www.notion-status.com/incidents/01M9SZ3RKCN91C9RS2Z8HTH5FE"
 ],
 [
 "01M9GHYBXV9KXXNGWGZBZN0YVA",
 "2026-12-10T18:02Z",
 "2026-12-11T04:24Z",
 "File downloads unavailable in Notion MCP",
-""
+"https://www.notion-status.com/incidents/01M9GHYBXV9KXXNGWGZBZN0YVA"
 ],
 [
 "01M9DXNKVMWN1ERRDB7AQJ2MBG",
 "2026-12-07T22:45Z",
 "2026-12-07T22:45Z",
 "Intermittent image and file loading failures",
-""
+"https://www.notion-status.com/incidents/01M9DXNKVMWN1ERRDB7AQJ2MBG"
 ],
 [
 "01M98XBPQE3EQYQ80GDEH3B590",
 "2026-12-07T18:48Z",
 "2026-12-07T19:27Z",
 "Degraded service for some customers",
-""
+"https://www.notion-status.com/incidents/01M98XBPQE3EQYQ80GDEH3B590"
 ],
 [
 "01M8TXFF0B003S1FA8XBG6D2DM",
 "2026-12-02T08:21Z",
 "2026-12-02T10:17Z",
 "Database views may fail to load",
-""
+"https://www.notion-status.com/incidents/01M8TXFF0B003S1FA8XBG6D2DM"
 ],
 [
 "01M7QVFPVV5T6HQAQ7PJR4CHGX",
 "2026-11-18T17:32Z",
 "2026-11-18T18:51Z",
 "Java4Shell vulnerability assessment and mitigation",
-""
+"https://www.notion-status.com/incidents/01M7QVFPVV5T6HQAQ7PJR4CHGX"
 ],
 [
 "01M7NE3EZZCQ8M8Z26V2QF5ZQ5",
 "2026-11-17T19:00Z",
 "2026-11-18T00:41Z",
 "Login with Apple unavailable",
-""
+"https://www.notion-status.com/incidents/01M7NE3EZZCQ8M8Z26V2QF5ZQ5"
 ],
 [
 "01M78NX55B86FBTY90PH64KV7R",
 "2026-11-12T20:06Z",
 "2026-11-13T21:11Z",
 "Issues with outlook connections",
-""
+"https://www.notion-status.com/incidents/01M78NX55B86FBTY90PH64KV7R"
 ],
 [
 "01M73GD2431C577QYYH7W6TMNQ",
 "2026-11-10T19:54Z",
 "2026-11-10T22:14Z",
 "Some Notion Agent sessions may hang or stop updating",
-""
+"https://www.notion-status.com/incidents/01M73GD2431C577QYYH7W6TMNQ"
 ],
 [
 "01M5KDD3F5QY6FNBRV6P3RK4PK",
 "2026-10-23T03:38Z",
 "2026-10-23T06:44Z",
 "Users unable to access Notion",
-""
+"https://www.notion-status.com/incidents/01M5KDD3F5QY6FNBRV6P3RK4PK"
 ],
 [
 "01M5K1RNRANQ1YWEAF2W6R0N51",
 "2026-10-23T00:14Z",
 "2026-10-26T18:24Z",
 "PHP2Shell (CVE-2026-109618, CVE-2026-109619)",
-""
+"https://www.notion-status.com/incidents/01M5K1RNRANQ1YWEAF2W6R0N51"
 ],
 [
 "01M5GT4J4EF9Z9R6M4KD9AY21Q",
 "2026-10-22T03:23Z",
 "2026-10-22T04:42Z",
 "Notion MCP query_data_source tool is temporarily unavailable in Claude clients",
-""
+"https://www.notion-status.com/incidents/01M5GT4J4EF9Z9R6M4KD9AY21Q"
 ],
 [
 "01M5DAZNPJ8FSBQWMJKE39QH9N",
 "2026-10-20T19:00Z",
 "2026-10-26T18:23Z",
 "Security update: Preventative certificate security measures",
-""
+"https://www.notion-status.com/incidents/01M5DAZNPJ8FSBQWMJKE39QH9N"
 ],
 [
 "01M5DA6BAN51BD0SQJ54126TA6",
 "2026-10-20T18:46Z",
 "2026-10-21T14:43Z",
 "Unable to install connections created by other workspace members",
-""
+"https://www.notion-status.com/incidents/01M5DA6BAN51BD0SQJ54126TA6"
 ],
 [
 "01M57DT1F43CWM25BQGQD9SCAR",
 "2026-10-18T11:54Z",
 "2026-10-18T15:51Z",
 "Some Notion Agent requests may stop before completion",
-""
+"https://www.notion-status.com/incidents/01M57DT1F43CWM25BQGQD9SCAR"
 ],
 [
 "01M4YA1ASXY5B66Q8V6P7GBEP6",
 "2026-10-14T22:55Z",
 "2026-10-15T02:34Z",
 "Cursor-powered Custom Agents unable to load Notion tools",
-""
+"https://www.notion-status.com/incidents/01M4YA1ASXY5B66Q8V6P7GBEP6"
 ],
 [
 "01M4VJ4MC4SENVT5DWY1X3YAFV",
 "2026-10-13T21:19Z",
 "2026-10-14T05:08Z",
 "Form submission issues (resolved)",
-""
+"https://www.notion-status.com/incidents/01M4VJ4MC4SENVT5DWY1X3YAFV"
 ],
 [
 "01M4V4AG3010QFBRFHFP5ZGH1W",
 "2026-10-13T17:17Z",
 "2026-10-21T18:56Z",
 "Degraded performance in Notion and the Notion API",
-""
+"https://www.notion-status.com/incidents/01M4V4AG3010QFBRFHFP5ZGH1W"
 ],
 [
 "01M489WNH5B83SH2FW7A2H0PWP",
 "2026-10-06T09:49Z",
 "2026-10-06T12:43Z",
 "Delayed live updates in pages and databases",
-""
+"https://www.notion-status.com/incidents/01M489WNH5B83SH2FW7A2H0PWP"
 ],
 [
 "01M47CYMK1JVFDG14EW860S1HV",
 "2026-10-06T01:23Z",
 "2026-10-06T01:26Z",
 "Degraded performance for Notion AI",
-""
+"https://www.notion-status.com/incidents/01M47CYMK1JVFDG14EW860S1HV"
 ],
 [
 "01M460F793ZD0104JB2CTQR1JJ",
 "2026-10-05T12:26Z",
 "2026-10-05T13:01Z",
 "Page loading and editing may be slower than expected",
-""
+"https://www.notion-status.com/incidents/01M460F793ZD0104JB2CTQR1JJ"
 ],
 [
 "01M3VPECK3HPAC6VED64E35N6M",
 "2026-10-01T12:18Z",
 "2026-10-01T12:32Z",
 "Public API returning 500 errors",
-""
+"https://www.notion-status.com/incidents/01M3VPECK3HPAC6VED64E35N6M"
 ],
 [
 "01M3PNQK2GY0EVV117N7EWPFS6",
 "2026-09-29T13:30Z",
 "2026-09-29T13:43Z",
 "AI Meeting Notes transcription may not start",
-""
+"https://www.notion-status.com/incidents/01M3PNQK2GY0EVV117N7EWPFS6"
 ]
 ],
 "ok": true,
 "how": "공개 JSON",
 "from": "https://www.notion-status.com/api/v2/incidents.json",
-"why": ""
+"why": "",
+"list": [
+25,
+"2026-12-22"
+]
 },
 "jira": {
-"since": "2026-09-20T02:30Z",
-"read": "2026-12-29T02:30Z",
+"since": "2026-09-20T02:38Z",
+"read": "2026-12-29T02:38Z",
 "items": [
 [
 "32255852",
@@ -955,11 +1238,15 @@
 "ok": true,
 "how": "구독용 피드",
 "from": "https://jira-software.status.atlassian.com/history.atom",
-"why": ""
+"why": "",
+"list": [
+25,
+"2026-12-15"
+]
 },
 "confluence": {
-"since": "2026-09-20T02:30Z",
-"read": "2026-12-29T02:30Z",
+"since": "2026-09-20T02:38Z",
+"read": "2026-12-29T02:38Z",
 "items": [
 [
 "32255850",
@@ -993,11 +1280,15 @@
 "ok": true,
 "how": "구독용 피드",
 "from": "https://confluence.status.atlassian.com/history.atom",
-"why": ""
+"why": "",
+"list": [
+25,
+"2026-12-15"
+]
 },
 "monday": {
-"since": "2026-09-20T02:30Z",
-"read": "2026-12-29T02:30Z",
+"since": "2026-09-20T02:38Z",
+"read": "2026-12-29T02:38Z",
 "items": [
 [
 "32267575",
@@ -1087,112 +1378,120 @@
 "ok": true,
 "how": "구독용 피드",
 "from": "https://status.monday.com/history.atom",
-"why": ""
+"why": "",
+"list": [
+25,
+"2026-12-16"
+]
 },
 "linear": {
-"since": "2026-09-20T02:30Z",
-"read": "2026-12-29T02:30Z",
+"since": "2026-09-20T02:38Z",
+"read": "2026-12-29T02:38Z",
 "items": [
 [
 "01MAY206GGPPTQ7AJ5AMHZ802W",
 "2026-12-28T10:09Z",
 "2026-12-28T11:49Z",
 "Latencies and errors connecting to Linear services",
-""
+"https://linearstatus.com/incidents/01MAY206GGPPTQ7AJ5AMHZ802W"
 ],
 [
 "01MAY15ETM7NX4ZN587ETD4FTC",
 "2026-12-27T10:59Z",
 "2026-12-27T10:59Z",
 "Degraded performance ",
-""
+"https://linearstatus.com/incidents/01MAY15ETM7NX4ZN587ETD4FTC"
 ],
 [
 "01MAPDEVCXX03HK4CCB16ADPEF",
 "2026-12-25T09:40Z",
 "2026-12-25T09:40Z",
 "Delays processing tasks in some US workspaces",
-""
+"https://linearstatus.com/incidents/01MAPDEVCXX03HK4CCB16ADPEF"
 ],
 [
 "01MA2ABMKA7B1STAW0MFCEFSNR",
 "2026-12-17T15:36Z",
 "2026-12-17T16:04Z",
 "Delayed updates in the EU region",
-""
+"https://linearstatus.com/incidents/01MA2ABMKA7B1STAW0MFCEFSNR"
 ],
 [
 "01M97YGG39JYESHG2YY9BAJ8YR",
 "2026-12-07T09:49Z",
 "2026-12-07T10:09Z",
 "Problem creating issues",
-""
+"https://linearstatus.com/incidents/01M97YGG39JYESHG2YY9BAJ8YR"
 ],
 [
 "01M8BKE2B37TFHTKDQZYEJ4SJ4",
 "2026-11-26T09:36Z",
 "2026-11-26T10:49Z",
 "ChatGPT integration issues",
-""
+"https://linearstatus.com/incidents/01M8BKE2B37TFHTKDQZYEJ4SJ4"
 ],
 [
 "01M7AM48BZQXEXHTV3V2ZQBFH7",
 "2026-11-13T14:14Z",
 "2026-11-13T16:11Z",
 "Degraded performance with the MCP connector",
-""
+"https://linearstatus.com/incidents/01M7AM48BZQXEXHTV3V2ZQBFH7"
 ],
 [
 "01M7AFCSR5Q5H7YMHBFEK7BVF5",
 "2026-11-13T12:51Z",
 "2026-11-13T13:15Z",
 "Issues authorising new integration connections",
-""
+"https://linearstatus.com/incidents/01M7AFCSR5Q5H7YMHBFEK7BVF5"
 ],
 [
 "01M75KZ57XPFW7H6FKJ3VXRAW0",
 "2026-11-11T15:35Z",
 "2026-11-11T18:45Z",
 "Slack integration degraded due to Slack outage",
-""
+"https://linearstatus.com/incidents/01M75KZ57XPFW7H6FKJ3VXRAW0"
 ],
 [
 "01M66MTCXFGJ47ZW8M921AKQJ6",
 "2026-10-30T14:53Z",
 "2026-10-30T14:57Z",
 "Project pages failing to load",
-""
+"https://linearstatus.com/incidents/01M66MTCXFGJ47ZW8M921AKQJ6"
 ],
 [
 "01M622954WCMA7JDQ0XKKT5GXQ",
 "2026-10-28T20:12Z",
 "2026-10-28T21:09Z",
 "Some Slack integrations have been unexpectedly archived",
-""
+"https://linearstatus.com/incidents/01M622954WCMA7JDQ0XKKT5GXQ"
 ],
 [
 "01M5Y6CTAA1GYZ9Z7VM4VQHE97",
 "2026-10-27T08:07Z",
 "2026-10-27T08:22Z",
 "Problems loading application",
-""
+"https://linearstatus.com/incidents/01M5Y6CTAA1GYZ9Z7VM4VQHE97"
 ],
 [
 "01M3H84RKQSXA19XQ0ZGN1DBZ6",
 "2026-09-27T10:56Z",
 "2026-09-27T12:02Z",
 "EU sync failure",
-""
+"https://linearstatus.com/incidents/01M3H84RKQSXA19XQ0ZGN1DBZ6"
 ]
 ],
 "ok": true,
 "how": "공개 JSON",
 "from": "https://linearstatus.com/api/v2/incidents.json",
-"why": ""
+"why": "",
+"list": [
+25,
+"2026-12-28"
+]
 },
 "slack": {
-"since": "2026-09-20T02:30Z",
-"read": "2026-12-29T02:30Z",
+"since": "2026-09-20T02:38Z",
+"read": "2026-12-29T02:38Z",
 "items": [
 [
 "1585",
@@ -1200,13 +1499,6 @@
 "2026-12-09T16:37Z",
 "Audit log events delayed in the Audit Logs UI and API ",
 "https://slack-status.com/2026-12/bfe04fba28e0254d"
-],
-[
-"1584",
-"2026-12-08T22:21Z",
-"2026-12-17T19:20Z",
-"Hybrid Post-Quantum Encryption Updates",
-"https://slack-status.com/2026-12/fba5a1806dc01de1"
 ],
 [
 "1583",
@@ -1247,27 +1539,28 @@
 "ok": true,
 "how": "공개 JSON",
 "from": "https://slack-status.com/api/v2.0.0/history",
-"why": ""
+"why": "",
+"list": [
+14,
+"2026-12-09"
+]
 },
 "miro": {
-"since": "2026-09-20T02:30Z",
-"read": "2026-12-29T02:30Z",
+"since": "2026-09-20T02:38Z",
+"read": "2026-12-29T02:38Z",
 "items": [],
 "ok": true,
 "how": "공개 JSON",
 "from": "https://status.miro.com/api/v2/incidents.json",
-"why": ""
-},
-"dooray": {
-"since": null,
-"read": null,
-"items": [],
-"ok": false,
-"why": "/history.atom 404, /api/v2/incidents.json 404, /feed.atom 404"
+"why": "",
+"list": [
+25,
+"2026-09-08"
+]
 },
 "wix": {
-"since": "2026-09-20T02:30Z",
-"read": "2026-12-29T02:30Z",
+"since": "2026-09-20T02:38Z",
+"read": "2026-12-29T02:38Z",
 "items": [
 [
 "31843560",
@@ -1287,11 +1580,15 @@
 "ok": true,
 "how": "구독용 피드",
 "from": "https://status.wix.com/history.atom",
-"why": ""
+"why": "",
+"list": [
+25,
+"2026-11-04"
+]
 },
 "squarespace": {
-"since": "2026-09-20T02:30Z",
-"read": "2026-12-29T02:30Z",
+"since": "2026-09-20T02:38Z",
+"read": "2026-12-29T02:38Z",
 "items": [
 [
 "32267648",
@@ -1332,11 +1629,15 @@
 "ok": true,
 "how": "구독용 피드",
 "from": "https://status.squarespace.com/history.atom",
-"why": ""
+"why": "",
+"list": [
+25,
+"2026-12-14"
+]
 },
 "webflow": {
-"since": "2026-09-20T02:30Z",
-"read": "2026-12-29T02:30Z",
+"since": "2026-09-20T02:38Z",
+"read": "2026-12-29T02:38Z",
 "items": [
 [
 "32282504",
@@ -1412,18 +1713,15 @@
 "ok": true,
 "how": "구독용 피드",
 "from": "https://status.webflow.com/history.atom",
-"why": ""
-},
-"shopify": {
-"since": null,
-"read": null,
-"items": [],
-"ok": false,
-"why": "/history.atom 404, /api/v2/incidents.json robots.txt가 막음, /feed.atom 404"
+"why": "",
+"list": [
+25,
+"2026-12-18"
+]
 },
 "hostinger": {
 "since": "2026-12-08T18:14Z",
-"read": "2026-12-29T02:30Z",
+"read": "2026-12-29T02:38Z",
 "items": [
 [
 "32380511",
@@ -1527,215 +1825,223 @@ null,
 "ok": true,
 "how": "구독용 피드",
 "from": "https://statuspage.hostinger.com/history.atom",
-"why": ""
+"why": "",
+"list": [
+25,
+"2026-12-28"
+]
 },
 "lovable": {
 "since": "2026-09-24T19:27Z",
-"read": "2026-12-29T02:30Z",
+"read": "2026-12-29T02:38Z",
 "items": [
 [
 "01M9FYVNXVGMA47WV720FNBDXA",
 "2026-12-10T12:29Z",
 "2026-12-10T13:21Z",
 "Delays in setting up a custom domain",
-""
+"https://status.lovable.dev/incidents/01M9FYVNXVGMA47WV720FNBDXA"
 ],
 [
 "01M8Y4Y8SV25WVQWK5CE8H5FH6",
 "2026-12-03T14:29Z",
 "2026-12-03T14:45Z",
 "Lovable and published apps unavailable for many users",
-""
+"https://status.lovable.dev/incidents/01M8Y4Y8SV25WVQWK5CE8H5FH6"
 ],
 [
 "01M8SBRF7F32GH8S9KSK30NT6S",
 "2026-12-01T17:52Z",
 "2026-12-01T18:57Z",
 "Issues with domain purchases and DNS management",
-""
+"https://status.lovable.dev/incidents/01M8SBRF7F32GH8S9KSK30NT6S"
 ],
 [
 "01M8RV0S7V11XADKN4MH0XAY9H",
 "2026-12-01T12:59Z",
 "2026-12-01T13:07Z",
 "Users are seeing messages to the Lovable agent fail",
-""
+"https://status.lovable.dev/incidents/01M8RV0S7V11XADKN4MH0XAY9H"
 ],
 [
 "01M8CACADM4DX3QKXX9R6PXYXG",
 "2026-11-26T16:17Z",
 "2026-11-26T16:53Z",
 "Domain features are not working for some users",
-""
+"https://status.lovable.dev/incidents/01M8CACADM4DX3QKXX9R6PXYXG"
 ],
 [
 "01M7WWN25ZB1G2EBRE035KJYV1",
 "2026-11-20T16:29Z",
 "2026-11-20T21:23Z",
 "Intermittent errors for some users",
-""
+"https://status.lovable.dev/incidents/01M7WWN25ZB1G2EBRE035KJYV1"
 ],
 [
 "01M7QX08RHE6NTPPEPPAHA714J",
 "2026-11-18T17:59Z",
 "2026-11-18T18:37Z",
 "Issues with image and video generation",
-""
+"https://status.lovable.dev/incidents/01M7QX08RHE6NTPPEPPAHA714J"
 ],
 [
 "01M7NBKPZFNF56NDM7CD94G7TX",
 "2026-11-17T18:16Z",
 "2026-11-17T20:55Z",
 "Apple auth issues",
-""
+"https://status.lovable.dev/incidents/01M7NBKPZFNF56NDM7CD94G7TX"
 ],
 [
 "01M7JF819B7X0Q00TFAK4RJ0YC",
 "2026-11-16T15:22Z",
 "2026-11-16T15:40Z",
 "Some users may see errors or delays when the Lovable agent works",
-""
+"https://status.lovable.dev/incidents/01M7JF819B7X0Q00TFAK4RJ0YC"
 ],
 [
 "01M75SK5DGJ4NX2M3P4E0EM2QZ",
 "2026-11-11T17:13Z",
 "2026-11-11T19:15Z",
 "Database creation failures in APAC",
-""
+"https://status.lovable.dev/incidents/01M75SK5DGJ4NX2M3P4E0EM2QZ"
 ],
 [
 "01M6SNXJCK95HGXBSNKM8ZQSX4",
 "2026-11-07T00:18Z",
 "2026-11-07T01:39Z",
 "Degraded Lovable Cloud project creation",
-""
+"https://status.lovable.dev/incidents/01M6SNXJCK95HGXBSNKM8ZQSX4"
 ],
 [
 "01M6M0H10A8JQESE2WM178GTP1",
 "2026-11-04T19:28Z",
 "2026-11-04T21:03Z",
 "Project previews failing to load or loading slowly for some users",
-""
+"https://status.lovable.dev/incidents/01M6M0H10A8JQESE2WM178GTP1"
 ],
 [
 "01M6EB2PWWFVAPY81CYH2K2JB7",
 "2026-11-02T14:37Z",
 "2026-11-02T15:35Z",
 "Some Lovable Cloud apps unable to reach backend",
-""
+"https://status.lovable.dev/incidents/01M6EB2PWWFVAPY81CYH2K2JB7"
 ],
 [
 "01M5Q303XS2X2S2K2RAV6PQYK5",
 "2026-10-24T13:53Z",
 "2026-10-24T14:12Z",
 "Chat and project changes are currently failing for some users",
-""
+"https://status.lovable.dev/incidents/01M5Q303XS2X2S2K2RAV6PQYK5"
 ],
 [
 "01M5J9AWZKX27E7GKGC1EC1826",
 "2026-10-22T17:07Z",
 "2026-10-22T17:44Z",
 "Some users may see errors when setting up a database or backend for a new project, or when remixing a project.",
-""
+"https://status.lovable.dev/incidents/01M5J9AWZKX27E7GKGC1EC1826"
 ],
 [
 "01M5HNMH9D2A4GTQCDDZY7GG1S",
 "2026-10-22T11:23Z",
 "2026-10-22T11:50Z",
 "Enabling Lovable Cloud on projects is currently failing for some users",
-""
+"https://status.lovable.dev/incidents/01M5HNMH9D2A4GTQCDDZY7GG1S"
 ],
 [
 "01M5FSSFG3FMTR4FRTTQ00S88Y",
 "2026-10-21T17:57Z",
 "2026-10-21T18:20Z",
 "Lovable is slow at answering",
-""
+"https://status.lovable.dev/incidents/01M5FSSFG3FMTR4FRTTQ00S88Y"
 ],
 [
 "01M5FMYN5WN99KFCDS5E4K09M9",
 "2026-10-21T16:33Z",
 "2026-10-21T18:42Z",
 "Delays syncing with GitHub",
-""
+"https://status.lovable.dev/incidents/01M5FMYN5WN99KFCDS5E4K09M9"
 ],
 [
 "01M5DZAPZAKVN0ZYHD9SXXXVK3",
 "2026-10-21T00:56Z",
 "2026-10-21T02:47Z",
 "Lovable backends stuck after restart",
-""
+"https://status.lovable.dev/incidents/01M5DZAPZAKVN0ZYHD9SXXXVK3"
 ],
 [
 "01M4DEDWGVCKA54R3QN4AJZHCP",
 "2026-10-08T09:45Z",
 "2026-10-08T09:55Z",
 "Issues creating projects from workspace chats",
-""
+"https://status.lovable.dev/incidents/01M4DEDWGVCKA54R3QN4AJZHCP"
 ],
 [
 "01M4C774FXBYXXP85HM2EERXPH",
 "2026-10-07T22:19Z",
 "2026-10-07T23:46Z",
 "Projects stuck in Recovering acceptance after a draft merge",
-""
+"https://status.lovable.dev/incidents/01M4C774FXBYXXP85HM2EERXPH"
 ],
 [
 "01M4BAXDR3M18PSS2K23PXPQ94",
 "2026-10-07T14:05Z",
 "2026-10-07T15:56Z",
 "Some users may see errors sending messages",
-""
+"https://status.lovable.dev/incidents/01M4BAXDR3M18PSS2K23PXPQ94"
 ],
 [
 "01M3WKFAGB34V0ND7B9HZ3VZ18",
 "2026-10-01T20:46Z",
 "2026-10-01T21:08Z",
 "Issues with previews, remix, and static asset serving",
-""
+"https://status.lovable.dev/incidents/01M3WKFAGB34V0ND7B9HZ3VZ18"
 ],
 [
 "01M3VDS1P1660F615AGEYJAQGH",
 "2026-10-01T09:47Z",
 "2026-10-01T10:44Z",
 "Issues with image generation and editing",
-""
+"https://status.lovable.dev/incidents/01M3VDS1P1660F615AGEYJAQGH"
 ],
 [
 "01M3AE5SD49CVXRD5RPVRN1K9Y",
 "2026-09-24T19:27Z",
 "2026-09-24T21:02Z",
 "Some .shop domains purchased through Lovable are unavailable",
-""
+"https://status.lovable.dev/incidents/01M3AE5SD49CVXRD5RPVRN1K9Y"
 ]
 ],
 "ok": true,
 "how": "공개 JSON",
 "from": "https://status.lovable.dev/api/v2/incidents.json",
-"why": ""
+"why": "",
+"list": [
+25,
+"2026-12-10"
+]
 },
 "framer": {
-"since": "2026-09-20T02:30Z",
-"read": "2026-12-29T02:30Z",
+"since": "2026-09-20T02:38Z",
+"read": "2026-12-29T02:38Z",
 "items": [
 [
 "1156863",
 "2026-12-15T15:13Z",
-null,
+"2026-12-15T15:54Z",
 "Degraded AI features",
 "https://www.framerstatus.com/"
 ],
 [
 "1145747",
 "2026-12-04T21:59Z",
-null,
+"2026-12-04T23:22Z",
 "Not all projects are currently loading",
 "https://www.framerstatus.com/"
 ],
 [
 "1090207",
 "2026-10-14T15:05Z",
-null,
+"2026-10-14T15:29Z",
 "Editor is unavailable",
 "https://www.framerstatus.com/"
 ]
@@ -1743,11 +2049,15 @@ null,
 "ok": true,
 "how": "공개 JSON",
 "from": "https://www.framerstatus.com/index.json",
-"why": ""
+"why": "",
+"list": [
+3,
+"2026-12-15"
+]
 },
 "canva": {
-"since": "2026-09-20T02:30Z",
-"read": "2026-12-29T02:30Z",
+"since": "2026-09-20T02:38Z",
+"read": "2026-12-29T02:38Z",
 "items": [
 [
 "32312211",
@@ -1781,11 +2091,15 @@ null,
 "ok": true,
 "how": "구독용 피드",
 "from": "https://www.canvastatus.com/history.atom",
-"why": ""
+"why": "",
+"list": [
+25,
+"2026-12-21"
+]
 },
 "figma": {
-"since": "2026-09-20T02:30Z",
-"read": "2026-12-29T02:30Z",
+"since": "2026-09-20T02:38Z",
+"read": "2026-12-29T02:38Z",
 "items": [
 [
 "31802492",
@@ -1812,11 +2126,15 @@ null,
 "ok": true,
 "how": "구독용 피드",
 "from": "https://status.figma.com/history.atom",
-"why": ""
+"why": "",
+"list": [
+25,
+"2026-10-30"
+]
 },
 "zoom": {
 "since": "2026-12-14T22:21Z",
-"read": "2026-12-29T02:30Z",
+"read": "2026-12-29T02:38Z",
 "items": [
 [
 "32379759",
@@ -1892,203 +2210,217 @@ null,
 "ok": true,
 "how": "구독용 피드",
 "from": "https://www.zoomstatus.com/history.atom",
-"why": ""
+"why": "",
+"list": [
+25,
+"2026-12-28"
+]
 },
 "meet": {
-"since": null,
-"read": null,
+"since": "2026-09-20T02:38Z",
+"read": "2026-12-29T02:38Z",
 "items": [],
-"ok": false,
-"why": "robots.txt가 막음"
+"ok": true,
+"how": "공개 JSON",
+"from": "https://www.google.com/appsstatus/dashboard/incidents.json",
+"why": "",
+"list": [
+1,
+"2026-05-31"
+]
 },
 "zapier": {
 "since": "2026-10-05T18:54Z",
-"read": "2026-12-29T02:30Z",
+"read": "2026-12-29T02:38Z",
 "items": [
 [
 "01MAPG9KB74NVVNB105PD32XJT",
 "2026-12-25T11:45Z",
 "2026-12-25T14:10Z",
 "Some customers may see 403 errors with the ServiceTitan integration",
-""
+"https://status.zapier.com/incidents/01MAPG9KB74NVVNB105PD32XJT"
 ],
 [
 "01MAAEJ0RMQAJDRPZ0AFY34MZH",
 "2026-12-20T19:23Z",
 "2026-12-21T11:24Z",
 "Errors and Delays with Wufoo-Triggered Zaps",
-""
+"https://status.zapier.com/incidents/01MAAEJ0RMQAJDRPZ0AFY34MZH"
 ],
 [
 "01MA59JB967HVWRNFVNN98ARPY",
 "2026-12-18T19:20Z",
 "2026-12-18T21:53Z",
 "Delays with some webhook-triggered Zap workflows",
-""
+"https://status.zapier.com/incidents/01MA59JB967HVWRNFVNN98ARPY"
 ],
 [
 "01M9XG8D7GDQ4DV6ZPGHS59HAB",
 "2026-12-15T18:43Z",
 "2026-12-15T20:46Z",
 "Zapier MCP: Unable to connect from Claude",
-""
+"https://status.zapier.com/incidents/01M9XG8D7GDQ4DV6ZPGHS59HAB"
 ],
 [
 "01M9R3SK9NYWKSVGADKH47JHY9",
 "2026-12-13T16:29Z",
 "2026-12-13T17:46Z",
 "Developer Platform CLI logs unavailable",
-""
+"https://status.zapier.com/incidents/01M9R3SK9NYWKSVGADKH47JHY9"
 ],
 [
 "01M9GA761YD5F0NCMBW9B6K6E5",
 "2026-12-10T15:47Z",
 "2026-12-10T17:55Z",
 "Google Ads Send Offline Conversion and Customer Match requests are failing with 401 errors",
-""
+"https://status.zapier.com/incidents/01M9GA761YD5F0NCMBW9B6K6E5"
 ],
 [
 "01M9CA17WTQXNMDBME9V7551BE",
 "2026-12-09T02:27Z",
 "2026-12-09T06:08Z",
 "Errors on SDK action runs",
-""
+"https://status.zapier.com/incidents/01M9CA17WTQXNMDBME9V7551BE"
 ],
 [
 "01M9C3GMH7ENPQ95V77CBB2JV0",
 "2026-12-09T00:33Z",
 "2026-12-09T04:08Z",
 "Some Zap runs complete successfully but return no data",
-""
+"https://status.zapier.com/incidents/01M9C3GMH7ENPQ95V77CBB2JV0"
 ],
 [
 "01M84F2NQPJ62F6XY2CDRW8KEN",
 "2026-11-23T15:06Z",
 "2026-11-24T21:37Z",
 "Errors with the Jira Software integration",
-""
+"https://status.zapier.com/incidents/01M84F2NQPJ62F6XY2CDRW8KEN"
 ],
 [
 "01M78NJCQV73GSP9R0S1WX3SPM",
 "2026-11-12T20:00Z",
 "2026-11-12T20:53Z",
 "Password reset and Verified Device Sign-In Emails are delayed",
-""
+"https://status.zapier.com/incidents/01M78NJCQV73GSP9R0S1WX3SPM"
 ],
 [
 "01M6M3Z72594QTTSZP590QMHGK",
 "2026-11-04T20:28Z",
 "2026-11-04T23:57Z",
 "Chat with Sales temporarily unavailable",
-""
+"https://status.zapier.com/incidents/01M6M3Z72594QTTSZP590QMHGK"
 ],
 [
 "01M6HKJMAX17KXZTSX5VJZ1ZCP",
 "2026-11-03T21:03Z",
 "2026-11-03T21:40Z",
 "Delayed or failed template recommendations and template setup",
-""
+"https://status.zapier.com/incidents/01M6HKJMAX17KXZTSX5VJZ1ZCP"
 ],
 [
 "01M6EZC3ZN9Z07T4JMKYGNVC6P",
 "2026-11-02T20:31Z",
 "2026-11-02T21:08Z",
 "\"Chat with Sales\" page not loading",
-""
+"https://status.zapier.com/incidents/01M6EZC3ZN9Z07T4JMKYGNVC6P"
 ],
 [
 "01M6470SKX5YZT3H9MKWXE244Z",
 "2026-10-29T16:13Z",
 "2026-10-29T18:53Z",
 "Discord integration issues",
-""
+"https://status.zapier.com/incidents/01M6470SKX5YZT3H9MKWXE244Z"
 ],
 [
 "01M5M64DQSY4FAAKQFF6K8CBX1",
 "2026-10-23T10:50Z",
 "2026-10-26T23:02Z",
 "Connection errors affecting Salesforce Pardot Zaps",
-""
+"https://status.zapier.com/incidents/01M5M64DQSY4FAAKQFF6K8CBX1"
 ],
 [
 "01M5J3NSJ2BYAG62SKG4SC24EH",
 "2026-10-22T15:29Z",
 "2026-10-27T10:56Z",
 "Security updates in progress for third-party software components",
-""
+"https://status.zapier.com/incidents/01M5J3NSJ2BYAG62SKG4SC24EH"
 ],
 [
 "01M5HYPNNVAQQPNWSF691PS7XK",
 "2026-10-22T14:02Z",
 "2026-10-22T14:46Z",
 "Assessment of recently reported PHP vulnerabilities",
-""
+"https://status.zapier.com/incidents/01M5HYPNNVAQQPNWSF691PS7XK"
 ],
 [
 "01M5FGV3Q05KAE7XA8DEHFJDT6",
 "2026-10-21T15:21Z",
 "2026-10-22T16:22Z",
 "Delayed real-time updates in Zapier Tables",
-""
+"https://status.zapier.com/incidents/01M5FGV3Q05KAE7XA8DEHFJDT6"
 ],
 [
 "01M5FCS7MVR5GRTXC918E6ZDYZ",
 "2026-10-21T14:10Z",
 "2026-10-21T20:22Z",
 "Upstream errors with the BambooHR integration",
-""
+"https://status.zapier.com/incidents/01M5FCS7MVR5GRTXC918E6ZDYZ"
 ],
 [
 "01M52GSN41TE72S9G36GB63GRG",
 "2026-10-16T14:10Z",
 "2026-10-16T15:23Z",
 "Errors publishing Zaps from Guided Templates with app approvals enabled",
-""
+"https://status.zapier.com/incidents/01M52GSN41TE72S9G36GB63GRG"
 ],
 [
 "01M4WWJGF0FJZ2Y1MVACAK2TV7",
 "2026-10-14T09:40Z",
 "2026-10-14T10:29Z",
 "Permission errors affecting shared Forms, Canvas, and Tables",
-""
+"https://status.zapier.com/incidents/01M4WWJGF0FJZ2Y1MVACAK2TV7"
 ],
 [
 "01M4WR0D6C5W96XTXS9AQBD22D",
 "2026-10-14T08:21Z",
 "2026-10-14T22:28Z",
 "Zoom Team Chat App connection failure",
-""
+"https://status.zapier.com/incidents/01M4WR0D6C5W96XTXS9AQBD22D"
 ],
 [
 "01M4QM8MSF4PCMEZCWYPTBD27T",
 "2026-10-12T08:39Z",
 "2026-10-12T10:27Z",
 "Errors in Custom Actions and Zapier MCP requests due to duplicated query parameters",
-""
+"https://status.zapier.com/incidents/01M4QM8MSF4PCMEZCWYPTBD27T"
 ],
 [
 "01M4GT5C6JT9KR59RWQAJ1J9TX",
 "2026-10-09T17:07Z",
 "2026-10-12T13:04Z",
 "zapier-dev-files.s3.amazonaws.com is tagged as \"dangerous site\" by Google",
-""
+"https://status.zapier.com/incidents/01M4GT5C6JT9KR59RWQAJ1J9TX"
 ],
 [
 "01M46PNZQTBTNRCQVW1WZ8846V",
 "2026-10-05T18:54Z",
 "2026-10-05T19:46Z",
 "Logging into Zapier using Facebook or Microsoft SSO shown a blank page after authentication.",
-""
+"https://status.zapier.com/incidents/01M46PNZQTBTNRCQVW1WZ8846V"
 ]
 ],
 "ok": true,
 "how": "공개 JSON",
 "from": "https://status.zapier.com/api/v2/incidents.json",
-"why": ""
+"why": "",
+"list": [
+25,
+"2026-12-25"
+]
 },
 "make": {
-"since": "2026-09-20T02:30Z",
-"read": "2026-12-29T02:30Z",
+"since": "2026-09-20T02:38Z",
+"read": "2026-12-29T02:38Z",
 "items": [
 [
 "32203903",
@@ -2143,11 +2475,15 @@ null,
 "ok": true,
 "how": "구독용 피드",
 "from": "https://status.make.com/history.atom",
-"why": ""
+"why": "",
+"list": [
+25,
+"2026-12-10"
+]
 },
 "uipath": {
 "since": "2026-11-11T12:44Z",
-"read": "2026-12-29T02:30Z",
+"read": "2026-12-29T02:38Z",
 "items": [
 [
 "32351798",
@@ -2293,105 +2629,106 @@ null,
 "ok": true,
 "how": "구독용 피드",
 "from": "https://status.uipath.com/history.atom",
-"why": ""
+"why": "",
+"list": [
+25,
+"2026-12-25"
+]
 },
 "bubble": {
-"since": "2026-09-20T02:30Z",
-"read": "2026-12-29T02:30Z",
+"since": "2026-09-20T02:38Z",
+"read": "2026-12-29T02:38Z",
 "items": [
 [
 "01M9DNA6GK7D72690WGX735VKZ",
 "2026-12-09T15:03Z",
 "2026-12-09T21:13Z",
 "API Connector OAuth2 login sessions are getting logged out early",
-""
+"https://status.bubble.io/incidents/01M9DNA6GK7D72690WGX735VKZ"
 ],
 [
 "01M73FJH62TNKMK92YPRCXJGNS",
 "2026-11-10T19:39Z",
 "2026-11-10T20:34Z",
 "We're investigating reports that bubble.io and the editor are not loading for users.",
-""
+"https://status.bubble.io/incidents/01M73FJH62TNKMK92YPRCXJGNS"
 ],
 [
 "01M6SMW66CQSRRTEAGQR3VYJH1",
 "2026-11-07T00:00Z",
 "2026-11-07T01:00Z",
 "AI Services disabled",
-""
+"https://status.bubble.io/incidents/01M6SMW66CQSRRTEAGQR3VYJH1"
 ],
 [
 "01M681WRMVTSSFE9H2GYN3H6M5",
 "2026-10-31T04:01Z",
 "2026-10-31T08:29Z",
 "Investigating potential infrastructure incident",
-""
+"https://status.bubble.io/incidents/01M681WRMVTSSFE9H2GYN3H6M5"
 ],
 [
 "01M63VHBYGX0ZX8HB9B0Z55E2G",
 "2026-10-29T12:53Z",
 "2026-10-30T12:48Z",
 "Some plugin API calls are failing or returning incorrect results",
-""
+"https://status.bubble.io/incidents/01M63VHBYGX0ZX8HB9B0Z55E2G"
 ],
 [
 "01M5WJ5HV7RWPN15GFDHZMCSSS",
 "2026-10-26T16:54Z",
 "2026-10-31T00:01Z",
 "We're working through an issue affecting platform availability. Some apps may see intermittent errors or downtime while ",
-""
+"https://status.bubble.io/incidents/01M5WJ5HV7RWPN15GFDHZMCSSS"
 ],
 [
 "01M5GCX3SCB417TXCWZNATHV3X",
 "2026-10-21T23:31Z",
 "2026-10-22T00:35Z",
 "Android dependencies failing to load",
-""
+"https://status.bubble.io/incidents/01M5GCX3SCB417TXCWZNATHV3X"
 ],
 [
 "01M5DFCGGHT6VAPEFMPM17XWYM",
 "2026-10-20T20:17Z",
 "2026-10-21T12:56Z",
 "MCP functionality is partially down for apps on the scheduled releases tier and dedicated environments",
-""
+"https://status.bubble.io/incidents/01M5DFCGGHT6VAPEFMPM17XWYM"
 ],
 [
 "01M4H9Z8D6BPREHB1EN70XM9PT",
 "2026-10-09T21:44Z",
 "2026-10-10T00:38Z",
 "Mobile builds failing due to 3rd party service outage",
-""
+"https://status.bubble.io/incidents/01M4H9Z8D6BPREHB1EN70XM9PT"
 ],
 [
 "01M4DSBM7BHCZ624GS00BNBZCZ",
 "2026-10-08T12:56Z",
 "2026-10-08T15:11Z",
 "Realtime updates slower than usual",
-""
+"https://status.bubble.io/incidents/01M4DSBM7BHCZ624GS00BNBZCZ"
 ],
 [
 "01M2R5BA2RG5K7816RACR7Q8QK",
 "2026-09-17T17:06Z",
 "2026-09-21T15:02Z",
 "Editor Crash on Chrome 153",
-""
+"https://status.bubble.io/incidents/01M2R5BA2RG5K7816RACR7Q8QK"
 ]
 ],
 "ok": true,
 "how": "공개 JSON",
 "from": "https://status.bubble.io/api/v2/incidents.json",
-"why": ""
-},
-"airtable": {
-"since": null,
-"read": null,
-"items": [],
-"ok": false,
-"why": "/history.atom 404, /api/v2/incidents.json robots.txt가 막음, /feed.atom 404"
+"why": "",
+"list": [
+25,
+"2026-12-09"
+]
 },
 "runway": {
-"since": "2026-09-20T02:30Z",
-"read": "2026-12-29T02:30Z",
+"since": "2026-09-20T02:38Z",
+"read": "2026-12-29T02:38Z",
 "items": [
 [
 "32284352",
@@ -2481,323 +2818,343 @@ null,
 "ok": true,
 "how": "구독용 피드",
 "from": "https://status.runwayml.com/history.atom",
-"why": ""
+"why": "",
+"list": [
+25,
+"2026-12-18"
+]
 },
 "heygen": {
-"since": "2026-09-20T02:30Z",
-"read": "2026-12-29T02:30Z",
+"since": "2026-09-20T02:38Z",
+"read": "2026-12-29T02:38Z",
 "items": [
 [
 "01M9NHKEXJWFGTHPHX11JGWC2Q",
 "2026-12-12T16:32Z",
 "2026-12-12T17:39Z",
 "Avatar Creation Degraded Service",
-""
+"https://status.heygen.com/incidents/01M9NHKEXJWFGTHPHX11JGWC2Q"
 ],
 [
 "01M9DZYG6KEKAAPHRTMNQF5ABP",
 "2026-12-09T18:09Z",
 "2026-12-09T21:14Z",
 "Workflows impaired",
-""
+"https://status.heygen.com/incidents/01M9DZYG6KEKAAPHRTMNQF5ABP"
 ],
 [
 "01M8SVQYKPZFGH0S7C6RA08VC6",
 "2026-12-01T22:31Z",
 "2026-12-01T23:10Z",
 "Some video generations are failing",
-""
+"https://status.heygen.com/incidents/01M8SVQYKPZFGH0S7C6RA08VC6"
 ],
 [
 "01M8A76H1XGKXFRCK4EHWQJRQ3",
 "2026-11-25T20:43Z",
 "2026-11-25T21:25Z",
 "Some Avatar IV and Avatar V videos failing to generate",
-""
+"https://status.heygen.com/incidents/01M8A76H1XGKXFRCK4EHWQJRQ3"
 ],
 [
 "01M7THK6EQTG6MKHB4G8BWJNWZ",
 "2026-11-19T18:37Z",
 "2026-11-19T18:40Z",
 "API Service Outage",
-""
+"https://status.heygen.com/incidents/01M7THK6EQTG6MKHB4G8BWJNWZ"
 ],
 [
 "01M7PS58ZNPQQHX0H84XARQE61",
 "2026-11-18T07:32Z",
 "2026-11-18T08:53Z",
 "Degraded video generation",
-""
+"https://status.heygen.com/incidents/01M7PS58ZNPQQHX0H84XARQE61"
 ],
 [
 "01M7HW6FAGSTTBSASPAT8P568F",
 "2026-11-16T09:49Z",
 "2026-11-16T13:18Z",
 "Degraded Performance",
-""
+"https://status.heygen.com/incidents/01M7HW6FAGSTTBSASPAT8P568F"
 ],
 [
 "01M79DWBMD87758QBP9RXHF231",
 "2026-11-13T03:05Z",
 "2026-11-13T06:50Z",
 "Delays and failures in video generation",
-""
+"https://status.heygen.com/incidents/01M79DWBMD87758QBP9RXHF231"
 ],
 [
 "01M4HKWJBW4FJCWTBH1FQ7AS63",
 "2026-10-10T00:37Z",
 "2026-10-11T04:56Z",
 "incident fixed and monitoring",
-""
+"https://status.heygen.com/incidents/01M4HKWJBW4FJCWTBH1FQ7AS63"
 ],
 [
 "01M44FMT59C174DC752BX4YHBV",
 "2026-10-04T22:13Z",
 "2026-10-04T22:55Z",
 "Video Agent Outage",
-""
+"https://status.heygen.com/incidents/01M44FMT59C174DC752BX4YHBV"
 ]
 ],
 "ok": true,
 "how": "공개 JSON",
 "from": "https://status.heygen.com/api/v2/incidents.json",
-"why": ""
+"why": "",
+"list": [
+25,
+"2026-12-12"
+]
 },
 "descript": {
-"since": "2026-09-20T02:30Z",
-"read": "2026-12-29T02:30Z",
+"since": "2026-09-20T02:38Z",
+"read": "2026-12-29T02:38Z",
 "items": [
 [
 "01MAAR2J5XPH7BNZJFZK55REF9",
 "2026-12-20T22:10Z",
 "2026-12-21T18:25Z",
 "SquadCast account registration unavailable",
-""
+"https://status.descript.com/incidents/01MAAR2J5XPH7BNZJFZK55REF9"
 ],
 [
 "01M9X58Q622RSHZDKHF7R1EM6D",
 "2026-12-15T15:31Z",
 "2026-12-15T16:30Z",
 "Project syncing is delayed",
-""
+"https://status.descript.com/incidents/01M9X58Q622RSHZDKHF7R1EM6D"
 ],
 [
 "01M99K08QTKCM6BMT6CFCAPN9P",
 "2026-12-08T01:06Z",
 "2026-12-11T17:46Z",
 "Squadcast Import Down",
-""
+"https://status.descript.com/incidents/01M99K08QTKCM6BMT6CFCAPN9P"
 ],
 [
 "01M91KCWJP2XSXAY3KE0JRT757",
 "2026-12-04T22:39Z",
 "2026-12-04T23:18Z",
 "Search is not working",
-""
+"https://status.descript.com/incidents/01M91KCWJP2XSXAY3KE0JRT757"
 ],
 [
 "01M8YYPQWPPS4APSDY00TZ7WEX",
 "2026-12-03T21:59Z",
 "2026-12-03T23:00Z",
 "Logins are failing",
-""
+"https://status.descript.com/incidents/01M8YYPQWPPS4APSDY00TZ7WEX"
 ],
 [
 "01M8YGBJJGXCTEXY2QWDTC2G5S",
 "2026-12-03T17:48Z",
 "2026-12-03T21:59Z",
 "Underlord is failing ",
-""
+"https://status.descript.com/incidents/01M8YGBJJGXCTEXY2QWDTC2G5S"
 ],
 [
 "01M8SRTTBKYHRY83HB4Z48T49C",
 "2026-12-01T21:40Z",
 "2026-12-01T22:23Z",
 "AI speech is failing",
-""
+"https://status.descript.com/incidents/01M8SRTTBKYHRY83HB4Z48T49C"
 ],
 [
 "01M8SC0MRS9DKBJKT492VMSCRR",
 "2026-12-01T17:56Z",
 "2026-12-01T19:24Z",
 "Some checkouts are failing ",
-""
+"https://status.descript.com/incidents/01M8SC0MRS9DKBJKT492VMSCRR"
 ],
 [
 "01M7QN57F0MC3AP1EHJMJYPMKC",
 "2026-11-18T15:42Z",
 "2026-11-18T21:08Z",
 "Custom AI Speakers, Generative Music and Sound Effects are down ",
-""
+"https://status.descript.com/incidents/01M7QN57F0MC3AP1EHJMJYPMKC"
 ],
 [
 "01M6ER8G63ET2HPKQQ7JHNPN3D",
 "2026-11-02T18:27Z",
 "2026-11-03T00:04Z",
 "Avatar Outage",
-""
+"https://status.descript.com/incidents/01M6ER8G63ET2HPKQQ7JHNPN3D"
 ],
 [
 "01M64A34CQKWHKH2MAG6MG8149",
 "2026-10-29T17:07Z",
 "2026-10-31T02:24Z",
 "Increased latency for agent API jobs",
-""
+"https://status.descript.com/incidents/01M64A34CQKWHKH2MAG6MG8149"
 ],
 [
 "01M5W7KHB63DS1KHGZKRCG0C50",
 "2026-10-23T23:50Z",
 "2026-10-23T23:50Z",
 "Generate Layout is down",
-""
+"https://status.descript.com/incidents/01M5W7KHB63DS1KHGZKRCG0C50"
 ],
 [
 "01M3Q5VPNYW3EB3YK8EVS5PVMS",
 "2026-09-29T18:12Z",
 "2026-09-29T19:05Z",
 "Transcription jobs failing",
-""
+"https://status.descript.com/incidents/01M3Q5VPNYW3EB3YK8EVS5PVMS"
 ]
 ],
 "ok": true,
 "how": "공개 JSON",
 "from": "https://status.descript.com/api/v2/incidents.json",
-"why": ""
+"why": "",
+"list": [
+25,
+"2026-12-20"
+]
 },
 "elevenlabs": {
-"since": "2026-09-20T02:30Z",
-"read": "2026-12-29T02:30Z",
+"since": "2026-09-20T02:38Z",
+"read": "2026-12-29T02:38Z",
 "items": [
 [
 "01MAFC709288C4G1Z0A1VNNFZG",
 "2026-12-22T17:19Z",
 "2026-12-22T20:13Z",
 "Intermittent high TTS latency",
-""
+"https://status.elevenlabs.io/incidents/01MAFC709288C4G1Z0A1VNNFZG"
 ],
 [
 "01MAF3BTHBAATPVZXVHEEGSJ9E",
 "2026-12-22T14:44Z",
 "2026-12-22T21:37Z",
 "Elevated Latency and Error Rate for ElevenCreative",
-""
+"https://status.elevenlabs.io/incidents/01MAF3BTHBAATPVZXVHEEGSJ9E"
 ],
 [
 "01M90TBP0JKBYMTQASNSJP3ABJ",
 "2026-12-04T15:21Z",
 "2026-12-04T17:21Z",
 "Studio Video Export Failures",
-""
+"https://status.elevenlabs.io/incidents/01M90TBP0JKBYMTQASNSJP3ABJ"
 ],
 [
 "01M8YR9NN4TCBXYHJYGQG35BKB",
 "2026-12-03T20:07Z",
 "2026-12-04T16:27Z",
 "Intermittent Elevated Tail Latency and Connection Timeouts",
-""
+"https://status.elevenlabs.io/incidents/01M8YR9NN4TCBXYHJYGQG35BKB"
 ],
 [
 "01M8F2ETSTNCEWC0KD2H3JJ3XC",
 "2026-11-27T17:57Z",
 "2026-11-27T18:40Z",
 "Studio previews not loading for some projects",
-""
+"https://status.elevenlabs.io/incidents/01M8F2ETSTNCEWC0KD2H3JJ3XC"
 ],
 [
 "01M89Y040968P03KMCNK3Z6BA9",
 "2026-11-25T18:03Z",
 "2026-11-25T18:30Z",
 "Agents SIP Audio Quality Degradation in US (Global) region",
-""
+"https://status.elevenlabs.io/incidents/01M89Y040968P03KMCNK3Z6BA9"
 ],
 [
 "01M86T9GHAXWG60J4FHKVMVHWJ",
 "2026-11-24T13:00Z",
 "2026-11-24T14:01Z",
 "Website - General UI Slowness",
-""
+"https://status.elevenlabs.io/incidents/01M86T9GHAXWG60J4FHKVMVHWJ"
 ],
 [
 "01M7SND7J0PCKGN45B3FADECJR",
 "2026-11-19T10:25Z",
 "2026-11-19T10:27Z",
 "Degraded performance of Voice Library voices",
-""
+"https://status.elevenlabs.io/incidents/01M7SND7J0PCKGN45B3FADECJR"
 ],
 [
 "01M7QMQH05JXV3SKSM1H6PJZD2",
 "2026-11-18T15:34Z",
 "2026-11-18T21:02Z",
 "Increased Latency and Errors",
-""
+"https://status.elevenlabs.io/incidents/01M7QMQH05JXV3SKSM1H6PJZD2"
 ],
 [
 "01M742FS08N2GNKA0M26ZW6WAW",
 "2026-11-11T01:10Z",
 "2026-11-11T03:03Z",
 "Scribe v3 Live outage",
-""
+"https://status.elevenlabs.io/incidents/01M742FS08N2GNKA0M26ZW6WAW"
 ],
 [
 "01M6S7JHW6CYRZX41DKDSHH13F",
 "2026-11-04T11:15Z",
 "2026-11-04T11:15Z",
 "Choppy audio on Agent conversations using Eleven v4 Turbo",
-""
+"https://status.elevenlabs.io/incidents/01M6S7JHW6CYRZX41DKDSHH13F"
 ],
 [
 "01M6JTCM4Z5S4DN3XB35SFZXHJ",
 "2026-11-04T08:21Z",
 "2026-11-04T10:52Z",
 "Intermittent Sign in issue",
-""
+"https://status.elevenlabs.io/incidents/01M6JTCM4Z5S4DN3XB35SFZXHJ"
 ],
 [
 "01M6S7XKTCASNK7FA526021QH5",
 "2026-11-03T11:05Z",
 "2026-11-03T11:05Z",
 "Choppy audio on Agent conversations using Eleven v4 Turbo",
-""
+"https://status.elevenlabs.io/incidents/01M6S7XKTCASNK7FA526021QH5"
 ],
 [
 "01M661PASVTZR2HZ6B8CY5XB3D",
 "2026-10-30T09:19Z",
 "2026-10-30T11:01Z",
 "ElevenCreative - Image & Video - Degraded performance",
-""
+"https://status.elevenlabs.io/incidents/01M661PASVTZR2HZ6B8CY5XB3D"
 ],
 [
 "01M5FR7AS6WSNHC2FFAW0VMWTJ",
 "2026-10-13T03:25Z",
 "2026-10-13T03:25Z",
 "Instant Voice Clone creation failures",
-""
+"https://status.elevenlabs.io/incidents/01M5FR7AS6WSNHC2FFAW0VMWTJ"
 ],
 [
 "01M5FR7AVMZNBSWQDS7DCVYAJN",
 "2026-10-06T12:51Z",
 "2026-10-06T12:51Z",
 "EU Agents disruption in SIP calls",
-""
+"https://status.elevenlabs.io/incidents/01M5FR7AVMZNBSWQDS7DCVYAJN"
 ]
 ],
 "ok": true,
 "how": "공개 JSON",
 "from": "https://status.elevenlabs.io/api/v2/incidents.json",
-"why": ""
+"why": "",
+"list": [
+25,
+"2026-12-22"
+]
 },
 "synthesia": {
-"since": "2026-09-20T02:30Z",
-"read": "2026-12-29T02:30Z",
+"since": "2026-09-20T02:38Z",
+"read": "2026-12-29T02:38Z",
 "items": [],
 "ok": true,
 "how": "구독용 피드",
 "from": "https://status.synthesia.io/history.atom",
-"why": ""
+"why": "",
+"list": [
+25,
+"2026-09-02"
+]
 },
 "channel": {
-"since": "2026-09-20T02:30Z",
-"read": "2026-12-29T02:30Z",
+"since": "2026-09-20T02:38Z",
+"read": "2026-12-29T02:38Z",
 "items": [
 [
 "32093818",
@@ -2852,11 +3209,15 @@ null,
 "ok": true,
 "how": "구독용 피드",
 "from": "https://status.channel.io/history.atom",
-"why": ""
+"why": "",
+"list": [
+25,
+"2026-11-30"
+]
 },
 "helpscout": {
-"since": "2026-09-20T02:30Z",
-"read": "2026-12-29T02:30Z",
+"since": "2026-09-20T02:38Z",
+"read": "2026-12-29T02:38Z",
 "items": [
 [
 "31924161",
@@ -2876,11 +3237,15 @@ null,
 "ok": true,
 "how": "구독용 피드",
 "from": "https://status.helpscout.com/history.atom",
-"why": ""
+"why": "",
+"list": [
+25,
+"2026-11-13"
+]
 },
 "gorgias": {
-"since": "2026-09-20T02:30Z",
-"read": "2026-12-29T02:30Z",
+"since": "2026-09-20T02:38Z",
+"read": "2026-12-29T02:38Z",
 "items": [
 [
 "32362686",
@@ -3040,11 +3405,15 @@ null,
 "ok": true,
 "how": "구독용 피드",
 "from": "https://status.gorgias.com/history.atom",
-"why": ""
+"why": "",
+"list": [
+25,
+"2026-12-26"
+]
 },
 "hubspot": {
-"since": "2026-09-20T02:30Z",
-"read": "2026-12-29T02:30Z",
+"since": "2026-09-20T02:38Z",
+"read": "2026-12-29T02:38Z",
 "items": [
 [
 "32316573",
@@ -3141,67 +3510,103 @@ null,
 "ok": true,
 "how": "구독용 피드",
 "from": "https://status.hubspot.com/history.atom",
-"why": ""
+"why": "",
+"list": [
+25,
+"2026-12-21"
+]
 },
 "intercom": {
-"since": "2026-09-20T02:30Z",
-"read": "2026-12-29T02:30Z",
+"since": "2026-09-20T02:38Z",
+"read": "2026-12-29T02:38Z",
 "items": [
 [
 "01M9SK8FNAMBJ7DWGPPH7KCP2N",
 "2026-12-14T06:18Z",
 "2026-12-14T13:40Z",
 "WhatsApp Conversations Failing",
-""
+"https://www.finstatus.com/incidents/01M9SK8FNAMBJ7DWGPPH7KCP2N"
 ],
 [
 "01M7QQQJYQD2FWTYB4VZN78SSH",
 "2026-11-18T16:27Z",
 "2026-11-18T18:02Z",
 "Fin Voice Degraded Performance",
-""
+"https://www.finstatus.com/incidents/01M7QQQJYQD2FWTYB4VZN78SSH"
 ],
 [
 "01M7JWJJY3RSVWY208SZDTMK05",
 "2026-11-16T19:15Z",
 "2026-11-16T19:48Z",
 "Fin and Intercom are down",
-""
+"https://www.finstatus.com/incidents/01M7JWJJY3RSVWY208SZDTMK05"
 ],
 [
 "01M78SYET2ZYEAWNKDGC1ETWSP",
 "2026-11-12T21:17Z",
 "2026-11-13T18:36Z",
 "Delays in outbound email delivery",
-""
+"https://www.finstatus.com/incidents/01M78SYET2ZYEAWNKDGC1ETWSP"
 ],
 [
 "01M6RR308RJZN119CX52KZDMVZ",
 "2026-11-06T15:36Z",
 "2026-11-06T16:26Z",
 "Elevated errors and latencies in the European hosting region.",
-""
+"https://www.finstatus.com/incidents/01M6RR308RJZN119CX52KZDMVZ"
 ],
 [
 "01M66ZVY42NN7ZBFE5R54AWP5A",
 "2026-10-30T18:06Z",
 "2026-10-30T18:30Z",
 "Slow Fin Procedures ",
-""
+"https://www.finstatus.com/incidents/01M66ZVY42NN7ZBFE5R54AWP5A"
 ],
 [
 "01M4XR5BR7KCA4H4A8Z2B13HH0",
 "2026-10-14T17:43Z",
 "2026-10-14T17:55Z",
 "Customer contact details showing up as \"Redacted\" in the Intercom Inbox",
-""
+"https://www.finstatus.com/incidents/01M4XR5BR7KCA4H4A8Z2B13HH0"
 ]
 ],
 "ok": true,
 "how": "공개 JSON",
 "from": "https://www.finstatus.com/api/v2/incidents.json",
-"why": ""
+"why": "",
+"list": [
+25,
+"2026-12-14"
+]
+},
+"glide": {
+"since": "2026-09-20T02:38Z",
+"read": "2026-12-29T02:38Z",
+"items": [
+[
+"413097",
+"2026-11-20T19:22Z",
+"2026-11-20T19:47Z",
+"Glide player outage",
+"https://status.glideapps.com/incidents/413097"
+],
+[
+"411920",
+"2026-11-16T13:15Z",
+"2026-11-16T20:40Z",
+"Glide Classic security incident",
+"https://status.glideapps.com/incidents/411920"
+]
+],
+"ok": true,
+"how": "구독용 피드",
+"from": "https://status.glideapps.com/history.atom",
+"why": "",
+"list": [
+2,
+"2026-11-20"
+]
 }
 },
-"at": "2026-12-29 11:30"
+"at": "2026-12-29 11:38"
 }
