@@ -23,6 +23,9 @@ def get(path, **q):
     print("못 받음", path); return None
 
 
+while time.gmtime().tm_hour == 14 and time.gmtime().tm_min >= 40:      # KST 자정 바로 앞이면 몫이 새로 생길 때까지 기다린다
+    time.sleep(3)
+time.sleep(3)
 ask = json.loads(pathlib.Path("ask.json").read_text(encoding="utf-8"))
 out = {"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
 for p in ask.get("get", []):
