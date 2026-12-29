@@ -138,6 +138,16 @@ class Pages(unittest.TestCase):
             seen += 1
         self.assertGreater(seen, 20)
 
+    def test_all_of_mine(self):
+        """내 것만: AI가 품목마다 가장 많이 부른 것을 합친 시간이 화면의 점과 같다."""
+        t = (DIST / "mine/index.html").read_text(encoding="utf-8")
+        d = json.loads(re.search(r'id="d">(.*?)</script>', t, re.S).group(1))
+        item = {i["id"]: i for i in d["items"]}
+        on = {h for i in d["first"] for a, b, *_ in d["recs"][item[i]["r"]]["h"] for h in range(a, b)}
+        self.assertEqual(len(on), int(re.search(r'id="n2">(\d+)시간', t).group(1)))
+        self.assertGreater(len(d["first"]), 5)
+        self.assertEqual(set(re.findall(r'data-i="([^"]+)"', t)), set(item))
+
     def test_no_key_anywhere(self):
         for f in [x for x in ROOT.rglob("*") if x.is_file() and x.suffix in {".py", ".js", ".json", ".html", ".md", ".yml", ".csv", ".css"}]:
             self.assertIsNone(re.search(r"grk_[A-Za-z0-9]{8,}", f.read_text(encoding="utf-8")), f)

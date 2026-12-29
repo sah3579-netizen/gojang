@@ -6,20 +6,76 @@
   if (st && at && (Date.now() - Date.parse(at) > 4 * 864e5 || location.search.includes("state=stale"))) st.hidden = false;
 
   const raw = $("#d");
-  if (!raw || !$("#play")) return;
-  const D = JSON.parse(raw.textContent), cats = D.cats, X0 = 26, Y0 = 4, DX = 10, DY = 8;
-  const g = $("#g"), gv = $("#gv"), box = $("#answer"), guess = $("#guess"), tip = $("#tip"), svg = $("#grid"), lit = $("#lit"), off = $("#off"), band = $(".band", svg);
+  if (!raw) return;
+  const D = JSON.parse(raw.textContent), X0 = 26, Y0 = 4, DX = 10, DY = 8;
+  const svg = $("#grid"), lit = $("#lit"), off = $("#off"), band = $(".band", svg), tip = $("#tip");
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const jo = (w, a, b) => { const c = w.replace(/\)$/, "").slice(-1), k = c.charCodeAt(0) - 0xAC00; return k >= 0 && k < 11172 ? (k % 28 ? a : b) : "lmnr136780".includes(c.toLowerCase()) ? a : b; };
-  let ci = 0, pi = 0, kind = "", mine = false, brief = false, from = 9, to = 18, rest = false, run = 0, open = false;
+  let from = 9, to = 18, rest = false;
+  const inMine = h => (rest || !D.off[Math.floor(h / 24)]) && (from < to ? h % 24 >= from && h % 24 < to : h % 24 >= from || h % 24 < to);
+  const spot = h => `M${X0 + (Math.floor(h / 24) + .5) * DX} ${Y0 + (h % 24 + .5) * DY}h0`;
+  const dayOf = h => { const d = new Date(D.start + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + Math.floor(h / 24)); return `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일`; };
+  const hourSel = (id, v, a, b) => `<select id="${id}">${Array.from({ length: b - a + 1 }, (_, i) => `<option${a + i === v ? " selected" : ""} value="${a + i}">${a + i}시</option>`).join("")}</select>`;
+  const hoursRow = on => `<p id="hrs"${on ? "" : " hidden"}>${hourSel("hf", from, 0, 23)}부터 ${hourSel("ht", to, 1, 24)}까지 <label><input type="checkbox" id="hw"${rest ? " checked" : ""}>쉬는 날도</label></p>`;
+  const bindHours = go => { $("#hf").onchange = e => { from = +e.target.value; go(); }; $("#ht").onchange = e => { to = +e.target.value; go(); }; $("#hw").onchange = e => { rest = e.target.checked; go(); }; };
+  const bandAt = on => { band.classList.toggle("on", on); band.setAttribute("y", Y0 + (on ? (from < to ? from : 0) : 9) * DY); band.setAttribute("height", (on ? (from < to ? to - from : 24) : 9) * DY); };
+  // 누른 점이 몇 번째 시간인지
+  const hit = e => {
+    const b = svg.getBoundingClientRect(), k = 330 / b.width, d = Math.floor(((e.clientX - b.left) * k - X0) / DX), h = Math.floor(((e.clientY - b.top) * k - Y0) / DY);
+    if (d < 0 || d > 29 || h < 0 || h > 23) return -1;
+    const s = $("#sel"); s.setAttribute("cx", X0 + (d + .5) * DX); s.setAttribute("cy", Y0 + (h + .5) * DY); s.setAttribute("r", 5.4);
+    return d * 24 + h;
+  };
+
+  // ==== 내가 쓰는 것만: 고른 것 가운데 하나라도 고장이었던 시간 ====
+  if (D.mine) {
+    const S = Object.fromEntries(D.items.map(x => [x.id, x])), box = $("#answer");
+    let on = [], work = false;
+    const read = () => { let v = decodeURIComponent(location.hash.slice(1)).split("+").filter(i => S[i]); if (!v.length) try { v = JSON.parse(localStorage.getItem("gojang") || "[]").filter(i => S[i]); } catch { v = []; } return v; };
+    const keep = () => { history.replaceState(null, "", on.length ? "#" + on.join("+") : location.pathname); try { localStorage.setItem("gojang", JSON.stringify(on)); } catch { /* 저장이 막힌 브라우저 */ } };
+    const union = ids => { const m = new Map(); new Set(ids.map(i => S[i].r)).forEach(r => { for (const [a, b] of D.recs[r].h) for (let h = a; h < b; h++) m.set(h, (m.get(h) || new Set()).add(r)); }); return m; };
+    const draw = () => {
+      const m = union(on), all_ = [...m.keys()], now = all_.filter(h => !work || inMine(h)), n = now.length;
+      const whole = work ? Array.from({ length: 720 }, (_, h) => h).filter(inMine).length : 720;
+      lit.setAttribute("d", now.map(spot).join("")); off.setAttribute("d", work ? all_.filter(h => !inMine(h)).map(spot).join("") : ""); $("#sel").setAttribute("r", 0); bandAt(work);
+      const without = on.map(i => [i, [...union(on.filter(j => S[j].r !== S[i].r)).keys()].filter(h => !work || inMine(h)).length]).sort((a, b) => a[1] - b[1])[0];
+      const two = now.filter(h => m.get(h).size > 1).length, part = on.filter(i => D.recs[S[i].r].z - D.recs[S[i].r].k < 624);
+      box.innerHTML = on.length
+        ? `<div class="res"><strong><span id="n">${n}</span><i>시간</i></strong><p>${work ? `${rest ? "날마다" : "평일"} ${from}시~${to}시 ${whole}시간 가운데` : "30일 720시간 가운데"}<br>하나라도 고장 글이 걸려 있던 시간</p></div>
+           <p class="say">${on.length}개를 골랐어요. 모두 조용했던 시간은 ${whole - n}시간이에요.${two ? ` 둘 넘게 겹친 시간은 ${two}시간이에요.` : ""}${on.length > 1 && n - without[1] >= 6 ? ` ${esc(S[without[0]].name)}${jo(S[without[0]].name, "을", "를")} 빼면 ${without[1]}시간으로 줄어요.` : ""}</p>
+           <div class="mine"><button id="mine" aria-pressed="${work}">내가 일하는 시간만 세기</button><button id="link" aria-pressed="false">이대로 주소 복사</button>${hoursRow(work)}</div>`
+        : `<p class="say">아래에서 내가 쓰는 것을 눌러 보세요. 점이 켜져요.</p>`;
+      $("#n2").textContent = `${n}시간`;
+      $("#each").innerHTML = on.length ? `<h2>하나씩 보면</h2><ul class="less">${on.map(i => [i, D.recs[S[i].r].h]).map(([i, h]) => [i, new Set(h.flatMap(([a, b]) => Array.from({ length: b - a }, (_, k) => a + k)).filter(h => !work || inMine(h))).size]).sort((a, b) => b[1] - a[1]).map(([i, k]) => `<li><a href="${esc(S[i].page)}">${esc(S[i].name)}</a><b>${k}시간</b></li>`).join("")}</ul>
+           ${part.length ? `<p class="small">${part.map(i => esc(S[i].name)).join(", ")}${jo(S[part.at(-1)].name, "은", "는")} 며칠 치 기록만 들어 있어요.</p>` : ""}` : "";
+      all(".picks button").forEach(b => b.setAttribute("aria-pressed", on.includes(b.dataset.i)));
+      if (!on.length) return;
+      $("#mine").onclick = () => { work = !work; draw(); };
+      if (work) bindHours(draw);
+      $("#link").onclick = async e => { const b = e.currentTarget; try { await navigator.clipboard.writeText(location.href); b.textContent = "복사했어요. 다음에 이대로 열려요"; } catch { b.textContent = "주소창의 주소를 복사하세요"; } };
+    };
+    all(".picks button").forEach(b => b.onclick = () => { const i = b.dataset.i; on = on.includes(i) ? on.filter(x => x !== i) : [...on, i]; keep(); draw(); });
+    $("#none").onclick = () => { on = []; keep(); draw(); };
+    svg.onclick = e => {
+      const p = hit(e); if (p < 0) return;
+      const here = [...new Set(on.map(i => S[i].r))].flatMap(r => D.recs[r].h.filter(i => i[0] <= p && p < i[1]).map(i => [r, i]));
+      tip.innerHTML = `<b>${dayOf(p)} ${p % 24}시</b> ` + (here.length ? here.slice(0, 2).map(([r, i]) => `${esc(on.map(x => S[x]).find(x => x.r === r).name)} <a href="${esc(i[3])}" rel="noopener" lang="en">${esc(i[2])}</a>`).join(", ") + (here.length > 2 ? ` 밖에 ${here.length - 2}건` : "") : "고른 것에는 걸려 있던 고장 글이 없어요.");
+    };
+    on = read(); if (!on.length) on = [...D.first];
+    onhashchange = () => { on = read(); draw(); };
+    draw();
+    return;
+  }
+
+  // ==== 하나씩 맞혀 보기 ====
+  if (!$("#play")) return;
+  const cats = D.cats, g = $("#g"), gv = $("#gv"), box = $("#answer"), guess = $("#guess");
+  let ci = 0, pi = 0, kind = "", mine = false, brief = false, run = 0, open = false;
   const cur = () => cats[ci].items[pi], rec = () => D.recs[cur().r];
 
   // ---- 시간 셈 ----
-  const inMine = h => (rest || !D.off[Math.floor(h / 24)]) && (from < to ? h % 24 >= from && h % 24 < to : h % 24 >= from || h % 24 < to);
   const cells = (k, b) => { const s = new Set(); for (const i of rec().h) if ((!k || i[2] === k) && !(b && i[1] - i[0] > 24)) for (let h = i[0]; h < i[1]; h++) s.add(h); return s; };
-  const spot = h => `M${X0 + (Math.floor(h / 24) + .5) * DX} ${Y0 + (h % 24 + .5) * DY}h0`;
-  const dayOf = h => { const d = new Date(D.start + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + Math.floor(h / 24)); return `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일`; };
 
   const paint = (slow, done) => {
     const every = [...cells("")].sort((a, b) => a - b), pick = cells(kind, brief), on = every.filter(h => pick.has(h) && (!mine || inMine(h))), rest_ = every.filter(h => !(pick.has(h) && (!mine || inMine(h))));
@@ -40,7 +96,7 @@
   const reset = () => {
     const x = cur(), c = cats[ci];
     run++; open = false; kind = ""; mine = brief = false;
-    lit.setAttribute("d", ""); off.setAttribute("d", ""); $("#sel").setAttribute("r", 0); band.classList.remove("on");
+    lit.setAttribute("d", ""); off.setAttribute("d", ""); $("#sel").setAttribute("r", 0); bandAt(false);
     const [a, z] = all(".unk", svg), left = Math.ceil(rec().k / 24) * DX, right = Math.ceil((720 - rec().z) / 24) * DX;
     a.setAttribute("width", left); z.setAttribute("width", right); z.setAttribute("x", X0 + 300 - right);
     box.hidden = true; box.innerHTML = ""; guess.hidden = false; tip.textContent = "점 하나가 한 시간이에요." + (left || right ? " 흐린 날은 기록을 못 읽은 날이에요." : "");
@@ -55,7 +111,6 @@
     return `${me}시간이라고 하셨는데, 그보다 ${me > H ? "짧았어요" : "길었어요"}.${all_}`;
   };
 
-  const hourSel = (id, v, a, b) => `<select id="${id}">${Array.from({ length: b - a + 1 }, (_, i) => `<option${a + i === v ? " selected" : ""} value="${a + i}">${a + i}시</option>`).join("")}</select>`;
 
   const show = () => {
     const x = cur(), c = cats[ci], r = rec(), me = +g.value, H = cells("").size;
@@ -67,11 +122,11 @@
       `<div class="res"><strong><span id="n">0</span><i>시간</i></strong><p>${r.z - r.k < 624 ? `기록이 있는 ${Math.round((r.z - r.k) / 24)}일 가운데` : "30일 720시간 가운데"}<br><span id="what">고장 글이 걸려 있던 시간</span></p></div>
        <p class="say">${esc(verdict(me, H))}${r.b != null && r.z - r.k >= 624 ? ` 그 앞 30일에는 ${r.b}시간이었어요.` : ""}${x.side ? " " + esc(x.side) : ""}</p>` +
       (H ? `<div class="mine"><button id="mine" aria-pressed="false">내가 일하는 시간만 세기</button>${r.h.some(i => i[1] - i[0] > 24) ? '<button id="brief" aria-pressed="false">하루 넘게 걸린 글은 빼기</button>' : ""}
-        <p id="hrs" hidden>${hourSel("hf", from, 0, 23)}부터 ${hourSel("ht", to, 1, 24)}까지 <label><input type="checkbox" id="hw"${rest ? " checked" : ""}>쉬는 날도</label></p></div>` : "") +
+        ${hoursRow(false)}</div>` : "") +
       (kinds.length > 1 ? `<div class="kinds" role="group" aria-label="고장 종류"><button aria-pressed="true" data-k="">모두</button>${kinds.slice(0, 6).map(([k, n]) => `<button aria-pressed="false" data-k="${esc(k)}">${esc(k)} <i>${n}</i></button>`).join("")}</div>` : "") +
       (longest.length && !D.one ? `<h3>가장 길었던 ${longest.length > 1 ? longest.length + "건" : "것"}</h3><ol class="log">${longest.map(line).join("")}</ol>` : "") +
       `<div class="next"><a href="${esc(r.url)}" rel="noopener">지금은 괜찮은지 보기<span>상태 페이지</span></a>${H ? '<button id="b1">보상 물어볼 말 복사<span></span></button>' : ""}<button id="b2">AI에게 다시 묻기<span></span></button>${
-        D.one ? `<a href="#less">고장 시간이 더 짧은 ${esc(c.name)}<span>보기</span></a>` : `<a href="${esc(c.url)}">고장 시간이 더 짧은 ${esc(c.name)}<span>보기</span></a><a href="${esc(x.page)}">무슨 일이 있었나, 갱신 알림<span>보기</span></a>`}</div>
+        D.one ? `<a href="#less">고장 시간이 더 짧은 ${esc(c.name)}<span>보기</span></a>` : `<a href="${esc(c.url)}">고장 시간이 더 짧은 ${esc(c.name)}<span>보기</span></a><a href="${esc(x.page)}">무슨 일이 있었나, 갱신 알림<span>보기</span></a>`}<a href="${esc(D.my)}">내가 쓰는 것 모두 모아 보기<span>보기</span></a></div>
        <div id="said" class="said" hidden></div>
        <button class="again" id="re">${!D.one && c.items.length > 1 ? "다음 서비스 맞히기" : "다시 맞히기"}</button> <a class="again" href="${esc(x.gr)}" rel="noopener">AI 추천 원문(GenRank.com)</a>
        <p class="small">기록의 범위: ${esc(r.c)}. </p>`;
@@ -80,16 +135,13 @@
     const label = () => {
       if (svg.getBoundingClientRect().top < 0) $(".field").scrollIntoView({ block: "start" });
       $("#what").textContent = `${mine ? `${rest ? "날마다" : "평일"} ${from}시~${to}시에 ` : ""}${brief ? "하루 안에 끝난 " : ""}${kind ? `‘${kind}’ ` : ""}고장 글이 걸려 있던 시간`;
-      band.classList.toggle("on", mine);
-      band.setAttribute("y", Y0 + (mine && from < to ? from : mine ? 0 : 9) * DY); band.setAttribute("height", (mine ? (from < to ? to - from : 24) : 9) * DY);
+      bandAt(mine);
       paint(false);
     };
     const mb = $("#mine");
     if (mb) {
       mb.onclick = () => { mine = !mine; mb.setAttribute("aria-pressed", mine); $("#hrs").hidden = !mine; label(); };
-      $("#hf").onchange = e => { from = +e.target.value; label(); };
-      $("#ht").onchange = e => { to = +e.target.value; label(); };
-      $("#hw").onchange = e => { rest = e.target.checked; label(); };
+      bindHours(label);
     }
     const bb = $("#brief");
     if (bb) bb.onclick = () => { brief = !brief; bb.setAttribute("aria-pressed", brief); label(); };
@@ -119,11 +171,9 @@
   // ---- 점 누르기: 그 시간에 걸려 있던 글 ----
   svg.onclick = e => {
     if (!open) return;
-    const b = svg.getBoundingClientRect(), k = 330 / b.width, d = Math.floor(((e.clientX - b.left) * k - X0) / DX), h = Math.floor(((e.clientY - b.top) * k - Y0) / DY);
-    if (d < 0 || d > 29 || h < 0 || h > 23) return;
-    const p = d * 24 + h, here = rec().h.filter(i => i[0] <= p && p < i[1]), s = $("#sel");
-    s.setAttribute("cx", X0 + (d + .5) * DX); s.setAttribute("cy", Y0 + (h + .5) * DY); s.setAttribute("r", 5.4);
-    tip.innerHTML = `<b>${dayOf(p)} ${h}시</b> ` + (here.length ? here.slice(0, 2).map(i => i[4] ? `<a href="${esc(i[4])}" rel="noopener" lang="en">${esc(i[3])}</a>` : esc(i[3])).join(", ") + (here.length > 2 ? ` 밖에 ${here.length - 2}건` : "") : p < rec().k || p >= rec().z ? "이 시간은 기록을 못 읽어서 몰라요." : "걸려 있던 고장 글이 없어요.");
+    const p = hit(e); if (p < 0) return;
+    const here = rec().h.filter(i => i[0] <= p && p < i[1]);
+    tip.innerHTML = `<b>${dayOf(p)} ${p % 24}시</b> ` + (here.length ? here.slice(0, 2).map(i => i[4] ? `<a href="${esc(i[4])}" rel="noopener" lang="en">${esc(i[3])}</a>` : esc(i[3])).join(", ") + (here.length > 2 ? ` 밖에 ${here.length - 2}건` : "") : p < rec().k || p >= rec().z ? "이 시간은 기록을 못 읽어서 몰라요." : "걸려 있던 고장 글이 없어요.");
   };
 
   const lists = () => all("[data-list]").forEach(l => l.hidden = +l.dataset.list !== ci);

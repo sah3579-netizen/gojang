@@ -50,6 +50,8 @@ def draw(site, out):
     card(out / "home.png", "AI가 골라 준 서비스, 구독하기 전에 1분만요", "그거, 고장 안 나요?", some["cells"], under=ask, known=some["known"])
     card(out / "facts.png", "AI가 부른 횟수와 고장 시간을 나란히", "이번에 알게 된 것", some["cells"], under=ask, known=some["known"])
     card(out / "how.png", "회사가 스스로 올린 고장 글을 시간으로", "이렇게 세요", some["cells"], under=ask, known=some["known"])
+    first, n = site.stack()
+    card(out / "mine.png", "AI가 품목마다 가장 많이 부른 것을 다 쓴다면", "내가 쓰는 것, 하나라도 고장?", set().union(*[s["rec"]["cells"] for s in first]), str(n), ("30일 720시간 가운데", "하나라도 고장이던 시간"))
     for c in site.data:
         r = lead(c)
         card(out / f"{c['key']}.png", "AI가 많이 추천한 서비스끼리", f"{c['name']} 고장 시간", r["cells"] if r else set(), under=ask, known=r["known"] if r else 0)

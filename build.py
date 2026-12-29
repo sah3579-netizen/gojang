@@ -343,7 +343,7 @@ class Site:
         return f'<p class="src">AI에게 물은 말: {q}<br>AI 여섯 곳, {self.period()}, 답 {c["answers"]}개. 출처: {g}</p>'
 
     def page(self, path, title, desc, body, og="home", data=None, cls=""):
-        nav = f'<header class="top"><a class="logo" href="{self.u("/")}">{NAME}</a><nav><a href="{self.u("/facts/")}">알게 된 것</a><a href="{self.u("/how/")}">세는 법</a></nav></header>'
+        nav = f'<header class="top"><a class="logo" href="{self.u("/")}">{NAME}</a><nav><a href="{self.u("/mine/")}">내 것만</a><a href="{self.u("/facts/")}">알게 된 것</a><a href="{self.u("/how/")}">세는 법</a></nav></header>'
         stale = f'<p class="stale" id="stale" hidden>새 기록을 아직 못 읽었어요. {md(self.w.at)}에 읽은 것으로 보여 드려요.</p>'
         foot = (f'<footer><p>고장 기록은 회사가 자기 상태 페이지에 스스로 올린 글이에요. 한 기능만 고장 난 것도 들어 있고, 솔직하게 자주 올리는 곳이 많아 보일 수 있어요. 품질 순위가 아니에요. 광고와 제휴 링크는 없어요.</p>'
                 f'<p>추천 이름과 횟수 출처: <a href="{GR}" rel="noopener">GenRank.com</a>, {self.period()}. 고장 기록은 각 회사의 상태 페이지, {self.w.label}.</p>'
@@ -370,7 +370,7 @@ class Site:
                                      "h": [[h["a"], h["b"], h["k"], h["t"], h["u"], range_text(h, self.w)] for h in rec["hits"]]}
                 items.append({"name": s["name"], "en": s["en"], "n": r["n"], "r": s["record"], "gr": f'{GR}/e/{urllib.parse.quote(r["slug"])}', "side": beside(c, r), "page": self.link(s)})
             cats.append({"name": c["name"], "total": c["answers"], "url": self.u(f'/{c["key"]}/'), "items": items})
-        return {"start": self.w.days[0].isoformat(), "off": [int(x) for x in self.w.off], "recs": recs, "cats": cats, "one": one}
+        return {"start": self.w.days[0].isoformat(), "off": [int(x) for x in self.w.off], "recs": recs, "cats": cats, "one": one, "my": self.u("/mine/")}
 
     def play(self, c, r, tabs="", pick=""):
         return (f'<section class="play" id="play">{tabs}{pick}'
@@ -390,6 +390,11 @@ class Site:
         pick = '<label class="pick"><select id="p" aria-label="서비스">' + "".join(f'<option value="{i}">{e(r["s"]["name"])}</option>' for i, r in enumerate(have(cats[0]))) + "</select></label>"
         body = '<h1>그거, <br><b>고장</b> 안 나요?</h1><p class="lead">AI가 골라 준 서비스, 구독하기 전에 1분만요.</p>'
         body += self.play(cats[0], have(cats[0])[0], tabs, pick)
+        first, n = self.stack()
+        if len(first) > 3:
+            both = {"cells": set().union(*[s["rec"]["cells"] for s in first]), "known": 0, "last": HOURS}
+            body += (f'<section class="wide"><h2>AI가 1등으로 부른 {len(first)}개를 다 쓰면?</h2><p class="answer">30일 720시간 가운데 <b class="hot">{n}시간</b>은 하나라도 고장 글이 걸려 있었어요. 열 시간에 {n / 72:.0f}시간꼴이에요.</p>'
+                     f'<p class="small">{", ".join(e(s["name"]) for s in first)}. 품목마다 기록이 있는 것 가운데 AI가 가장 많이 부른 것이에요.</p>{strip(both, f"{len(first)}개를 다 쓸 때 고장 글이 걸려 있던 {n}시간")}<a class="line" href="{self.u("/mine/")}">내가 쓰는 것으로 바꿔 보기</a></section>')
         body += '<section class="wide"><h2>AI가 많이 부른 만큼 고장도 적을까?</h2>' + (f'<p class="answer">{e(self.all["text"])}</p>' if self.all else "") + '<p class="legend"><i class="sq"></i>AI가 이름을 부른 답 <i class="rd"></i>고장 글이 걸려 있던 한 시간</p>'
         for i, c in enumerate(cats):
             body += f'<div data-list="{i}"><h3>{e(c["name"])}</h3>' + self.rows(c, 6) + f'<p class="more"><a href="{self.u("/" + c["key"] + "/")}">{e(c["name"])} 모두 보기</a></p></div>'
@@ -483,6 +488,33 @@ class Site:
                  f'<p class="small">여러 글이 겹친 시간은 한 번만 세요. <a href="{self.u("/how/")}">세는 법</a></p><p class="src"><a href="{GR}/e/{urllib.parse.quote(r["slug"])}" rel="noopener">GenRank.com에서 {e(nm)} 보기</a><br>{self.period()}, 답 {c["answers"]}개 중 {r["n"]}개</p></section>')
         self.page(f'/s/{s["id"]}/', f'{nm} 고장 기록, 지난 30일 {rec["hours"]}시간', f'{nm}({s["en"]}) 상태 페이지에 고장 글이 걸려 있던 시간은 지난 30일 {rec["hours"]}시간, 우리 평일 낮에는 {rec["work"]}시간이에요. 언제 무슨 일이었는지와 지금 상태를 보는 곳까지.', body, s["id"], self.pack([(c, [r])], True), "prod")
 
+    def stack(self):
+        """AI가 품목마다 가장 많이 부른 것(기록이 있는 것 가운데)을 그대로 다 쓴다면."""
+        first = [next((r for r in c["rows"] if r["s"]["rec"]), None) for c in self.data]
+        first = [r["s"] for r in first if r]
+        return first, len(set().union(*[s["rec"]["cells"] for s in first])) if first else 0
+
+    def mine(self):
+        first, n = self.stack()
+        items, recs, picks = [], {}, ""
+        for c in self.data:
+            b = ""
+            for r in c["rows"]:
+                s = r["s"]
+                if s["rec"] and self.services[s["id"]][0] is c:
+                    recs[s["record"]] = {"k": s["rec"]["known"], "z": s["rec"]["last"], "h": [[h["a"], h["b"], h["t"], h["u"]] for h in s["rec"]["hits"]]}
+                    items.append({"id": s["id"], "name": s["name"], "r": s["record"], "page": self.link(s)})
+                    b += f'<button data-i="{s["id"]}" aria-pressed="false">{e(s["name"])}</button>'
+            if b:
+                picks += f'<p class="k">{e(c["name"])}</p><div class="kinds">{b}</div>'
+        body = ('<h1 class="sm">내가 쓰는 것,<br>하나라도 <b>고장</b>?</h1><p class="lead">AI가 품목마다 가장 많이 부른 것을 넣어 두었어요. 내 것으로 바꿔 보세요.</p>'
+                f'<section class="play my"><figure class="field">{grid(self.w)}<figcaption id="tip">점 하나가 한 시간이에요. 누르면 무엇이었는지 보여요.</figcaption></figure><div id="answer" aria-live="polite">'
+                f'<p class="say">AI가 품목마다 가장 많이 부른 {len(first)}개({", ".join(e(s["name"]) for s in first)})를 다 쓴다면, 30일 720시간 가운데 {n}시간은 하나라도 고장 글이 걸려 있었어요.</p></div></section>'
+                f'<div class="two"><section class="picks"><h2 class="stick">쓰는 것을 눌러 주세요 <b id="n2">{n}시간</b></h2>{picks}<button class="again" id="none">모두 비우기</button><p class="small">고른 것은 이 브라우저와 주소에만 남아요. 서버로 보내지 않아요.</p></section>'
+                f'<section id="each"></section></div>')
+        self.page("/mine/", f"내가 쓰는 것 가운데 하나라도 고장이었던 시간 | {NAME}", f"AI가 품목마다 가장 많이 부른 {len(first)}개를 다 쓴다면 30일 720시간 가운데 {n}시간은 어딘가 고장 글이 걸려 있었어요. 내가 쓰는 것으로 바꿔 세어 보세요.", body, "mine",
+                  {"mine": True, "start": self.w.days[0].isoformat(), "off": [int(x) for x in self.w.off], "recs": recs, "items": items, "first": [s["id"] for s in first]}, "cat")
+
     def facts_page(self):
         body = '<h1 class="sm">이번에<br>알게 된 것</h1><p class="lead">AI가 부른 횟수와 고장 시간을 나란히 놓아야 보이는 것만 적어요.</p>'
         if self.all:
@@ -528,6 +560,7 @@ class Site:
             self.category(c)
         for c, r in self.services.values():
             self.service(c, r)
+        self.mine()
         self.facts_page()
         self.how(incidents)
         d = self.w.at.date().isoformat()
