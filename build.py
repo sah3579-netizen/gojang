@@ -494,7 +494,7 @@ class Site:
         body = (f'<section class="band" id="band"><div class="front"><h1>그거, <br><b>고장</b> 안 나요?</h1>'
                 f'<p class="lead">AI가 많이 추천한 서비스 {len(first)}곳이 지난 30일을 30초로 연주해요. 고장 난 시간에는 그 악기가 빠져요. 1년 치 결제하기 전날 밤에 들어 보세요.</p>'
                 f'<button class="go" id="bp">{self.LABEL}</button><p class="now" id="now" aria-live="polite">30일 720시간 가운데 <b>{n}시간</b>은 누군가 빠져 있었어요. 가장 오래 빠진 건 {ins}, <a href="{self.link(top)}">{e(top["name"])} {top["rec"]["hours"]}시간</a>.</p><p class="oops" id="oops" role="status" hidden></p></div>'
-                f'<div class="stage">{score}</div><div class="after"><p class="tell">빨간 칸이 고장 글이 걸려 있던 시간이에요. 누르면 무슨 일이었는지 보여요. AI가 많이 부른 곳일수록 크게 연주해요. 이름을 누르면 내가 쓰는 것으로 바뀌어요.</p>'
+                f'<div class="stage">{score}</div><div class="after"><p class="tell">빨간 칸이 고장 글이 걸려 있던 시간이에요. 누르면 무슨 일이었는지 보여요. AI가 많이 부른 곳일수록 크게 연주해요. 이름을 누르면 내가 쓰는 것으로 바뀌고, 다음에 열면 그사이 달라진 시간을 알려 줘요.</p>'
                 f'<div class="acts"><button class="line" id="least">덜 빠지는 곳으로 바꿔 듣기 <i>{n}→{self.calm()[1]}시간</i></button><button class="line thin" id="work" aria-pressed="false">평일 9시~18시 고장만 듣기</button><button class="again" id="send">이 밴드 보내기</button><button class="again" id="pic">그림으로 저장</button><a class="again" href="{self.u("/mine/")}">한 품목에서 둘 넘게 쓴다면</a></div>'
                 f'<p class="small">품목마다 고장 기록이 있는 곳 가운데 AI가 가장 많이 부른 곳을 앉혔어요. AI {a0["n"]}/{cats[0]["answers"]}는 답 {cats[0]["answers"]}개 중 {a0["n"]}개에 그 이름이 나왔다는 뜻이에요(<a href="{GR}" rel="noopener">GenRank.com</a>, {self.period()}). 흐린 칸은 기록을 못 읽은 날이라 작게 연주해요. 곡과 소리는 직접 만들었어요.</p></div></section>')
         body += self.pairs()
@@ -538,8 +538,8 @@ class Site:
             li += (f'<li><p class="quote">“{e(l["t"])}”</p><p class="by">{e(l["ai"])}, {md(day(l["w"]))} 주. 이렇게 말한 답이 {c["answers"]}개 중 {n}개 <a class="gr" href="{GR}/q/{urllib.parse.quote(l["q"])}" rel="noopener">답 원문(GenRank.com)</a></p>'
                    f'<p class="fact"><b class="num">{rec["hours"]}<i>시간</i></b><span>{e(nm)}{jo(nm, "이", "가")} 스스로 올린 고장 글이 걸려 있던 시간{"" if rec["full"] else f" ({rec["span"]}일 치만)"} <a href="{self.link(r["s"])}">무슨 일이었나</a></span></p>{strip(rec, f"{nm} 고장 글 {rec["hours"]}시간")}</li>')
         none = "한 번도 없었어요" if not S["outage"] else f"{S['outage']}개뿐이었어요"
-        return (f'<section class="wide"><h2>AI는 고장 이야기를 안 해요</h2><p class="answer">이 품목들을 물은 답 <a href="{GR}" rel="noopener">{S["n"]:,}개</a>({self.period()})를 뒤졌어요. 추천한 곳이 고장 난다고 말한 답은 <b class="hot">{none}</b>. ‘안정적’이라고 말한 답은 <b>{S["stable"]}개</b>였어요.</p>'
-                + (f'<ul class="pairs">{li}</ul>' if li else "") + "</section>")
+        return (f'<section class="wide"><h2>AI는 고장 이야기를 안 해요</h2><p class="answer">이 품목들을 물은 답 <a href="{GR}" rel="noopener">{S["n"]:,}개</a>({self.period()})를 뒤졌어요. 추천한 곳이 고장 난다고 말한 답은 <b class="hot">{none}</b>. ‘안정적’이라고 말한 답은 <a href="{self.u("/said/")}"><b>{S["stable"]}개</b></a>였어요.</p>'
+                + (f'<ul class="pairs">{li}</ul><p class="more"><a href="{self.u("/said/")}">‘안정적’이라던 곳 모두 보기</a></p>' if li else "") + "</section>")
 
     def rows(self, c, limit=None):
         out = '<ol class="rows">'
@@ -692,6 +692,31 @@ class Site:
                 body += f'<section><h2>{e(c["name"])}</h2><ul class="facts">' + "".join(f"<li>{e(x['t'])} {self.gr(x['r'])}</li>" for x in sorted(f, key=lambda x: ("less", "moved", "one", "night", "worst", "best", "top").index(x["k"]))[:3]) + f'</ul><p class="more"><a href="{self.u("/" + c["key"] + "/")}">{e(c["name"])} 모두 보기</a></p></section>'
         self.page("/facts/", f"이번에 알게 된 것 | {NAME}", (self.all["text"] if self.all else "AI가 많이 추천한 서비스와 지난 30일 고장 시간을 나란히 놓으니 보인 것들이에요.")[:150], body, "facts", cls="cat")
 
+    def said_page(self):
+        """AI가 '안정적'이라고 콕 집은 곳을 모두, 그 말과 진짜 고장 시간을 나란히."""
+        S = self.said
+        every = {r["s"]["id"]: r["s"] for c in self.data for r in c["all"]}
+        got = sorted(((i, b) for i, b in S["by"].items() if i in every and b["lines"]), key=lambda x: -len(x[1]["answers"]))
+        if not got:
+            return
+        n = len(set().union(*[b["answers"] for _, b in got]))
+        body = (f'<h1 class="sm">AI가 ‘안정적’이라던 곳,<br>정말 <b>고장</b> 안 났을까?</h1><p class="lead">{self.period()} 동안 AI 답 {S["n"]:,}개 가운데 ‘안정적’이라는 말이 나온 답은 {S["stable"]}개예요. 그 가운데 서비스 하나를 콕 집은 답이 {n}개였어요. 그 말과 회사가 스스로 올린 기록을 나란히 놓았어요.</p>')
+        for i, b in got:
+            s = every[i]
+            rec, nm = s["rec"], s["name"]
+            real = (f'<p class="fact"><b class="num">{rec["hours"]}<i>시간</i></b><span>{e(nm)}{jo(nm, "이", "가")} 스스로 올린 고장 글이 지난 30일에 걸려 있던 시간{"" if rec["full"] else f" ({rec["span"]}일 치만)"} <a href="{self.link(s)}">무슨 일이었나</a></span></p>' if rec
+                    else f'<p class="why">고장 기록이 없어요. {self.why(s)}</p>')
+            seen, li = set(), ""
+            for l in b["lines"]:
+                if l["t"] in seen or len(seen) > 3:
+                    continue
+                seen.add(l["t"])
+                li += f'<li>“{e(l["t"])}”<span class="k">{e(l["ai"])}, {md(day(l["w"]))} 주 <a href="{GR}/q/{urllib.parse.quote(l["q"])}" rel="noopener">답 원문(GenRank.com)</a></span></li>'
+            body += f'<section><h2>{e(nm)}<i class="cnt">{len(b["answers"])}개의 답</i></h2>{real}' + (f'<ul class="facts say3">{li}</ul>' if li else "") + "</section>"
+        body += f'<p class="more"><a href="{self.u("/how/")}">AI 답을 어떻게 뒤졌는지</a></p>' + self.sources()
+        lead = ", ".join(f"{every[i]['name']} {len(b['answers'])}개" for i, b in got[:3])
+        self.page("/said/", f"AI가 ‘안정적’이라던 곳은 정말 고장이 없었을까 | {NAME}", f"AI가 ‘안정적’이라고 콕 집은 답({lead})과, 그 회사가 스스로 올린 지난 30일 고장 시간을 나란히 놓았어요.", body, "facts", cls="cat")
+
     def how(self, incidents):
         body = ('<h1 class="sm">이렇게 세요</h1><ol class="steps">'
                 '<li><b>고르기</b> AI 여섯 곳의 네 주 답에서 많이 불린 서비스를 골라요. 이름과 횟수는 GenRank.com이 매주 재요.</li>'
@@ -732,6 +757,7 @@ class Site:
                 self.question(c, q)
         self.mine()
         self.facts_page()
+        self.said_page()
         self.how(incidents)
         d = self.w.at.date().isoformat()
         sm = "".join(f"<url><loc>{e(self.origin + p)}</loc><lastmod>{d}</lastmod></url>" for p in self.pages)

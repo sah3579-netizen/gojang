@@ -43,13 +43,26 @@
     h.href = x.page; $("b", h).textContent = s.sum[HOURS];
     $(".part", el).setAttribute("aria-label", `${x.name} 지난 30일 고장 글 ${s.sum[HOURS]}시간`);
   };
+  // 지난번에 들었을 때와 무엇이 달라졌나: 이 휴대폰에만 남긴다
+  let before = "";
+  const seen = () => {
+    if (B.fixed || work) return;
+    try {
+      const was = JSON.parse(localStorage.getItem("gojang-seen") || "null"), me = { d: D.start, n: union(), w: seats.map(s => s.x ? s.x.id : "no").join("+") };
+      if (was && was.d < me.d && was.w === me.w && was.n !== me.n) {
+        const d = new Date(was.d + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + 30);
+        before = ` 지난번(${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일)에 들었을 때보다 ${Math.abs(me.n - was.n)}시간 ${me.n > was.n ? "늘었어요" : "줄었어요"}.`;
+      }
+      if (!was || was.d !== me.d || was.w !== me.w) addEventListener("pagehide", () => { try { localStorage.setItem("gojang-seen", JSON.stringify({ d: D.start, n: union(), w: seats.map(s => s.x ? s.x.id : "no").join("+") })); } catch { /* 저장이 막힌 브라우저 */ } }, { once: true });
+    } catch { /* 저장이 막힌 브라우저 */ }
+  };
   const COUNT = ["", "하나", "둘", "셋", "넷", "다섯", "여섯", "일곱", "여덟", "아홉", "열"];
   const rest = () => {                                            // 연주하지 않을 때의 한마디
     const n = union(), top = seats.filter(s => s.x).sort((a, b) => b.sum[HOURS] - a.sum[HOURS])[0], k = seats.filter(s => s.x).length;
     if (!k) return "이름을 눌러 내가 쓰는 것을 앉혀 주세요.";
     const span = work ? `평일 9시~18시 ${WORK}시간 가운데` : "30일 720시간 가운데";
     if (D.one) return top.sum[HOURS] ? `${span} <b>${n}시간</b>은 ${esc(top.ins)} 소리가 빠져요.` : "30일 동안 한 번도 안 빠져요. 끝까지 이어져요.";
-    return n ? `${span} <b>${n}시간</b>은 ${k > 1 ? "누군가 빠져 있었어요" : "빠져 있었어요"}. 가장 오래 빠진 건 ${esc(top.ins)}, <a href="${esc(top.x.page)}">${esc(top.x.name)} ${top.sum[HOURS]}시간</a>.` : `${COUNT[k]}${jo(COUNT[k], "이", "가")} ${work ? "평일 낮에는" : "30일 내내"} 한 번도 안 빠졌어요.`;
+    return n ? `${span} <b>${n}시간</b>은 ${k > 1 ? "누군가 빠져 있었어요" : "빠져 있었어요"}. 가장 오래 빠진 건 ${esc(top.ins)}, <a href="${esc(top.x.page)}">${esc(top.x.name)} ${top.sum[HOURS]}시간</a>.${before}` : `${COUNT[k]}${jo(COUNT[k], "이", "가")} ${work ? "평일 낮에는" : "30일 내내"} 한 번도 안 빠졌어요.`;
   };
 
   const oops = $("#oops"), note = t => { oops.textContent = t; oops.hidden = !t; };
@@ -226,7 +239,8 @@
     return a.length === seats.length ? seats.map((s, i) => a[i] === "no" ? -1 : Math.max(0, s.items.findIndex(x => x.id === a[i]))) : null;
   };
   const mine = B.fixed ? null : read();
-  if (mine) set(mine); else { now.innerHTML = rest(); calmBest(); }
+  if (mine) set(mine); else calmBest();
+  seen(); now.innerHTML = rest(); before = "";
   peek();
   if (!B.fixed) addEventListener("hashchange", () => { const m = read(); if (m && location.hash.slice(1) !== ids()) set(m); });
 })();
