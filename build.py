@@ -5,6 +5,7 @@
 """
 import csv
 import datetime as dt
+import hashlib
 import html
 import json
 import math
@@ -377,6 +378,10 @@ class Site:
     def u(self, p):
         return self.base + p
 
+    def file(self, name):
+        """화면 파일의 주소. 내용이 바뀌면 주소도 바뀌어, 옛 파일과 새 쪽이 섞이지 않는다."""
+        return self.u(f"/static/{name}?v={hashlib.sha1((ROOT / 'static' / name).read_bytes()).hexdigest()[:8]}")
+
     def link(self, s):
         return self.u(f'/s/{s["id"]}/')
 
@@ -406,8 +411,8 @@ class Site:
                 f'<p>추천 이름과 횟수 출처: <a href="{GR}" rel="noopener">GenRank.com</a>, {self.period()}. 고장 기록은 각 회사의 상태 페이지, {self.w.label}.</p>'
                 f'<p>숫자가 다르면 <a href="{REPO}/issues/new?title={urllib.parse.quote("숫자 고쳐 주세요: ")}" rel="noopener">알려 주세요</a>. 다시 보고 고친 날을 적을게요.</p></footer>')
         blob = f'<script type="application/json" id="d">{json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")}</script>' if data else ""
-        doc = (head(title, desc, path, og, self.origin) + f'<link rel="stylesheet" href="{self.u("/static/style.css")}"></head>'
-               f'<body class="{cls}" data-at="{self.w.at.isoformat()}">{DEFS}{band.symbols() if song else ""}{nav}{stale}<main>{body}</main>{foot}{blob}<script src="{self.u("/static/app.js")}" defer></script>{f'<script src="{self.u("/static/band.js")}" defer></script>' if song else ""}</body></html>')
+        doc = (head(title, desc, path, og, self.origin) + f'<link rel="stylesheet" href="{self.file("style.css")}"></head>'
+               f'<body class="{cls}" data-at="{self.w.at.isoformat()}">{DEFS}{band.symbols() if song else ""}{nav}{stale}<main>{body}</main>{foot}{blob}<script src="{self.file("app.js")}" defer></script>{f'<script src="{self.file("band.js")}" defer></script>' if song else ""}</body></html>')
         f = DIST / path.strip("/") / "index.html"
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_text(doc, encoding="utf-8")
@@ -440,7 +445,7 @@ class Site:
             js.append({"c": i, "n": n, "pick": 0})
         d = self.w.days
         axis = f'<p class="axis" aria-hidden="true"><span>{d[0].month}/{d[0].day}</span><span>{d[15].month}/{d[15].day}</span><span>{d[29].month}/{d[29].day}</span></p>'
-        return f'<ol class="score">{li}</ol>{axis}', {"seats": js, "base": self.u("/static/band/"), "label": self.LABEL, "fixed": solo or fixed}
+        return f'<ol class="score">{li}</ol>{axis}', {"seats": js, "base": self.u("/static/band/"), "v": self.file("band/1.mp3").split("?")[1], "label": self.LABEL, "fixed": solo or fixed}
 
     def group(self, c, rows, total, who):
         """품목이나 질문 하나에 나온 곳들끼리의 밴드. (HTML, 화면에 넘길 자료)"""

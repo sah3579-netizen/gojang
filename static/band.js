@@ -50,7 +50,7 @@
   // ---- 소리 ----
   let ctx, live = null, turn = 0;
   const got = {};
-  const fetchOne = async i => got[i] ??= await fetch(`${B.base}${i}.mp3`).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).then(b => new Promise((ok, no) => ctx.decodeAudioData(b, ok, no)));
+  const fetchOne = async i => got[i] ??= await fetch(`${B.base}${i}.mp3?${B.v}`).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).then(b => new Promise((ok, no) => ctx.decodeAudioData(b, ok, no)));
   const pop = () => {                                              // 선이 뽑히는 소리
     const n = ctx.sampleRate * .09 | 0, b = ctx.createBuffer(1, n, ctx.sampleRate), x = b.getChannelData(0);
     for (let i = 0; i < n; i++) { const t = i / ctx.sampleRate; x[i] = Math.sin(2 * Math.PI * (70 * t + 90 * (1 - Math.exp(-t * 60)) / 60)) * Math.exp(-t * 45) + (Math.random() * 2 - 1) * .5 * Math.exp(-t * 700); }
