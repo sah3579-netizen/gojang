@@ -84,8 +84,12 @@ table{width:100%;border-collapse:collapse;font-size:16px}th{font-weight:400;colo
 .empty{padding:18px 0;font-weight:700}
 .sample,.stale{font-size:14px;line-height:1.5;padding-top:10px;color:var(--sub)}
 footer{margin-top:64px;padding-top:18px;padding-bottom:44px;font-size:14px;line-height:1.6;color:var(--sub)}footer p{margin-top:8px}
-@media(min-width:900px){
- main,.top,footer,.sample,.stale{width:1040px}
+@media(min-width:640px){
+ main,.top,footer,.sample,.stale{width:590px}
+ :root{--p:11px}h1{font-size:50px}
+}
+@media(min-width:1000px){
+ main,.top,footer,.sample,.stale{width:min(1040px,100%)}
  :root{--p:12px}
  h1{font-size:68px}h1.sm{font-size:46px}.home h1 br{display:none}.lead{font-size:20px;margin:10px 0 18px}
  h2{font-size:27px}section{margin-top:72px}.play{margin-top:0}
