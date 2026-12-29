@@ -383,6 +383,10 @@ class Site:
     def period(self):
         return f"{md(day(self.week['from']))}~{md(day(self.week['to']))} 네 주" if self.week.get("from") else ""
 
+    def sources(self):
+        """품목마다 AI가 부른 횟수가 나온 GenRank.com 쪽."""
+        return '<p class="src">AI가 부른 횟수의 출처: GenRank.com의 ' + ", ".join(f'<a href="{GR}/c/{c["genrank"][0]}" rel="noopener">{e(c["name"])}</a>' for c in self.data) + f'. {self.period()}</p>'
+
     def covers(self, s):
         return s["src"]["covers"] + (f" 가운데 {s['name']} 글과 어느 제품인지 안 적은 글" if s.get("other") else "")
 
@@ -650,7 +654,7 @@ class Site:
         body = ('<h1 class="sm">내가 쓰는 것,<br>하나라도 <b>고장</b>?</h1><p class="lead">AI가 품목마다 가장 많이 부른 것을 넣어 두었어요. 내 것으로 바꿔 보세요.</p>'
                 f'<section class="play my"><figure class="field">{grid(self.w)}<figcaption id="tip">점 하나가 한 시간이에요. 누르면 무엇이었는지 보여요.</figcaption></figure><div id="answer" aria-live="polite">'
                 f'<p class="say">AI가 품목마다 가장 많이 부른 {len(first)}개({", ".join(e(s["name"]) for s in first)})를 다 쓴다면, 30일 720시간 가운데 {n}시간은 하나라도 고장 글이 걸려 있었어요.</p></div></section>'
-                f'<div class="two"><section class="picks"><h2 class="stick">쓰는 것을 눌러 주세요 <b id="n2">{n}시간</b></h2>{picks}<button class="again" id="none">모두 비우기</button><p class="small">고른 것은 이 브라우저와 주소에만 남아요. 서버로 보내지 않아요.</p></section>'
+                f'<div class="two"><section class="picks"><h2 class="stick">쓰는 것을 눌러 주세요 <b id="n2">{n}시간</b></h2>{picks}<button class="again" id="none">모두 비우기</button><p class="small">고른 것은 이 브라우저와 주소에만 남아요. 서버로 보내지 않아요.</p>{self.sources()}</section>'
                 f'<section id="each"></section></div>')
         self.page("/mine/", f"내가 쓰는 것 가운데 하나라도 고장이었던 시간 | {NAME}", f"AI가 품목마다 가장 많이 부른 {len(first)}개를 다 쓴다면 30일 720시간 가운데 {n}시간은 어딘가 고장 글이 걸려 있었어요. 내가 쓰는 것으로 바꿔 세어 보세요.", body, "mine",
                   {"mine": True, "start": self.w.days[0].isoformat(), "off": [int(x) for x in self.w.off], "recs": recs, "items": items, "first": [s["id"] for s in first]}, "cat")
@@ -678,7 +682,7 @@ class Site:
                 '<li><b>읽기</b> 그 회사가 스스로 여는 상태 페이지의 고장 글을 읽어요. 먼저 그 집의 robots.txt를 보고, 막은 주소는 읽지 않아요. 대부분 구독하라고 열어 둔 피드예요.</li>'
                 '<li><b>세기</b> 첫 글부터 "해결" 글까지를 고장 시간으로 봐요. 한국 시각으로 옮기고, 1분이라도 걸치면 그 한 시간을 켜요. 겹친 글은 한 번만 세요.</li>'
                 '<li><b>빼기</b> 미리 알린 점검과 공지는 빼요. 한 회사가 여러 제품의 글을 한곳에 올리면, 다른 제품 이야기라고 적힌 글도 빼요. 크기가 작은 고장은 빼지 않아요. 크기를 안 적는 곳이 많아서, 모두 같은 자로 재려고요.</li></ol>'
-                '<h2>AI 답은 이렇게 뒤졌어요</h2><p>AI 여섯 곳의 답 원문에서 두 가지만 찾아요. 하나는 ‘안정적’, ‘안정성’이라는 말이고, 하나는 고장 이야기(장애, 먹통, 접속 불가, 서비스 중단, 가동률 같은 말)예요. ‘장애 접수 기능’이나 ‘선택 장애’처럼 고장이 아닌 말은 빼요. 걸린 문장은 모두 저장소에 남겨서 누구나 다시 셀 수 있어요.</p>'
+                '<h2>AI 답은 이렇게 뒤졌어요</h2><p>AI 여섯 곳의 답 원문에서 두 가지만 찾아요. 하나는 ‘안정적’, ‘안정성’이라는 말이고, 하나는 고장 이야기(장애, 먹통, 접속 불가, 서비스 중단, 가동률 같은 말)예요. ‘장애 접수 기능’이나 ‘선택 장애’처럼 고장이 아닌 말은 빼요. 걸린 문장은 모두 저장소에 남겨서 누구나 다시 셀 수 있어요.</p>' + self.sources() +
                 '<h2>이 숫자가 말하지 않는 것</h2><ul class="facts"><li>서비스 전체가 멈춘 시간이 아니에요. 한 나라, 한 기능만 고장 난 글도 들어 있어요.</li><li>작은 고장까지 솔직하게 올리는 회사가 더 길게 나와요. 글이 없다고 고장이 없었다는 뜻도 아니에요.</li>'
                 '<li>글을 늦게 닫으면 길어져요. 원문을 눌러 무슨 일이었는지 함께 보세요.</li><li>AI가 많이 불렀다고 좋은 서비스라는 뜻도 아니에요.</li></ul>'
                 '<h2>읽은 곳 모두</h2><div class="scroll"><table class="all"><tr><th>서비스</th><th>읽은 곳</th><th>30일</th><th>평일 낮</th><th>마지막으로 읽음</th></tr>')

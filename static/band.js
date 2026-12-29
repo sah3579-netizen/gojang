@@ -80,7 +80,7 @@
   };
 
   // ---- 그림: t초일 때의 모습 ----
-  let told = "", hold = 0;
+  let told = "", hold = 0, shown = "";
   const draw = t => {
     const h = Math.min(HOURS - 1, Math.max(0, Math.floor(t * RATE)));
     box.style.setProperty("--p", Math.min(1, Math.max(0, t / LEN)));
@@ -93,14 +93,15 @@
       if (off) { const i = s.rec.h.filter(i => i[0] <= h && h < i[1]).sort((a, b) => b[1] - b[0] - (a[1] - a[0]))[0]; if (i && i[1] - i[0] >= 3 && (!fresh || i[1] - i[0] > fresh.long)) fresh = { long: i[1] - i[0], say: `${esc(s.x.name)} ${esc(s.ins)}${jo(s.ins, "이", "가")} 빠졌어요. ‘${esc(i[2])}’ 고장` }; }
     }
     if (fresh && fresh.say !== told || t >= hold) { if (fresh) { told = fresh.say; hold = t + 1.1; } else told = "모두 연주하고 있어요."; }
-    now.innerHTML = `<b class="date">${dayOf(h)}</b> ${told}`;
+    const line = `<b class="date">${dayOf(h)}</b> ${told}`;
+    if (line !== shown) now.innerHTML = shown = line;
   };
   box.at = t => { box.classList.add("live"); draw(t); };          // 시연 영상을 찍을 때 쓴다
 
   const end = done => {
     turn++; live?.stop(); live = null;
     what.remove();
-    box.classList.remove("live"); box.style.removeProperty("--p");
+    box.classList.remove("live"); box.style.removeProperty("--p"); now.setAttribute("aria-live", "polite");
     seats.forEach(s => { s.off = false; s.el.classList.remove("off"); if (s.x) $(".h b", s.el).textContent = s.sum[HOURS]; });
     btn.textContent = done ? "다시 듣기" : B.label; btn.classList.remove("busy");
     now.innerHTML = rest();
@@ -110,7 +111,7 @@
     const me = ++turn, files = D.one ? [[0, null], [1, seats[0]]] : seats.filter(s => s.x).map(s => [s.n + 1, s]);
     if (!files.length) return;
     what.remove();
-    btn.classList.add("busy"); btn.textContent = "악기 부르는 중"; told = ""; hold = 0;
+    btn.classList.add("busy"); btn.textContent = "악기 부르는 중"; told = shown = ""; hold = 0; now.setAttribute("aria-live", "off");      // 연주하는 동안 화면 읽기 프로그램이 날짜를 줄줄이 읽지 않게
     const slow = setTimeout(() => { if (me === turn) note("연결이 느려서 악기를 아직 부르고 있어요. 다시 누르면 그만둬요."); }, 3500);
     let sound = null;
     note("");
