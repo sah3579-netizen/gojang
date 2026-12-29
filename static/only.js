@@ -42,7 +42,7 @@
   const jo = (w, a, b) => (kor(w) ? code(w) % 28 : "lmnr136780".includes(last(w).toLowerCase())) ? a : b;
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches, slide = calm ? "auto" : "smooth";
   const HERE = !matchMedia("(pointer: coarse)").matches ? "이 컴퓨터" : Math.min(screen.width, screen.height) < 600 ? "이 휴대폰" : "이 태블릿";
-  const ans = $("#ans"), sum = $("#sum");
+  const ans = $("#ans"), sum = $("#sum"), others = $("#others");
   // 같은 물음은 1분 동안 한 번만 보낸다
   const memo = f => { const got = new Map(); return (k, fresh, ...a) => { const old = got.get(k); if (old && !fresh && Date.now() - old.t < 60000) return old.p; const p = f(...a); got.set(k, { t: Date.now(), p }); return p; }; };
   const asked = memo(async i => { try { return await askNow(I[i]); } catch { return { fail: true }; } }), ask = (i, fresh) => asked(I[i].url + I[i].l + (I[i].p || ""), fresh, i);
@@ -58,15 +58,19 @@
 
   // ---- 단추: 열자마자 지금 상태를 묻는다 ----
   const tiles = () => all(".tile[data-i]").filter(t => t.offsetParent);
-  const light = (t, a) => { t.classList.remove("ok", "bad", "na"); t.classList.add(!known(a) ? "na" : down(a) ? "bad" : "ok"); $("i", t).textContent = !known(a) ? "눌러 보기" : a.word; };
-  // 휴대폰에서 한 줄로 물러난 단추들 가운데 고른 것이 보이게. 글자가 바뀌면 폭도 바뀌어서 상태가 켜진 뒤에도 다시 맞춘다
-  const bring = () => { const t = $(".tile.on"), p = t?.parentNode; if (p) p.scrollLeft = t.offsetLeft - p.offsetLeft - 20; };
+  const light = (t, a) => { t.classList.remove("ok", "bad", "na"); t.classList.add(!known(a) ? "na" : down(a) ? "bad" : "ok"); $("i", t).textContent = down(a) ? a.word : ""; };       // 고장 난 곳만 말한다
   const survey = async fresh => {
     if (!sum) return;
-    const l = tiles(), res = await Promise.all(l.map(async t => { const a = await ask(t.dataset.i, fresh); light(t, a); return [t.dataset.i, a]; })); bring();
+    const l = tiles(), res = await Promise.all(l.map(async t => { const a = await ask(t.dataset.i, fresh); light(t, a); return [t.dataset.i, a]; }));
     const bad = res.filter(([, a]) => down(a)), ok = res.filter(([, a]) => known(a) && !down(a)).length;
-    sum.innerHTML = !ok && !bad.length ? (await online() ? "지금은 상태 페이지에 못 물어봤어요. 눌러 보면 이 기기에서 닿는지는 알 수 있어요." : "<b>지금 인터넷이 끊겨 있어요.</b> 아무것도 안 되는 게 맞아요.") : bad.length ? `${askedAt()} 지금 <b>${bad.map(([i]) => esc(I[i].name)).join(", ")}</b> 고장이에요.` : `${askedAt()} 지금 ${ok}곳 모두 정상이래요.`;
+    sum.innerHTML = !ok && !bad.length ? (await online() ? "지금은 회사들에 못 물어봤어요. 눌러 보면 이 기기에서 닿는지는 알 수 있어요." : "<b>지금 인터넷이 끊겨 있어요.</b> 아무것도 안 되는 게 맞아요.") : bad.length ? `${askedAt()} 지금 <b>${bad.map(([i]) => esc(I[i].name)).join(", ")}</b> 고장이에요.` : `${askedAt()} 지금 고장 글이 뜬 곳은 없어요.`;
   };
+
+  // ---- 길: 이 기기에서 그 서비스까지. 끊긴 자리가 빨갛다 ----
+  const road = (p, kind, say, name, state) => { p.className = "road " + kind; $(".ln em", p).textContent = say; $(".sv b", p).textContent = name; $(".sv i", p).textContent = state; };
+  // 첫 화면의 보기 셋. 휴대폰에서는 한 줄씩 돌아가며, 컴퓨터에서는 셋을 한꺼번에 보여 준다
+  const cases = all("#hero .case"); let turn = 0;
+  if (cases.length && !calm) setInterval(() => { if (box.classList.contains("asked") || document.hidden) return; turn++; cases.forEach((c, k) => c.classList.toggle("on", k === turn % cases.length)); }, 2600);
 
   // ---- 답 ----
   const FIX = {
@@ -77,19 +81,20 @@
   let cur = null, watch = null, past = null;                       // past: 지난 고장 때로 돌아가 묻기 { h, say }
   const broken = (i, h) => (D.recs[I[i].r]?.h || []).filter(x => x[0] <= h && h < x[1]).sort((a, b) => b[1] - b[0] - (a[1] - a[0]))[0];
   const then_ = (i, h) => { if (!D.recs[I[i].r]) return null; const x = broken(i, h); return { state: x ? "minor" : "none", word: x ? "고장" : "정상", what: x ? [x[3]] : [], range: x && x[5] }; };
+  // 대신 쓸 곳 하나. 비율은 그 이름의 GenRank.com 쪽으로, 나머지는 어디를 눌러도 그곳이 열린다
   const card = (i, x) => {
-    const w = I[i].name, both = I[i].h >= 5 && x.both >= 0 ? `, ${x.days >= 26 ? 30 : x.days}일 동안 같이 고장 ${x.both ? `${x.both}시간` : "난 적 없음"}` : "";
-    return `<li><a class="alt" href="${esc(I[x.j].open)}" target="_blank" rel="noopener"><b>${esc(I[x.j].name)}</b> <span>${past ? known(x.a) ? "그때 정상" : "기록 없는 곳" : known(x.a) ? "지금 정상" : "지금 닿아요"}${both}<br>${x.tog >= 0 ? `${esc(w)} 나온 AI 답 ${x.tog}%에 함께 나옴` : `AI 답 ${x.pct}%에 나온 곳`}</span> <i>열기</i></a></li>`;
+    const w = I[i].name, to = I[x.j], n = x.tog >= 0 ? x.tog : x.pct, both = I[i].h >= 5 && x.both >= 0 ? `, ${x.days >= 26 ? 30 : x.days}일 동안 같이 고장 ${x.both ? `${x.both}시간` : "난 적 없음"}` : "";
+    return `<li class="alt"><b>${esc(to.name)}</b><a class="gr" style="--w:${n}%" href="https://www.genrank.com/ko-kr/e/${I[i].to[x.j]}" rel="noopener">${x.tog >= 0 ? `${esc(w)} 나온 AI 답 <em>${n}%</em>에 함께 나옴` : `AI 답 <em>${n}%</em>에 나옴`}<u></u></a><span>${past ? known(x.a) ? "그때 정상" : "기록 없는 곳" : known(x.a) ? "지금 정상" : "지금 닿아요"}${both}</span><a class="open" data-j="${x.j}" href="${esc(to.open)}" target="_blank" rel="noopener" aria-label="${esc(to.name)} 열기">열기</a></li>`;
   };
   const show = async (i, fresh) => {
     cur = i; const x = I[i], w = x.name, me = {}; ans.turn = me;
-    all(".tile").forEach(t => t.classList.toggle("on", t.dataset.i === i)); ans.hidden = false; box.classList.add("asked"); bring();
-    const line = (kind, say, state) => { const p = $("#path"); p.className = kind; $(".ln em", p).textContent = say; $(".sv b", p).textContent = w; $(".sv i", p).textContent = state; };
+    all(".tile").forEach(t => t.classList.toggle("on", t.dataset.i === i)); ans.hidden = false; box.classList.add("asked"); if (others) others.hidden = false;
+    const line = (kind, say, state) => road($("#path"), kind, say, w, state);
     if (!past) { $("#big").innerHTML = `${esc(w)}에 묻는 중…`; line("wait", "", ""); }
     const [a, m] = past ? [then_(i, past.h), 0] : await Promise.all([ask(i, fresh), reach(i, fresh)]);
     const cut = !past && m === null && !known(a) && !await online();     // 아무 데도 안 닿으면 인터넷이 끊긴 것
     if (ans.turn !== me) return;
-    const t = all(".tile[data-i]").find(t => t.dataset.i === i); if (t && !past) { light(t, a); bring(); }
+    const t = all(".tile[data-i]").find(t => t.dataset.i === i); if (t && !past) light(t, a);
     const bad = down(a), hard = bad && ["major", "critical"].includes(a.state), far = m === null;
     $("#when").hidden = !past; $("#when").innerHTML = past ? `${esc(past.say)}에 물었다면 <button class="again" id="today">지금으로</button>` : "";
     if (past) $("#today").onclick = () => { past = null; mark(i); show(i); };
@@ -99,12 +104,12 @@
     const page = s => `<a href="${esc(x.url)}" rel="noopener">${s}</a>`, since = a?.since && new Date(a.since), when = since && !isNaN(since) ? `${since.toDateString() === new Date().toDateString() ? "" : `${since.getMonth() + 1}월 ${since.getDate()}일 `}${askedAt(since)}부터 ` : "";
     // 어디가 끊겼나: 이 기기에서 그 서비스까지의 길을 그린다. 두 군데에 물은 답이 이 그림 하나에 들어 있다
     const sec = `${Math.max(.1, m || 0).toFixed(1)}초`;
-    line(cut ? "cut" : bad ? "down" : past ? "ok" : far ? "net" : known(a) ? "app" : "na", cut ? "여기서 끊겼어요" : far ? "여기서 막혔어요" : past ? "" : bad ? "인터넷은 멀쩡해요" : known(a) ? `인터넷은 멀쩡해요 ${sec}` : `${sec} 만에 닿았어요`, cut ? "못 물어봄" : bad ? a.word : known(a) ? "정상" : "모름");
+    line(cut ? "cut" : bad ? "down" : past ? "ok" : far ? "net" : known(a) ? "app" : "na", cut ? "여기서 끊겼어요" : far ? "여기서 막혔어요" : past ? "" : bad ? "인터넷은 멀쩡해요" : known(a) ? "인터넷은 멀쩡해요" : `${sec} 만에 닿았어요`, cut ? "못 물어봄" : bad ? a.word : known(a) ? "정상" : "모름");
     $("#why").innerHTML = cut ? `${esc(w)} 탓이 아니에요. ${HERE}${jo(HERE, "은", "는")} 지금 아무 데도 닿지 않아요.`
-      : bad ? `${esc(w)} ${page("상태 페이지")}에 ${past ? "고장 글이" : `${when}‘${esc(a.word)}’${jo(a.word, "이라고", "라고")}`} ${past ? "걸려 있던 때예요" : "떠 있어요"}.${a.what.length ? ` <span lang="en">${esc(a.what[0].slice(0, 110))}</span>${a.range ? `, ${esc(a.range)}` : ""}` : ""}`
-        : past ? `${esc(w)}${jo(w, "은", "는")} 그때 정상이었어요(${page("상태 페이지")}).`
-          : known(a) ? far ? `${esc(w)}${jo(w, "은", "는")} ${askedAt()} 지금 정상이래요(${page("상태 페이지")}). 그런데 ${HERE}에서는 안 닿아요. <b>인터넷 쪽</b>이에요.` : `${esc(w)}${jo(w, "은", "는")} ${askedAt()} 지금 정상이래요(${page("상태 페이지")}). 인터넷도 멀쩡하니 <b>앱이나 로그인 쪽</b>이에요. 회사가 고장 글을 늦게 올리기도 하니, 조금 뒤에 또 눌러 보세요.`
-            : far ? `다른 곳은 되는데 ${esc(w)}만 안 닿아요. 그곳이 멈췄거나 이 인터넷에서 막은 거예요. ${page("상태 페이지")}도 열어 보세요.` : `${a ? "회사 상태 페이지가 대답을 안 했어요." : "이 회사는 다른 사이트에서 묻는 것을 막아 두었어요."} 그래도 ${HERE}에서 길은 열려 있어요. 안 되면 ${page("상태 페이지")}를 직접 열어 보세요.`;
+      : bad ? `${esc(w)} ${page("회사 알림판")}에 ${past ? "고장 글이" : `${when}‘${esc(a.word)}’${jo(a.word, "이라고", "라고")}`} ${past ? "걸려 있던 때예요" : "떠 있어요"}.${a.what.length ? ` <span lang="en">${esc(a.what[0].slice(0, 110))}</span>${a.range ? `, ${esc(a.range)}` : ""}` : ""}`
+        : past ? `${esc(w)}${jo(w, "은", "는")} 그때 정상이었어요(${page("회사 알림판")}).`
+          : known(a) ? far ? `${esc(w)}${jo(w, "은", "는")} ${askedAt()} 지금 정상이래요(${page("회사 알림판")}). 그런데 ${HERE}에서는 안 닿아요. <b>인터넷 쪽</b>이에요.` : `${esc(w)}${jo(w, "은", "는")} ${askedAt()} 지금 정상이래요(${page("회사 알림판")}). ${HERE}에서도 ${sec} 만에 닿으니 <b>앱이나 로그인 쪽</b>이에요. 회사가 고장 글을 늦게 올리기도 하니, 조금 뒤에 또 눌러 보세요.`
+            : far ? `다른 곳은 되는데 ${esc(w)}만 안 닿아요. 그곳이 멈췄거나 이 인터넷에서 막은 거예요. ${page("회사 알림판")}도 열어 보세요.` : `${a ? "회사 알림판이 대답을 안 했어요." : "이 회사는 다른 사이트에서 묻는 것을 막아 두었어요."} 그래도 ${HERE}에서 길은 열려 있어요. 안 되면 ${page("회사 알림판")}을 직접 열어 보세요.`;
     const fix = bad || past ? null : FIX[cut ? "cut" : far ? "net" : "app"]; $("#tips").hidden = !fix; if (fix) $("#tips").innerHTML = fix.map(s => `<li>${s}</li>`).join("");
     // 지금 되는 곳: 같은 일을 하는 곳만, AI 답에 많이 나온 차례. 정상이라고 답한 곳 먼저, 모자라면 상태는 모르지만 닿는 곳으로 채운다
     const near = x.alts.slice(0, 6), res = past || cut ? [] : await Promise.all(near.map(([j]) => Promise.all([ask(j), reach(j)])));
@@ -113,8 +118,10 @@
     const list = $("#alts"), h3 = $("#altsay");
     h3.hidden = list.hidden = $("#from").hidden = !up.length; h3.textContent = x.stay ? `자주 이러면 옮겨 볼 ${x.job}` : bad && known(up[0]?.a) ? `${past ? "그때" : "지금"} 되는 ${x.job}` : `${bad ? "" : "급하면 "}대신 쓸 ${x.job}`;
     ans.insertBefore($("#duo"), x.stay ? h3 : $("#keep"));       // 내 자료가 그 안에 있는 곳은 기다렸다 돌아가는 것이 먼저다
-    list.innerHTML = up.map(o => card(i, o)).join(""); $("#from a").href = x.gr;
+    list.innerHTML = up.map(o => card(i, o)).join(""); if (up.length) $("#from a").href = x.gr;
     $("#carry").hidden = !x.write || !up.length;
+    const kin = up.filter(o => I[o.j].q).map(o => I[o.j].name), last1 = kin[kin.length - 1];
+    $("#with").textContent = kin.length ? `${kin.join(", ")}${jo(last1, "은", "는")} 그 말이 적힌 채로 열려요.${kin.length < up.length ? " 다른 곳은 복사해 드려요." : ""}` : "여는 순간 복사해 드려요."; fill();
     $("#none").hidden = cut || !!up.length; $("#none").textContent = x.alts.length ? `같은 일을 하면서 ${past ? "그때" : "지금"} 되는 곳을 못 찾았어요.` : "AI 답에 나온 곳 가운데 같은 일을 하는 곳이 없어요.";
     $("#watch").hidden = !!past || !known(a) && !far; if (!watch) $("#watch").textContent = bad ? "고쳐지면 소리로 알려 주기" : far ? "다시 닿으면 소리로 알려 주기" : "고장 글이 뜨면 소리로 알려 주기";
     $("#tell").hidden = !known(a) || !!past;
@@ -123,10 +130,14 @@
   const mark = i => history.replaceState(null, "", box.dataset.one ? location.pathname + location.search : "#" + i);
   const pickOne = i => { past = null; stopWatch(); mark(i); show(i); ans.scrollIntoView({ block: "nearest", behavior: slide }); };
   all(".tile[data-i]").forEach(t => t.onclick = e => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); pickOne(t.dataset.i); });
+  if (others) others.onclick = () => { past = null; cur = null; stopWatch(); ans.turn = null; ans.hidden = others.hidden = true; box.classList.remove("asked"); all(".tile").forEach(t => t.classList.remove("on")); history.replaceState(null, "", location.pathname + location.search); };
   const more = $("#more"); if (more) more.onclick = () => { box.classList.add("whole"); more.remove(); survey(); };
 
-  // ---- 쓰던 글 옮기기: 여는 순간 복사한다 ----
-  $("#alts").addEventListener("click", e => { const a = e.target.closest("a"), v = $("#words").value.trim(); if (!a || !v) return; navigator.clipboard?.writeText(v).then(() => { $("#copied").textContent = "복사했어요. 열리면 붙여 넣으세요."; }, () => { $("#copied").textContent = "복사를 못 했어요. 글을 길게 눌러 복사해 주세요."; }); });
+  // ---- 하던 말 옮기기: 받아 주는 곳은 그 말이 적힌 채로 열고, 나머지는 여는 순간 복사한다. 적은 말은 여는 곳에만 전해진다 ----
+  const words = $("#words"), said = () => words.value.trim();
+  const fill = () => { const v = said(); all("#alts .open").forEach(a => { const to = I[a.dataset.j]; a.href = v && to.q && encodeURIComponent(v).length < 6000 ? to.q + encodeURIComponent(v) : to.open; }); };
+  words.addEventListener("input", fill);
+  $("#alts").addEventListener("click", e => { const a = e.target.closest(".open"), v = said(); if (!a || !v) return; const full = a.href !== new URL(I[a.dataset.j].open).href; navigator.clipboard?.writeText(v).then(() => { $("#copied").textContent = full ? "그 말이 적힌 채로 열었어요. 비어 있으면 붙여 넣으세요. 복사도 해 두었어요." : "복사했어요. 열리면 붙여 넣으세요."; }, () => { $("#copied").textContent = full ? "그 말이 적힌 채로 열었어요." : "복사를 못 했어요. 글을 길게 눌러 복사해 주세요."; }); });
 
   // ---- 계속 지켜보기: 이 화면을 열어 둔 동안 1분마다 다시 묻는다 ----
   let ctx = null;

@@ -26,6 +26,7 @@
   const row = (r, k) => {
     const g = G[k], n = now[k], off = n.i < 0, [a, b] = r.querySelectorAll(".who");
     r.classList.toggle("none", off); $("b", a).textContent = off ? "안 써요" : g.u[n.i].name; $("b", b).textContent = g.u[n.j].name; b.hidden = $(".to", r).hidden = off;
+    const gr = $(".gr", r), u = g.u[n.j]; gr.hidden = off; gr.href = u.gr; gr.textContent = `AI 답 ${u.pct}%`; gr.setAttribute("aria-label", `${u.name}, AI 답의 ${u.pct}%. GenRank.com에서 보기`);
     $(".t", r).textContent = off ? "" : both(g, n); $("select", a).value = n.i; $("select", b).value = n.j; [...$("select", b).options].forEach(o => { o.disabled = +o.value === n.i; });
     $(".lanes", r)?.remove(); const p = off ? null : rec(g, n.i), q = rec(g, n.j); if (p && q) r.insertAdjacentHTML("beforeend", lanes(p, q));
   };
@@ -36,7 +37,11 @@
   });
   draw();
 
-  const live = () => now.map((n, k) => ({ g: G[k], n })).filter(x => x.n.i >= 0), HOME = location.origin + location.pathname;
+  // 처음에는 셋만. 나머지는 쓰는 사람이 더 넣는다
+  const add = $("#add"), list = $("#duos"); try { if (localStorage.getItem(KEY + "-all")) list.classList.add("all"); } catch { /* 저장이 막힌 브라우저 */ }
+  if (add) { add.hidden = list.classList.contains("all"); add.onclick = () => { list.classList.add("all"); add.hidden = true; try { localStorage.setItem(KEY + "-all", "1"); } catch { /* 저장이 막힌 브라우저 */ } }; }
+
+  const live = () => now.map((n, k) => ({ g: G[k], n, k })).filter(x => x.n.i >= 0 && (x.k < 3 || list.classList.contains("all"))), HOME = location.origin + location.pathname;
   const today = () => { const d = new Date(); return `${d.getMonth() + 1}월 ${d.getDate()}일`; };
   $("#pass").onclick = async () => {
     const text = `안 되면 여기로 (${today()})\n` + live().map(({ g, n }) => `${g.u[n.i].name} → ${g.u[n.j].name} ${g.u[n.j].open}`).join("\n") + `\n진짜 고장인지 보기: ${HOME}`, b = $("#pass");
@@ -45,18 +50,18 @@
   // 그림 한 장(1080x1350). 인쇄해서 붙여 둘 수 있게 흰 바탕에 큰 글씨
   const poster = async () => {
     await Promise.all([document.fonts.load("800 60px G"), document.fonts.load("500 30px G")]).catch(() => { });
-    const c = document.createElement("canvas"), g = c.getContext("2d"), INK = "#14171a", RD = "#d92b1a", SUB = "#525b64", l = live(), TOP = 330, H = Math.min(150, 830 / l.length);
+    const c = document.createElement("canvas"), g = c.getContext("2d"), INK = "#14171a", RD = "#d92b1a", SUB = "#525b64", l = live(), TOP = 330, H = Math.min(272, 830 / l.length), BIG = Math.round(Math.min(92, H * .42));
     c.width = 1080; c.height = 1350;
     const put = (t, x, y, size, color, bold, align = "left") => { g.font = `${bold ? 800 : 500} ${size}px G, sans-serif`; g.fillStyle = color; g.textAlign = align; g.fillText(t, x, y); return g.measureText(t).width; };
     g.fillStyle = "#fff"; g.fillRect(0, 0, 1080, 1350);
     const w = put("안 되면 ", 60, 190, 132, INK, true); put("여기로", 60 + w, 190, 132, RD, true);
-    put("새로고침 그만 누르고, 오른쪽을 여세요.", 66, 262, 38, SUB);
+    put("새로고침 그만 누르고, 오른쪽을 여세요.", 66, 262, 38, SUB); put(today(), 1016, 262, 38, INK, true, "right");
     g.fillStyle = INK; g.fillRect(64, TOP - 24, 952, 5);
     l.forEach(({ g: u, n }, k) => {
-      const y = TOP + k * H, a = u.u[n.i].name, b = u.u[n.j].name; let size = 58;
-      put(u.job, 64, y + 32, 27, SUB); put(both(u, n).replace("지난 30일 ", "30일 "), 1016, y + 32, 25, SUB, false, "right");
+      const y = TOP + k * H, a = u.u[n.i].name, b = u.u[n.j].name; let size = BIG;
+      const Y = y + 42 + BIG * 1.02; put(u.job, 64, y + 32, 27, SUB); put(both(u, n).replace("지난 30일 ", "30일 "), 1016, y + 32, 25, SUB, false, "right");
       g.font = `800 ${size}px G, sans-serif`; while (size > 34 && g.measureText(`${a} → ${b}`).width > 905) { size -= 2; g.font = `800 ${size}px G, sans-serif`; }
-      let x = 64 + put(a, 64, y + 100, size, INK, true); x += put(" → ", x, y + 100, size, SUB, true); g.fillStyle = INK; g.fillRect(x, y + 100 - size * .98, g.measureText(b).width + 40, size * 1.32); put(b, x + 20, y + 100, size, "#fff", true);
+      let x = 64 + put(a, 64, Y, size, INK, true); x += put(" → ", x, Y, size, SUB, true); g.fillStyle = INK; g.fillRect(x, Y - size * .98, g.measureText(b).width + 40, size * 1.32); put(b, x + 20, Y, size, "#fff", true);
       g.fillStyle = "#d9dde1"; g.fillRect(64, y + H - 14, 952, 2);
     });
     put("같은 일을 하는 곳 가운데 같이 고장 난 시간이 적은 곳이에요.", 64, 1204, 28, INK);

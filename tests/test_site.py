@@ -135,6 +135,17 @@ class Pages(unittest.TestCase):
             self.assertRegex(t, r'출처: <a href="https://www\.genrank\.com/ko-kr"[^>]*>GenRank\.com</a>')
             self.assertIn("네 주", t)
 
+    def test_every_share_leads_to_genrank(self):
+        """AI 답 비율을 적은 곳은 그 이름의 GenRank.com 쪽으로 가는 길이다: 대신 쓸 곳(화면이 만든다), 안 되면 여기로, 열 곳."""
+        t = (DIST / "index.html").read_text(encoding="utf-8")
+        d = json.loads(re.search(r'id="d">(.*?)</script>', t, re.S).group(1))
+        for i, x in d["only"]["items"].items():
+            self.assertTrue(all(x["to"].get(a[0]) for a in x["alts"]), i)
+        for g in d["spare"]:
+            self.assertTrue(all(u["gr"].startswith("https://www.genrank.com/ko-kr/e/") for u in g["u"]), g["job"])
+        rows = re.search(r'id="duos">(.*?)</ol>', t, re.S).group(1).split("<li")[1:]
+        self.assertTrue(all(re.search(r'<a class="gr" href="https://www\.genrank\.com/ko-kr/e/[^"]+"[^>]*>AI 답 \d+%</a>', r) for r in rows))
+
     def test_dots_match_the_written_number(self):
         """처음 받은 글에 켜져 있는 점, 화면이 켜는 점, 글로 적은 시간이 모두 같다."""
         seen = 0
@@ -198,7 +209,7 @@ class Pages(unittest.TestCase):
         """첫 글의 앞 5,000자 안에 제목, 무엇을 하는 곳인지, 자료 옆 GenRank.com 링크와 측정 주, 누를 것들이 있다. 그림은 뒤에 온다."""
         t = (DIST / "index.html").read_text(encoding="utf-8")
         front = t[:5000]
-        for w in ("<h1>", "지금 고장인지", "대신 쓸 곳", 'href="https://www.genrank.com/ko-kr"', 'data-i="chatgpt"', "네 주"):
+        for w in ("<h1>", "어디가 끊겼는지", "지금 되는 곳", "안 되는 걸 누르세요", 'href="https://www.genrank.com/ko-kr"', 'data-i="chatgpt"', "네 주"):
             self.assertIn(w, front)
         self.assertEqual(set(re.findall(r'data-i="([^"]+)"', t)), {f.parent.name for f in self.html if f.parent.parent.name == "s"})
 
@@ -232,7 +243,8 @@ class Pages(unittest.TestCase):
         red = lambda x: sum(m >= 60 for _, m in d["recs"][x["r"]]["m"])
         whole = lambda x: d["recs"][x["r"]]["z"] - d["recs"][x["r"]]["k"] >= 624
         broken = [c for c in d["cats"] if red(c["items"][0])]
-        self.assertTrue(broken)
+        if not broken:
+            self.skipTest("30일 동안 빨간 날이 하루도 없었다")
         self.assertTrue(any(whole(x) and x["n"] > 0 and x["j"] == c["items"][0]["j"] and red(x) < red(c["items"][0]) for c in broken for x in c["items"][1:]))
 
     def test_a_stand_in_does_the_same_job(self):
@@ -279,6 +291,8 @@ class Pages(unittest.TestCase):
     def test_one_swap_is_the_best_single_swap(self):
         """'하나만 바꾸면'의 날 수가, 열 자리에서 한 자리만 바꾸는 모든 경우 가운데 가장 적다."""
         t = (DIST / "index.html").read_text(encoding="utf-8")
+        if not int(re.search(r'<span id="n">(\d+)</span>일', t).group(1)):
+            self.skipTest("줄일 빨간 날이 없다")
         a, b, n, m = re.search(r'id="one">(.+?) 안 될 때 (.+?)(?:을|를) 쓰면 <i>(\d+)→(\d+)일', t).groups()
         d = json.loads(re.search(r'id="d">(.*?)</script>', t, re.S).group(1))
         on = lambda x: {i for i, m in d["recs"][x["r"]]["m"] if m >= 60}
@@ -321,7 +335,7 @@ class Pages(unittest.TestCase):
         t = (DIST / "index.html").read_text(encoding="utf-8")
         d = json.loads(re.search(r'id="d">(.*?)</script>', t, re.S).group(1))
         on = lambda i: (lambda r: {h for a, b, *_ in d["recs"][r]["h"] for h in range(a, b)} if r else None)(d["only"]["items"][i]["r"])
-        rows = re.search(r'id="duos">(.*?)</ol>', t, re.S).group(1).split("<li>")[1:]
+        rows = re.search(r'id="duos">(.*?)</ol>', t, re.S).group(1).split("<li")[1:]
         self.assertEqual(len(rows), len(d["spare"]))
         for g, li in zip(d["spare"], rows):
             cells = [on(u["id"]) for u in g["u"]]
