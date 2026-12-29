@@ -315,9 +315,26 @@ class Pages(unittest.TestCase):
             if f.parent.parent.name == "s":
                 self.assertRegex(t, r'<a href="https://[^"]+" rel="noopener">[^<]+ 요금 보러 가기', f)
 
-    def test_song_files(self):
-        self.assertTrue(all((DIST / f"static/song/{i}.mp3").stat().st_size > 100_000 for i in range(1, 11)))
-        self.assertEqual(sorted(month.SEAT.values()), list(range(10)))
+    def test_spare_shares_the_least_outage(self):
+        """안 되면 여기로: 같이 고장 난 시간은 두 곳의 고장 글을 겹쳐 센 것과 같고, 적힌 예비는 그 시간이 가장 적은 곳이다(모르는 곳은 뒤로, 같으면 AI 답에 많이 나온 곳)."""
+        t = (DIST / "index.html").read_text(encoding="utf-8")
+        d = json.loads(re.search(r'id="d">(.*?)</script>', t, re.S).group(1))
+        on = lambda i: (lambda r: {h for a, b, *_ in d["recs"][r]["h"] for h in range(a, b)} if r else None)(d["only"]["items"][i]["r"])
+        rows = re.search(r'id="duos">(.*?)</ol>', t, re.S).group(1).split("<li>")[1:]
+        self.assertEqual(len(rows), len(d["spare"]))
+        for g, li in zip(d["spare"], rows):
+            cells = [on(u["id"]) for u in g["u"]]
+            for i, x in enumerate(cells):
+                for j, y in enumerate(cells):
+                    self.assertEqual(g["b"][i][j], len(x & y) if x is not None and y is not None else -1, (g["job"], i, j))
+            i = g["i"]
+            a, b = re.findall(r'class="who"><b>([^<]+)</b>', li)
+            self.assertEqual(a, g["u"][i]["name"])
+            k = next(j for j, u in enumerate(g["u"]) if u["name"] == b)
+            rank = lambda j: (g["b"][i][j] < 0, g["b"][i][j], -g["u"][j]["pct"])
+            self.assertEqual(rank(k), min(rank(j) for j in range(len(g["u"])) if j != i))
+            h = g["b"][i][k]
+            self.assertIn("공개하지 않는" if h < 0 else f"{h}시간" if h else "난 적 없음", li)
 
     def test_every_question_has_a_page(self):
         for c in json.loads((ROOT / "data" / FILES[0]).read_text(encoding="utf-8"))["categories"].values():

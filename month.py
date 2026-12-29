@@ -8,7 +8,6 @@ import html
 
 OPEN, CLOSE, RED = 9, 18, 60      # 일하는 시간, 몇 분부터 빨간 날인가
 WEEK = "월화수목금"
-SEAT = {k: i for i, k in enumerate(("ai-chat", "projects", "ai-coding", "groupware", "design", "website", "meeting", "ai-video", "automation", "support"))}      # 품목마다 맡는 악기(icons.py, song.py의 차례)
 e = html.escape
 
 

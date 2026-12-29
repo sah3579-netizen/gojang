@@ -7,7 +7,7 @@
 - 추천 이름과 비율 출처: [GenRank.com](https://www.genrank.com/ko-kr)
 - 고장 기록 출처: 각 회사가 스스로 여는 상태 페이지 (`data/records.csv`에 주소가 모두 있어요)
 
-![휴대폰 화면 넷: 안 되는 것 누르기, 나만 안 될 때, 진짜 고장일 때, 지난 한 달](docs/phone.png)
+![휴대폰 화면 넷: 안 되는 것 누르기, 나만 안 될 때, 진짜 고장일 때, 안 되면 여기로](docs/phone.png)
 
 ![컴퓨터 화면: 왼쪽에 고를 것, 오른쪽에 답과 대신 쓸 곳](docs/desktop.png)
 
@@ -33,7 +33,7 @@ AI에게 물으면 쓸 만한 서비스 이름과 장점이 나와요. 그런데
 
 1. **어느 쪽 문제인지까지 말해요.** 남들의 신고 수를 보여 주는 대신, 회사 말과 내 기기에서 닿는지를 함께 봐요.
 2. **바로 이어서 일하게 해요.** 같은 일을 하는 곳 가운데 지금 정상이고 이 기기에서 닿는 곳만 골라 열어요. AI 챗봇과 코딩은 쓰던 글을 여는 순간 복사해 줘요. 노션이나 피그마처럼 내 자료가 그 안에 있는 곳은 잠깐 다른 곳을 연다고 일이 되지 않아서, 고쳐지면 알려 주기를 먼저 놓고 다른 곳은 "자주 이러면 옮겨 볼 곳"으로 보여 줘요.
-3. **같이 고장 나는지 알려 줘요.** 지난 30일의 고장 글을 겹쳐 보면, 챗GPT에 고장 글이 걸려 있던 96시간 동안 제미나이는 한 시간도 같이 걸리지 않았고 클로드는 2시간이었어요. 예비로 무엇을 둘지는 이 숫자가 정해 줘요.
+3. **안 되기 전에 예비를 정해 줘요.** 지난 30일의 고장 글을 겹쳐 보면, 챗GPT에 고장 글이 걸려 있던 96시간 동안 제미나이는 한 시간도 같이 걸리지 않았고 클로드는 2시간이었어요. 그래서 "안 되면 여기로" 한 장에는 챗GPT 옆에 제미나이가 적혀 있어요. 쓰는 것을 고르면 예비가 따라 바뀌고, 단톡방에 글로 보내거나 그림 한 장으로 저장해 붙여 둘 수 있어요.
 4. **인터넷이 끊겨도 열려요.** 한 번 열어 본 뒤에는 끊긴 채로 열어도 "인터넷이 끊겼어요"라고 답해요. 가장 흔한 "나만 안 돼요"가 내 인터넷이라서요.
 
 ## 어디서 무엇을 보나
@@ -44,8 +44,9 @@ AI에게 물으면 쓸 만한 서비스 이름과 장점이 나와요. 그런데
 | 대신 쓸 곳과 차례, 같이 고장 난 시간 | 답 바로 밑 | [`build.py`](build.py)의 `asking()` |
 | 지난 고장 때로 돌아가 묻기 | 첫 화면의 "고장 난 날에는?", 달력에서 빨간 날을 누르고 "이때 열었다면?" | `static/only.js`의 `back` |
 | 인터넷이 끊겨도 열리기 | 한 번 연 뒤 비행기 모드로 다시 열기 | [`static/sw.js`](static/sw.js) |
+| 안 되면 여기로: 예비를 정해 단톡방에 보내거나 그림으로 저장 | [첫 화면 가운데](https://sah3579-netizen.github.io/gojang/#spare) | [`static/spare.js`](static/spare.js), `build.py`의 `spares()` |
 | 44곳을 한 번에 묻기 | [모두 보기](https://sah3579-netizen.github.io/gojang/now/) | [`static/now.js`](static/now.js) |
-| AI 추천대로 일한 한 달 | 첫 화면 아래 달력. 자리를 바꾸면 빨간 날이 바로 바뀌고, "30초로 살아 보기"는 그 한 달을 노래로 지나가요 | [`month.py`](month.py), [`static/month.js`](static/month.js), [`static/song.js`](static/song.js) |
+| AI 추천대로 일한 한 달 | 첫 화면 아래 달력. 빨간 날을 누르면 무슨 일이었는지 나오고, 챗GPT 하나만 예비를 둬도 8일이 2일이 돼요 | [`month.py`](month.py), [`static/month.js`](static/month.js) |
 | 서비스마다 고장 하나하나와 원문 | [챗GPT](https://sah3579-netizen.github.io/gojang/s/chatgpt/) 같은 44쪽 | `build.py`의 `service()` |
 | AI가 "안정적"이라던 곳의 진짜 기록 | [말과 기록](https://sah3579-netizen.github.io/gojang/said/) | [`read_answers.py`](read_answers.py) |
 | 묻는 법과 세는 법, 잘 안 될 때의 화면들 | [세는 법](https://sah3579-netizen.github.io/gojang/how/) | `build.py`의 `how()` |
@@ -89,7 +90,7 @@ python3 -m unittest discover -s tests          # 시험 68개
 | `GET /questions/results?slugs=…&language=ko` | 질문 49개를 한 번에: 네 주 답 수(`cells_4w.trials`)와 이름이 불린 횟수(`mentions`), 가장 새 주의 답 원문 |
 | `GET /questions/{slug}/results?week=…&language=ko` | 앞선 세 주의 답 원문. 한 번 센 주는 다시 받지 않아요 |
 
-이 응답이 정하는 것: 첫 화면에 어떤 서비스를 어떤 차례로 놓을지, 안 될 때 무엇을 먼저 열어 줄지와 그 옆의 비율(예: 클로드 74%), 달력에 앉을 열 곳, "AI 답 가운데 고장 이야기를 한 답이 몇 개인지", 화면에 옮긴 AI의 한 문장. 답변 전문은 저장하지 않고, 두 가지 말이 든 짧은 문장만 `data/said.json`에 남겨요. 키는 깃허브 비밀 칸에만 있어요.
+이 응답이 정하는 것: 첫 화면에 어떤 서비스를 어떤 차례로 놓을지, 안 될 때 무엇을 먼저 열어 줄지와 그 옆의 비율(예: 클로드 74%), "안 되면 여기로"에 올릴 이름들, 달력에 앉을 열 곳, "AI 답 가운데 고장 이야기를 한 답이 몇 개인지", 화면에 옮긴 AI의 한 문장. 답변 전문은 저장하지 않고, 두 가지 말이 든 짧은 문장만 `data/said.json`에 남겨요. 키는 깃허브 비밀 칸에만 있어요.
 
 ## 지금 묻는 법
 
@@ -128,7 +129,6 @@ python3 -m unittest discover -s tests          # 시험 68개
 | 상태 페이지가 8초 안에 대답하지 않음 | "대답이 없어요"라고 적고 이 기기에서 닿는지로만 답해요 | [열기](https://sah3579-netizen.github.io/gojang/?state=noask#chatgpt) |
 | 묻는 것을 막아 둔 회사 | "못 물어봐요"와 상태 페이지 링크 | [커서](https://sah3579-netizen.github.io/gojang/s/cursor/) |
 | 대신 쓸 곳이 하나도 없음 | "같은 일을 하는 곳이 없어요" | [미로](https://sah3579-netizen.github.io/gojang/s/miro/) |
-| 악기 소리를 못 받음 | 달력은 그대로 30초 동안 흘러요 | [열기](https://sah3579-netizen.github.io/gojang/?state=nosound#month) |
 | 나흘 넘게 새로 못 읽음 | 맨 위에 "새 기록을 아직 못 읽었어요"와 읽은 날짜 | [열기](https://sah3579-netizen.github.io/gojang/?state=stale) |
 | 고장 기록을 못 붙인 서비스 | "기록 없음"과 까닭. 0시간이라고 하지 않아요 | [화상회의](https://sah3579-netizen.github.io/gojang/meeting/) |
 | GenRank.com이 대답하지 않음 | 저장해 둔 지난 측정 주로 만들고, 어느 주인지 화면에 적어요 | |
@@ -137,4 +137,4 @@ python3 -m unittest discover -s tests          # 시험 68개
 
 ## 만든 것
 
-파이썬으로 HTML을 미리 만들고, 화면에서는 작은 자바스크립트만 써요. 라이브러리도, 우리 서버도, 방문자 세기도, 광고도 없어요. 글꼴은 Pretendard를 이 사이트에 쓰는 글자만 남겨 줄인 것이에요(SIL OFL, `fonts/OFL.txt`). 달력을 살아 보는 30초 노래와 악기 소리 열 개는 [`song.py`](song.py)가 만들어요. 녹음이나 남의 음원은 쓰지 않았어요. 코드, 악보, 그림은 클로드 코드와 함께 썼어요.
+파이썬으로 HTML을 미리 만들고, 화면에서는 작은 자바스크립트만 써요. 라이브러리도, 우리 서버도, 방문자 세기도, 광고도 없어요. 글꼴은 Pretendard를 이 사이트에 쓰는 글자만 남겨 줄인 것이에요(SIL OFL, `fonts/OFL.txt`). 코드와 그림은 클로드 코드와 함께 썼어요.
