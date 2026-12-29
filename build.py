@@ -388,6 +388,10 @@ class Site:
     def period(self):
         return f"{md(day(self.week['from']))}~{md(day(self.week['to']))} 네 주" if self.week.get("from") else ""
 
+    def weeks(self):
+        a, b = day(self.week["from"]), day(self.week["to"])
+        return f"{a.month}/{a.day}~{b.month}/{b.day} 네 주"
+
     def sources(self):
         """품목마다 AI가 부른 횟수가 나온 GenRank.com 쪽."""
         return '<p class="src">AI가 부른 횟수의 출처: GenRank.com의 ' + ", ".join(f'<a href="{GR}/c/{c["genrank"][0]}" rel="noopener">{e(c["name"])}</a>' for c in self.data) + f'. {self.period()}</p>'
@@ -450,7 +454,7 @@ class Site:
             js.append({"c": i, "n": n, "pick": 0})
         d = self.w.days
         axis = f'<p class="axis" aria-hidden="true"><span>{d[0].month}/{d[0].day}</span><span>{d[15].month}/{d[15].day}</span><span>{d[29].month}/{d[29].day}</span></p>'
-        cols = "" if solo else '<p class="cols" aria-hidden="true"><span>악기를 맡은 서비스</span><span>AI가 부른 답</span><span>고장 시간</span></p>'
+        cols = "" if solo else '<p class="cols" aria-hidden="true"><span>악기를 맡은 서비스</span><span>AI가 부른 답<i>' + self.weeks() + '</i></span><span>고장 시간<i>30일</i></span></p>'
         return f'{cols}<ol class="score">{li}</ol>{axis}', {"seats": js, "base": self.u("/static/band/"), "v": self.file("band/1.mp3").split("?")[1], "label": self.LABEL, "fixed": solo or fixed}
 
     def group(self, c, rows, total, who):

@@ -54,6 +54,7 @@ def adsr(n, a, r, hold=1.0):
 def low(x, f, o=2): return sosfilt(butter(o, f / (SR / 2), output="sos"), x)
 def band(x, a, b, o=2): return sosfilt(butter(o, [a / (SR / 2), b / (SR / 2)], "band", output="sos"), x)
 def high(x, f, o=2): return sosfilt(butter(o, f / (SR / 2), "high", output="sos"), x)
+def air(x, f, db): return x + (10 ** (db / 20) - 1) * high(x, f, 1)      # f보다 높은 소리를 조금 밝게
 
 
 class Track:
@@ -113,7 +114,7 @@ def piano():
         for beat, d, g in ([(0, 3.8, 1)] if last else [(0, 1.3, 1), (1.5, .8, .8), (2.5, 1.2, .9)]):
             for i, m in enumerate(tri): t.add(b, beat + .006 * i, note(m, d * BEAT + .15), .2 * g, m, d)
             t.add(b, beat, note(root + 12 if root < 45 else root, d * BEAT + .15), .16 * g, root + 12 if root < 45 else root, d)
-    return room(t.x), t.notes
+    return room(air(high(t.x, 100, 1), 2400, 5)), t.notes
 
 
 def arp():
@@ -147,7 +148,7 @@ def guitar():
             for i, m in enumerate(notes):
                 d = (nxt - beat) * BEAT - .013 * i + .02; n = int(max(.08, d) * SR); s = pluck(m, up)[:n] * adsr(min(n, int(1.5 * SR)), .001, .03)
                 t.add(b, beat + .024 * i, s, .3 * g, m, .42)
-    x = high(t.x, 90); return room(x + .5 * band(x, 180, 420), .3, .14), t.notes
+    x = high(t.x, 120); return room(air(x + .25 * band(x, 180, 420), 2400, 4), .3, .14), t.notes
 
 
 def marimba():
@@ -160,7 +161,7 @@ def marimba():
         for beat, i in (((0, 0), (.25, 1), (.5, 2), (.75, 0)) if b == len(BARS) - 1 else pats[b % 2]):
             t.add(b, beat, note(tri[i] + 12 + (12 if b == len(BARS) - 1 and beat == .75 else 0)), .42, tri[i] + 12, .34)
             if b % 4 == 3 and beat >= 2.5: t.add(b, beat + .25, note(tri[(i + 1) % 3] + 12), .3, tri[(i + 1) % 3] + 12, .2)
-    return room(t.x, .35, .2), t.notes
+    return room(air(t.x, 2200, 5), .35, .2), t.notes
 
 
 def strings():
@@ -169,7 +170,7 @@ def strings():
         for m in CHORD[c][1]:
             s = sum(saw(hz(m) * (1 + d), n, 16) for d in (-.0032, .0008, .0037)); t.add(b, 0, s * adsr(n, .16, .16), .055, m, 3.9)
         s = saw(hz(CHORD[c][1][2] + 12), n, 10); t.add(b, 0, s * adsr(n, .22, .2), .035, CHORD[c][1][2] + 12, 3.9)
-    return room(low(t.x, 2300, 2), .7, .3), t.notes
+    return room(air(high(low(t.x, 3800, 1), 230), 1800, 4), .7, .3), t.notes
 
 
 def choir():
@@ -184,7 +185,7 @@ def choir():
         s = sum(g * band(src, fc - bw, fc + bw) for fc, bw, g in F["a" if 8 <= b <= 11 else "u"])
         t.add(b, 0, s * adsr(n, .09, .12), .2)
         t.notes += [(b * 4 * BEAT, m, 1.94) for m in (CHORD[c][1][1], CHORD[c][1][2], CHORD[c][1][0] + 12)]
-    return room(t.x, .8, .35), t.notes
+    return room(air(high(t.x, 240), 2200, 5), .8, .35), t.notes
 
 
 def trumpet():
