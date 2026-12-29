@@ -120,7 +120,7 @@
     const b = $("#en"); if (b) b.onclick = () => copy(b1, `Hi, I'm a paying ${x.en} customer. Your status page (${r.url}) had incidents open for ${H} of the last 720 hours, ${count()} of them during my working hours (${from}:00-${to}:00 KST${rest ? "" : ", weekdays"}). Do you offer service credits or refunds for this, and how do I request one?`);
   };
   if (b2) b2.onclick = e => copy(e.currentTarget,
-    `${c.name} 서비스를 고르고 있어. ${x.name}${jo(x.name, "은", "는")} ${span} 30일 동안 상태 페이지에 고장 글이 ${H}시간 걸려 있었어.${longest ? ` 가장 길었던 것은 "${longest[3]}"(${longest[1] - longest[0]}시간)이야.` : ""} 나는 ${rest ? "날마다" : "평일"} ${from}시부터 ${to}시까지 써. 그래도 ${x.name}${jo(x.name, "이", "가")} 나을까? 멈췄을 때 대신 쓸 것 2개와 미리 해 둘 일도 알려 줘.`,
+    `${c.name} 서비스를 고르고 있어. ${x.name}${jo(x.name, "은", "는")} ${span} 30일 동안 상태 페이지에 고장 글이 ${H}시간 걸려 있었어.${longest ? ` 가장 길었던 것은 "${longest[3]}"(${longest[1] - longest[0]}시간)이야.` : ""} 나는 ${rest ? "날마다" : "평일"} ${from}시부터 ${to}시까지 써. 그래도 ${x.name}${jo(x.name, "이", "가")} 나을까? 값과 기능까지 견줘서 답해 줘. 멈췄을 때 대신 쓸 것 2개와 미리 해 둘 일도 알려 줘.`,
     '<br><a href="https://chatgpt.com/" rel="noopener">ChatGPT</a><a href="https://claude.ai/new" rel="noopener">Claude</a><a href="https://gemini.google.com/app" rel="noopener">Gemini</a>');
 
   // ---- 점 누르기: 그 시간에 걸려 있던 글 ----

@@ -39,7 +39,7 @@
     const g = $(".gr", el), h = $(".h", el);
     g.hidden = h.hidden = !x;
     if (!x) return;
-    g.href = x.gr; g.textContent = `AI ${x.n}/${s.cat.total}`; g.setAttribute("aria-label", `${x.name}, AI 답 ${s.cat.total}개 중 ${x.n}개. GenRank.com에서 보기`);
+    g.href = x.gr; g.textContent = `${Math.round(x.n / s.cat.total * 100)}%`; g.setAttribute("aria-label", `${x.name}, AI 답 ${s.cat.total}개 중 ${x.n}개. GenRank.com에서 보기`);
     h.href = x.page; $("b", h).textContent = s.sum[HOURS];
     $(".part", el).setAttribute("aria-label", `${x.name} 지난 30일 고장 글 ${s.sum[HOURS]}시간`);
   };
@@ -92,15 +92,16 @@
     for (let i = at; i < t * 100 && i + k < e.length; i++) { let v = 0; for (let j = 0; j < k; j++) v += e[i + j]; if (v > top * 1.05) { top = v; at = i; } }
     return [at / 100, Math.min(1, 1.35 * Math.sqrt(e.reduce((a, b) => a + b, 0) / e.length / (top / k + 1e-9)))];
   };
-  const play = files => {
-    const T = ctx.currentTime + .12, nodes = [], out = ctx.createGain(), roof = ctx.createDynamicsCompressor();
+  // from초부터 to초까지만 들려줄 수도 있다. T는 노래의 0초에 해당하는 때
+  const play = (files, from = 0, to = LEN) => {
+    const T = ctx.currentTime + .12 - from, cut = l => l.filter(([a, b]) => b > from + .02 && a < to).map(([a, b]) => [Math.max(a, from), Math.min(b, to)]), nodes = [], out = ctx.createGain(), roof = ctx.createDynamicsCompressor();
     out.gain.value = D.one ? .75 : 1.3; roof.threshold.value = -6; roof.knee.value = 6; roof.ratio.value = 12; roof.attack.value = .002; roof.release.value = .1; out.connect(roof); roof.connect(ctx.destination);
     // 멀쩡한 악기들이 모이는 길: 테이프 흔들림 → 먹먹함 → 줄이기
     const bus = ctx.createGain(), tape = ctx.createDelay(.05), sway = ctx.createOscillator(), depth = ctx.createGain(), mud = ctx.createBiquadFilter(), duck = ctx.createGain(), OPEN = Math.min(20000, ctx.sampleRate / 2 - 100);
     tape.delayTime.value = .012; sway.frequency.value = 3.1; depth.gain.value = 0; mud.type = "lowpass"; mud.frequency.value = OPEN; mud.Q.value = .7;
-    sway.connect(depth); depth.connect(tape.delayTime); sway.start(T); nodes.push(sway); bus.connect(tape); tape.connect(mud); mud.connect(duck); duck.connect(out);
+    sway.connect(depth); depth.connect(tape.delayTime); sway.start(T + from); nodes.push(sway); bus.connect(tape); tape.connect(mud); mud.connect(duck); duck.connect(out);
     const size = s => s ? .42 + .62 * share(s) : 1;                // AI 답에 많이 나온 곳일수록 크게
-    const hits = new Map(files.map(([, s]) => [s, s ? wide(ears(s)) : []]));
+    const hits = new Map(files.map(([, s]) => [s, s ? cut(wide(ears(s))) : []]));
     const hurt = wide([...hits.values()].flat().map(i => [...i]));
     // 소리 한 조각: 언제, 어디서부터, 얼마나, 빠르기(처음 → 끝), 크기(처음 → 끝)
     const bit = (buf, at, from, len, r0, r1, g0, g1, loop, to = out) => {
@@ -114,16 +115,16 @@
       vol.gain.value = size(s); src.buffer = got[file]; src.connect(g); g.connect(vol);
       if (ctx.createStereoPanner && s) { pan = ctx.createStereoPanner(); pan.pan.value = PAN[s.n]; vol.connect(pan); }
       (pan || vol).connect(bus);
-      g.gain.setValueAtTime(s && s.rec.k > 0 ? low : 1, 0);
+      g.gain.setValueAtTime(s && (from * RATE < s.rec.k || from * RATE >= s.rec.z) ? low : 1, 0);
       if (s) {
-        if (s.rec.k > 0) { g.gain.setValueAtTime(low, T + s.rec.k / RATE); g.gain.linearRampToValueAtTime(1, T + s.rec.k / RATE + .03); }
-        if (s.rec.z < HOURS) { g.gain.setValueAtTime(1, T + s.rec.z / RATE); g.gain.linearRampToValueAtTime(low, T + s.rec.z / RATE + .03); }
+        if (s.rec.k / RATE > from) { g.gain.setValueAtTime(low, T + s.rec.k / RATE); g.gain.linearRampToValueAtTime(1, T + s.rec.k / RATE + .03); }
+        if (s.rec.z < HOURS && s.rec.z / RATE > from) { g.gain.setValueAtTime(1, T + s.rec.z / RATE); g.gain.linearRampToValueAtTime(low, T + s.rec.z / RATE + .03); }
         hits.get(s).forEach(([a, b]) => {
-          const at = T + a, back = T + b, len = b - a, [from, fair] = grain(file, a), v = size(s) * fair;
+          const at = T + a, back = T + b, len = b - a, [last, fair] = grain(file, a), v = size(s) * fair;
           g.gain.setValueAtTime(1, at); g.gain.linearRampToValueAtTime(0, at + .005); g.gain.setValueAtTime(0, Math.max(at + .006, back - .004)); g.gain.linearRampToValueAtTime(1, back + .006);
           const first = Math.min(len, .42);
-          bit(got[file], at, from, first, 1, len > first ? .86 : .95, v, v * .9, GRAIN);                                   // 드드드득
-          if (len - first > .06) bit(got[file], at + first, from, len - first, .8, .5, v * .6, v * .1, GRAIN * 1.7);      // 점점 느리고 낮게
+          bit(got[file], at, last, first, 1, len > first ? .86 : .95, v, v * .9, GRAIN);                                   // 드드드득
+          if (len - first > .06) bit(got[file], at + first, last, len - first, .8, .5, v * .6, v * .1, GRAIN * 1.7);      // 점점 느리고 낮게
           bit(got.crackle ??= crackle(), at, Math.random() * .4, Math.min(len, .3), 1, 1, .15, .06, 0);
           if (len > .4) bit(got.crackle, at + .3, Math.random() * .4, Math.min(len - .3, 1), 1, 1, .045, .015, 0);
           if (len >= .24) bit(got.pop ??= pop(), at, 0, .09, 1, 1, .42, .42, 0);
@@ -135,8 +136,9 @@
         bit(got[file], T + a, a, .42, 1, .12, v * .85, v * .35, 0);
         if (!(s && hits.get(s).some(([x, y]) => x < b - .02 && b - .02 < y))) bit(got[file], T + b - up, b - up * .62, up, .24, 1, v * .3, v, 0);
       });
-      src.start(T); nodes.push(src);
+      src.start(T + from, from); nodes.push(src);
     });
+    if (to < LEN) { out.gain.setValueAtTime(out.gain.value, T + to - .3); out.gain.linearRampToValueAtTime(0, T + to); }
     hurt.forEach(([a, b]) => {
       const at = T + a, back = T + b, stop = b - a >= STOP;
       mud.frequency.setValueAtTime(OPEN, at); mud.frequency.exponentialRampToValueAtTime(420, at + .025); mud.frequency.setValueAtTime(420, back - .004); mud.frequency.exponentialRampToValueAtTime(OPEN, back + .1);
@@ -147,7 +149,7 @@
   };
 
   // ---- 그림: t초일 때의 모습 ----
-  let told = "", hold = 0, shown = "", hurts = null;
+  let told = "", hold = 0, shown = "", hurts = null, part = null;      // part: 한 대목만 다시 들려줄 때 { from, to, tell, say }
   const draw = (t, hush) => {
     const h = Math.min(HOURS - 1, Math.max(0, Math.floor(t * RATE)));
     box.style.setProperty("--p", Math.min(1, Math.max(0, t / LEN)));
@@ -162,7 +164,7 @@
       if (off) { const i = s.rec.h.filter(i => i[0] <= h && h < i[1]).sort((a, b) => b[1] - b[0] - (a[1] - a[0]))[0]; if (i && i[1] - i[0] >= 3 && (!fresh || i[1] - i[0] > fresh.long)) fresh = { long: i[1] - i[0], say: s.x.st > 2 && !D.one ? `AI가 ‘안정적’이라던 ${esc(s.x.name)} ${esc(s.ins)}${jo(s.ins, "이", "가")} 렉 걸렸어요.` : `${esc(s.x.name)} ${esc(s.ins)}${jo(s.ins, "이", "가")} 렉 걸렸어요. ‘${esc(i[2])}’ 고장` }; }
     }
     if (hush) return;
-    if (fresh && fresh.say !== told || t >= hold) { if (fresh) { told = fresh.say; hold = t + 1.1; } else told = D.one ? (h < seats[0].rec.k || h >= seats[0].rec.z ? "기록을 못 읽은 날이라 작게 연주해요." : "휘파람이 잘 나오고 있어요.") : t < 2.5 ? "소리를 켜고 들어 보세요." : "모두 연주하고 있어요."; }
+    if (fresh && fresh.say !== told || t >= hold) { if (fresh) { told = fresh.say; hold = t + 1.1; } else told = part ? part.tell : D.one ? (h < seats[0].rec.k || h >= seats[0].rec.z ? "기록을 못 읽은 날이라 작게 연주해요." : "휘파람이 잘 나오고 있어요.") : t < 2.5 ? "소리를 켜고 들어 보세요." : "모두 연주하고 있어요."; }
     const line = `<b class="date">${dayOf(h)}</b> ${told}`;
     if (line !== shown) now.innerHTML = shown = line;
   };
@@ -173,11 +175,12 @@
     what.remove();
     box.classList.remove("live", "peek", "hurt"); box.style.removeProperty("--p"); now.setAttribute("aria-live", "polite");
     seats.forEach(s => { s.off = false; s.el.classList.remove("off"); if (s.x) $(".h b", s.el).textContent = s.sum[HOURS]; });
-    btn.textContent = done ? "다시 듣기" : B.label; btn.classList.remove("busy");
-    now.innerHTML = rest();
+    btn.textContent = done && !part ? "다시 듣기" : B.label; btn.classList.remove("busy");
+    now.innerHTML = part ? part.say : rest(); part = null;
   };
-  const start = async () => {
+  const start = async piece => {
     if (live || btn.classList.contains("busy")) return end(false);
+    part = piece; const from = part ? part.from : 0, to = part ? part.to : LEN;
     const me = ++turn, files = D.one ? [[0, null], [1, seats[0]]] : seats.filter(s => s.x).map(s => [s.n + 1, s]);
     if (!files.length) return;
     what.remove();
@@ -192,11 +195,11 @@
       let n = 0;
       if (location.search.includes("state=nosound")) throw 0;
       await Promise.all(files.map(([f]) => fetchOne(f).then(() => { if (me === turn && !live) btn.textContent = `악기 부르는 중 ${++n}/${files.length}`; })));
-      if (me === turn) { sound = play(files); note(ctx.state === "suspended" ? "소리가 안 들리면 화면을 한 번 더 눌러 주세요." : ""); }
+      if (me === turn) { sound = play(files, from, to); note(ctx.state === "suspended" ? "소리가 안 들리면 화면을 한 번 더 눌러 주세요." : ""); }
     } catch { note("악기 소리를 못 받아서 그림만 보여 드려요. 인터넷을 확인하고 다시 눌러 주세요."); }
     clearTimeout(slow);
     if (me !== turn) return;
-    const T0 = performance.now() + 120, clock = () => sound ? ctx.currentTime - sound.T : (performance.now() - T0) / 1000;
+    const T0 = performance.now() + 120 - from * 1000, clock = () => sound ? ctx.currentTime - sound.T : (performance.now() - T0) / 1000;
     live = sound || { stop() { } };
     btn.classList.remove("busy"); btn.textContent = "멈추기"; box.classList.add("live");
     const top = box.querySelector(".score").getBoundingClientRect();
@@ -204,13 +207,13 @@
     const step = () => {
       if (me !== turn) return;
       const t = clock();
-      if (t >= LEN) return end(true);
-      draw(Math.max(0, t));
+      if (t >= to) return end(true);
+      draw(Math.max(from, t));
       requestAnimationFrame(step);
     };
     step();
   };
-  btn.onclick = start;
+  btn.onclick = () => start(null);
   // 처음 열면 소리 없이 한 번 훑어서, 무엇이 망가지는지 먼저 보인다
   const peek = () => {
     try { if (sessionStorage.getItem("peek")) return; sessionStorage.setItem("peek", 1); } catch { /* 저장이 막힌 브라우저 */ }
@@ -270,6 +273,18 @@
   const sum = picks => { const on = new Uint8Array(HOURS); picks.forEach((p, i) => { const x = seats[i].items[p]; if (x) cells(D.recs[x.r]).forEach((v, h) => { on[h] |= v; }); }); return on.reduce((n, v) => n + v, 0); };
   const best = () => seats.map(s => s.items.map((x, i) => [i, D.recs[x.r]]).filter(([, r]) => r.z - r.k >= 624).map(([i, r]) => [i, cells(r).reduce((n, v) => n + v, 0)]).sort((a, b) => a[1] - b[1] || a[0] - b[0])[0]?.[0] ?? s.pick);
   const ro = w => { const k = w.charCodeAt(w.length - 1) - 0xAC00; return k >= 0 && k < 11172 && ![0, 8].includes(k % 28) ? "으로" : "로"; };
+  // 바꾼 뒤에는 가장 심하게 망가지던 닷새를 바로 다시 들려준다. 아직 한 번도 안 들은 사람에게는 말없이 소리를 내지 않는다
+  const PIECE = 5.2;
+  const worst = on => {
+    const w = PIECE * RATE | 0, acc = [0]; on.forEach((v, h) => acc.push(acc[h] + v));
+    let at = 0; for (let h = 1; h + w <= HOURS; h++) if (acc[h + w] - acc[h] > acc[at + w] - acc[at]) at = h;
+    while (at < HOURS - 1 && !on[at]) at++;
+    return Math.max(0, Math.min(LEN - PIECE, at / RATE - .75));
+  };
+  const again = (from, tell, say) => {
+    if (ctx && ctx.state === "running") return start({ from, to: from + PIECE, tell, say });
+    now.innerHTML = say; btn.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" });
+  };
   // 한 자리만 바꿔서 가장 많이 줄이는 길
   const one = $("#one");
   const swap = () => {
@@ -280,11 +295,20 @@
     if (one.hidden) return;
     const s = seats[b.i], to = s.items[b.p];
     one.innerHTML = `${esc(s.x.name)}만 ${esc(to.name)}${ro(to.name)} 바꾸면 <i>${n}→${b.m}시간</i>`;
-    one.onclick = () => { set(picks.map((o, j) => j === b.i ? b.p : o)); now.innerHTML = `${esc(s.ins)} 자리에 ${esc(to.name)}${jo(to.name, "을", "를")} 앉혔어요. ${n}시간에서 <b>${b.m}시간</b>으로 줄었어요.${!s.sum[HOURS] && !work && s.rec.w ? ` ${esc(to.name)}${jo(to.name, "이", "가")} 마지막으로 고장 글을 올린 날은 ${esc(s.rec.w.replace(`${D.start.slice(0, 4)}년 `, ""))}이에요.` : " 들어 보세요."}`; btn.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" }); };
+    one.onclick = () => {
+      const from = worst(s.on), was = s.x.name; set(picks.map((o, j) => j === b.i ? b.p : o));
+      const say = `${esc(s.ins)} 자리에 ${esc(to.name)}${jo(to.name, "을", "를")} 앉혔어요. ${n}시간에서 <b>${b.m}시간</b>으로 줄었어요.${!s.sum[HOURS] && !work && s.rec.w ? ` ${esc(to.name)}${jo(to.name, "이", "가")} 마지막으로 고장 글을 올린 날은 ${esc(s.rec.w.replace(`${D.start.slice(0, 4)}년 `, ""))}이에요.` : ""}${to.pr ? ` <a href="${esc(to.pr)}" rel="noopener">${esc(to.name)} 요금 보기</a>` : ""}`;
+      again(from, `${esc(was)}${jo(was, "이", "가")} 멈추던 날이에요. 이제 ${esc(to.name)}${jo(to.name, "이에요", "예요")}.`, say);
+    };
   };
   const calmBest = () => { swap(); if (!least) return; const b = best(), same = seats.every((s, i) => s.pick === b[i]); const n = union(), m = sum(same ? first : b); least.innerHTML = `${same ? "처음대로" : "다 바꾸면"} <i>${n === m ? n : `${n}→${m}`}시간</i>`; least.dataset.to = same ? "first" : "best"; };
   seats.forEach(s => { sit(s); const sel = $("select", s.el); if (sel) sel.onchange = () => set(seats.map(o => o === s ? +sel.value : o.pick)); });
-  if (least) least.onclick = () => { const was = union(); set(least.dataset.to === "first" ? first : best()); now.innerHTML = `${was}시간에서 <b>${union()}시간</b>으로 ${union() < was ? "줄었어요. 들어 보세요." : "돌아왔어요."}`; btn.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" }); };
+  if (least) least.onclick = () => {
+    const was = union(), on = new Uint8Array(HOURS); seats.forEach(s => s.on.forEach((v, h) => { on[h] |= v; }));
+    const from = worst(on); set(least.dataset.to === "first" ? first : best());
+    const n = union(), say = `${was}시간에서 <b>${n}시간</b>으로 ${n < was ? "줄었어요." : "돌아왔어요."}`;
+    n < was ? again(from, "가장 심하게 망가지던 날이에요.", say) : (now.innerHTML = say, btn.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" }));
+  };
   const wb = $("#work");
   if (wb) wb.onclick = () => { work = !work; wb.setAttribute("aria-pressed", work); set(seats.map(s => s.pick)); btn.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" }); };
   if (send) send.onclick = async () => {

@@ -181,12 +181,27 @@ class Pages(unittest.TestCase):
         """지금 괜찮은지 물을 길이 서비스마다 있거나, 없으면 직접 열어 볼 링크가 있다."""
         for f, t in self.html.items():
             if 'id="d">' in t:
-                for r in json.loads(re.search(r'id="d">(.*?)</script>', t, re.S).group(1))["recs"].values():
+                d = json.loads(re.search(r'id="d">(.*?)</script>', t, re.S).group(1))
+                for r in (d.get("recs") or d["items"]).values():
                     if "l" in r:
                         self.assertRegex(r["l"], r"^(page|slack|better|google:.+)?$", f)
                         self.assertTrue(r["url"].startswith("https://"), f)
             if f.parent.parent.name == "s":
                 self.assertRegex(t, r'id="still" role="status">[^<]*<a href="https://', f)
+
+    def test_now_page_has_every_recorded_service_and_a_way_on(self):
+        """지금 고장 난 곳: 기록이 있는 서비스가 모두 있고, 저마다 상태 페이지 링크와 대신 쓸 곳을 고를 품목이 있다."""
+        t = (DIST / "now/index.html").read_text(encoding="utf-8")
+        d = json.loads(re.search(r'id="d">(.*?)</script>', t, re.S).group(1))
+        self.assertEqual(set(d["items"]), {f.parent.name for f in self.html if f.parent.parent.name == "s"})
+        self.assertEqual(set(re.findall(r'id="lamp-([^"]+)"', t)), set(d["items"]))
+        self.assertTrue(all(any(i == j for c in d["cats"] for j, _ in c["ids"]) for i in d["items"]))
+
+    def test_official_price_link(self):
+        """서비스 쪽마다 그 회사의 공식 요금 쪽으로 가는 길이 있다."""
+        for f, t in self.html.items():
+            if f.parent.parent.name == "s":
+                self.assertRegex(t, r'<a href="https://[^"]+" rel="noopener">[^<]+ 요금 보러 가기', f)
 
     def test_calmer_choice_is_really_calmer(self):
         t = (DIST / "index.html").read_text(encoding="utf-8")
