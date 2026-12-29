@@ -189,6 +189,16 @@ class Pages(unittest.TestCase):
             if f.parent.parent.name == "s":
                 self.assertRegex(t, r'id="still" role="status">[^<]*<a href="https://', f)
 
+    def test_share_written_once_is_the_same_everywhere(self):
+        """악보 줄의 비율이 화면에 넘긴 자료로 셈한 것과 같다(반은 올린다)."""
+        for f, t in self.html.items():
+            if 'id="band"' not in t:
+                continue
+            d = json.loads(re.search(r'id="d">(.*?)</script>', t, re.S).group(1))
+            for s, li in zip(d["band"]["seats"], re.findall(r'<li class="seat[^"]*".*?</li>', t, re.S)):
+                c = d["cats"][s["c"]]
+                self.assertIn(f'>{int(c["items"][s["pick"]]["n"] / c["total"] * 100 + .5)}%</a>', li, f)
+
     def test_now_page_has_every_recorded_service_and_a_way_on(self):
         """지금 고장 난 곳: 기록이 있는 서비스가 모두 있고, 저마다 상태 페이지 링크와 대신 쓸 곳을 고를 품목이 있다."""
         t = (DIST / "now/index.html").read_text(encoding="utf-8")

@@ -540,7 +540,7 @@ class Site:
                 f'<button class="go" id="bp">{self.LABEL}</button><p class="now" id="now" aria-live="polite">30일 720시간 가운데 <b>{n}시간</b>은 노래가 망가져요. 가장 오래 망가뜨린 건 {ins}, <a href="{self.link(top)}">{e(top["name"])} {top["rec"]["hours"]}시간</a>.</p><p class="oops" id="oops" role="status" hidden></p>{one}</div>'
                 f'<div class="stage">{score}</div><div class="after"><p class="tell">빨간 칸이 고장 글이 걸려 있던 시간이에요. 누르면 무슨 일이었는지 보여요. AI가 많이 추천한 곳일수록 크게 연주해요. 이름을 누르면 내가 쓰는 것으로 바뀌고, 다음에 열면 그사이 달라진 시간을 알려 줘요.</p>'
                 f'<div class="acts"><button class="line thin half" id="least">다 바꾸면 <i>{n}→{self.calm()[1]}시간</i></button><button class="line thin half" id="work" aria-pressed="false">평일 낮 고장만</button>{self.ASK}<button class="again" id="send">이 밴드 보내기</button><button class="again" id="pic">그림으로 저장</button><a class="again" href="{self.u("/mine/")}">한 품목에서 둘 이상 쓴다면</a><a class="again" href="{self.u("/now/")}">{len(self.services)}곳 모두 지금 확인하기</a></div>'
-                f'<p class="small">고장 시간만 견준 거라 값과 기능은 따로 보세요. 품목마다 고장 기록이 있는 곳 가운데 AI 답에 가장 많이 나온 곳을 앉혔어요. {round(a0["n"] / cats[0]["answers"] * 100)}%는 AI 답 {cats[0]["answers"]}개 중 {a0["n"]}개에 그 이름이 나왔다는 뜻이에요(<a href="{GR}" rel="noopener">GenRank.com</a>, {self.period()}). 흐린 칸은 기록을 못 읽은 날이라 작게 연주해요. 곡과 소리는 직접 만들었어요.</p></div></section>')
+                f'<p class="small">고장 시간만 견준 거라 값과 기능은 따로 보세요. 품목마다 고장 기록이 있는 곳 가운데 AI 답에 가장 많이 나온 곳을 앉혔어요. {band.pct(a0["n"], cats[0]["answers"])}%는 AI 답 {cats[0]["answers"]}개 중 {a0["n"]}개에 그 이름이 나왔다는 뜻이에요(<a href="{GR}" rel="noopener">GenRank.com</a>, {self.period()}). 흐린 칸은 기록을 못 읽은 날이라 작게 연주해요. 곡과 소리는 직접 만들었어요.</p></div></section>')
         body += self.pairs()
         body += '<section><h2>품목마다 들어 보기</h2><ul class="index">'
         for c in cats:
@@ -770,7 +770,7 @@ class Site:
             body += f'<section><h2>{e(nm)} <i class="cnt">{len(b["answers"])}개의 답</i></h2>{real}' + (f'<ul class="facts say3">{li}</ul>' if li else "") + "</section>"
         body += f'<p class="more"><a href="{self.u("/how/")}">AI 답을 어떻게 뒤졌는지</a></p>' + self.sources()
         lead = ", ".join(f"{every[i]['name']} {len(b['answers'])}개" for i, b in got[:3])
-        self.page("/said/", f"AI가 ‘안정적’이라던 곳은 정말 고장이 없었을까 | {NAME}", f"AI가 ‘안정적’이라고 콕 집은 답({lead})과, 그 회사가 스스로 올린 지난 30일 고장 시간을 나란히 놓았어요.", body, "facts", cls="cat")
+        self.page("/said/", f"AI가 ‘안정적’이라던 곳은 정말 고장이 없었을까 | {NAME}", f"AI가 ‘안정적’이라고 콕 집은 답({lead})과, 그 회사가 스스로 올린 지난 30일 고장 시간을 나란히 놓았어요.", body, "said", cls="cat")
 
     def now_page(self):
         """지금 고장 난 곳. 열면 보는 사람의 브라우저가 상태 페이지마다 바로 묻고, 고장 난 곳 밑에는 같은 품목에서 AI가 많이 추천한 곳 가운데 지금 정상인 곳을 놓는다."""
@@ -779,13 +779,13 @@ class Site:
             rows = sorted((r for r in c["all"] if r["s"]["rec"]), key=lambda r: -r["n"])
             if not rows:
                 continue
-            cats.append({"name": c["name"], "ids": [[r["s"]["id"], round(r["n"] / c["answers"] * 100)] for r in rows]})
+            cats.append({"name": c["name"], "ids": [[r["s"]["id"], band.pct(r["n"], c["answers"])] for r in rows]})
             mine = [r for r in rows if self.services[r["s"]["id"]][0] is c]
             for r in mine:
                 s = r["s"]
                 items[s["id"]] = {"name": s["name"], "url": self.stat(s), "l": live(s["src"]), "page": self.link(s)}
             li += f'<section><h2>{e(c["name"])}</h2><ul class="lamps">' + "".join(
-                f'<li id="lamp-{r["s"]["id"]}"><a class="nm" href="{self.link(r["s"])}">{e(r["s"]["name"])}</a> <a class="gr" href="{GR}/e/{urllib.parse.quote(r["slug"])}" rel="noopener" aria-label="{e(r["s"]["name"])}, AI 답 {c["answers"]}개 중 {r["n"]}개. GenRank.com에서 보기">AI {round(r["n"] / c["answers"] * 100)}%</a> <a class="st" href="{e(self.stat(r["s"]))}" rel="noopener">상태 페이지</a></li>' for r in mine) + "</ul></section>"
+                f'<li id="lamp-{r["s"]["id"]}"><a class="nm" href="{self.link(r["s"])}">{e(r["s"]["name"])}</a> <a class="gr" href="{GR}/e/{urllib.parse.quote(r["slug"])}" rel="noopener" aria-label="{e(r["s"]["name"])}, AI 답 {c["answers"]}개 중 {r["n"]}개. GenRank.com에서 보기">AI {band.pct(r["n"], c["answers"])}%</a> <a class="st" href="{e(self.stat(r["s"]))}" rel="noopener">상태 페이지</a></li>' for r in mine) + "</ul></section>"
         n = len(items)
         body = (f'<h1 class="sm">지금 <b>고장</b> 난 곳<br>있나요?</h1><p class="lead">갑자기 안 될 때 여세요. {n}곳의 상태 페이지에 바로 물어보고, 고장 난 곳은 대신 쓸 곳까지 알려 드려요.</p>'
                 f'<button class="go" id="asknow">지금 물어보기</button><p class="now" id="nowsay" role="status">상태 페이지에 물을 준비를 하고 있어요.</p><ol class="down" id="down"></ol><div class="lampbox">{li}</div>'

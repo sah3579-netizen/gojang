@@ -8,7 +8,7 @@ GenRank.com의 AI 답 1,175개를 뒤졌더니, 추천한 곳이 고장 난다�
 - 추천 이름과 횟수 출처: [GenRank.com](https://www.genrank.com/ko-kr)
 - 고장 기록 출처: 각 회사가 스스로 여는 상태 페이지 (`data/records.csv`에 주소가 모두 있어요)
 
-![휴대폰 화면: 밴드, 연주하는 중, 바꿔 듣기와 지금 물어보기, 서비스 쪽](docs/phone.png)
+![휴대폰 화면: 첫 화면, 노래가 망가지는 중, 지금 고장 난 곳과 대신 쓸 곳, 서비스 쪽](docs/phone.png)
 
 ![컴퓨터 화면: 왼쪽에 설명과 단추, 오른쪽에 악보 열 줄](docs/desktop.png)
 
