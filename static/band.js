@@ -206,6 +206,7 @@
     }));
     if (me !== asked) return;
     const link = s => `<a href="${esc(s.rec.url)}" rel="noopener">${esc(s.x.name)}</a>`, bad = got.filter(([, a]) => a && a.state !== "none"), na = got.filter(([, a]) => !a), ok = who.length - bad.length - na.length, last = l => l.at(-1)[0].x.name;
+    if (na.length === who.length) { hush(); still.className = "still"; still.hidden = false; still.textContent = "지금은 한 곳에도 못 물어봤어요. 인터넷을 확인하고 다시 눌러 주세요."; return; }
     edge.textContent = "지금"; edge.classList.add("on");
     still.className = "still " + (bad.length ? "bad" : ok ? "ok" : ""); still.hidden = false;
     still.innerHTML = `${askedAt()}에 물었어요. ` + bad.map(([s, a]) => `<b>${link(s)} 상태 페이지에 ‘${a.word}’${jo(a.word, "이라고", "라고")} 떠 있어요.</b> `).join("")
