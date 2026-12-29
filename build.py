@@ -631,14 +631,20 @@ class Site:
                 '<p id="keep" class="small" hidden>또 안 될 때 바로 열게 <button class="again" id="put">홈 화면에 두기</button> 인터넷이 끊겨도 열려요.</p></div>')
 
     def example(self):
-        """모두 멀쩡한 날 처음 온 사람에게: 진짜로 고장 났던 때로 돌아가 보는 길. 고장 난 날이 가장 많은 곳의 가장 가까운 빨간 날, 고장 글이 걸려 있던 첫 근무 시간."""
+        """모두 멀쩡한 날 처음 온 사람에게: 진짜로 고장 났던 때로 돌아가 보는 길. 고장 난 날이 가장 많은 곳에서, 답이나 접속처럼 큰 줄기가 고장 난 빨간 날 가운데 가장 오래 걸린 날의 첫 근무 시간."""
         named = self.named()
         s = max((r["s"] for _, r in self.services.values() if r["s"]["rec"]["min"]), key=lambda s: (month.days(s["rec"]), named[s["id"]]), default=None)
-        red = s and [d for k, d in enumerate(self.w.workdays) if s["rec"]["min"].get(k, 0) >= month.RED]
-        if not red:
+        best = None
+        for k, d in enumerate(self.w.workdays) if s else ():
+            m = s["rec"]["min"].get(k, 0)
+            if m >= month.RED:
+                h = next(h for h in range(d * 24 + month.OPEN, d * 24 + month.CLOSE) if h in s["rec"]["cells"])
+                what = max((x for x in s["rec"]["hits"] if x["a"] <= h < x["b"]), key=lambda x: x["b"] - x["a"])["k"]
+                best = max(best or (), (what in ("AI 답변", "접속과 오류", "로그인"), m, h))
+        if not best:
             return ""
-        h = next(h for h in range(red[-1] * 24 + month.OPEN, red[-1] * 24 + month.CLOSE) if h in s["rec"]["cells"])
-        return f'<p class="ex">고장 난 날에는? <button class="again" id="ex" data-id="{s["id"]}" data-h="{h}">{md(self.w.days[red[-1]])} {h % 24}시의 {e(s["name"])} 보기</button></p>'
+        h = best[2]
+        return f'<p class="ex">고장 난 날에는? <button class="again" id="ex" data-id="{s["id"]}" data-h="{h}">{md(self.w.days[h // 24])} {h % 24}시의 {e(s["name"])} 보기</button></p>'
 
     def better(self, c, have):
         """같은 일을 하는 곳 가운데 빨간 날이 가장 적은 곳. 같으면 고장 글이 덜 걸려 있던 쪽, 그다음은 AI가 더 많이 추천한 쪽."""
