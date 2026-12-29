@@ -71,8 +71,8 @@
   // ==== 하나씩 맞혀 보기 ====
   if (!$("#play")) return;
   const cats = D.cats, g = $("#g"), gv = $("#gv"), box = $("#answer"), guess = $("#guess");
-  let ci = 0, pi = 0, kind = "", mine = false, brief = false, run = 0, open = false;
-  const cur = () => cats[ci].items[pi], rec = () => D.recs[cur().r];
+  let kind = "", mine = false, brief = false, run = 0, open = false;
+  const cur = () => cats[0].items[0], rec = () => D.recs[cur().r];
 
   // ---- 시간 셈 ----
   const cells = (k, b) => { const s = new Set(); for (const i of rec().h) if ((!k || i[2] === k) && !(b && i[1] - i[0] > 24)) for (let h = i[0]; h < i[1]; h++) s.add(h); return s; };
@@ -94,7 +94,7 @@
   };
 
   const reset = () => {
-    const x = cur(), c = cats[ci];
+    const x = cur(), c = cats[0];
     run++; open = false; kind = ""; mine = brief = false;
     lit.setAttribute("d", ""); off.setAttribute("d", ""); $("#sel").setAttribute("r", 0); bandAt(false);
     const [a, z] = all(".unk", svg), left = Math.ceil(rec().k / 24) * DX, right = Math.ceil((720 - rec().z) / 24) * DX;
@@ -113,7 +113,7 @@
 
 
   const show = () => {
-    const x = cur(), c = cats[ci], r = rec(), me = +g.value, H = cells("").size;
+    const x = cur(), c = cats[0], r = rec(), me = +g.value, H = cells("").size;
     guess.hidden = true; box.hidden = false; open = true;
     const by = {}; r.h.forEach(i => (by[i[2]] ??= new Set(), Array.from({ length: i[1] - i[0] }, (_, k) => by[i[2]].add(i[0] + k))));
     const kinds = Object.entries(by).map(([k, s]) => [k, s.size]).sort((a, b) => b[1] - a[1]);
@@ -124,11 +124,9 @@
       (H ? `<div class="mine"><button id="mine" aria-pressed="false">내가 일하는 시간만 세기</button>${r.h.some(i => i[1] - i[0] > 24) ? '<button id="brief" aria-pressed="false">하루 넘게 걸린 글은 빼기</button>' : ""}
         ${hoursRow(false)}</div>` : "") +
       (kinds.length > 1 ? `<div class="kinds" role="group" aria-label="고장 종류"><button aria-pressed="true" data-k="">모두</button>${kinds.slice(0, 6).map(([k, n]) => `<button aria-pressed="false" data-k="${esc(k)}">${esc(k)} <i>${n}</i></button>`).join("")}</div>` : "") +
-      (longest.length && !D.one ? `<h3>가장 길었던 ${longest.length > 1 ? longest.length + "건" : "것"}</h3><ol class="log">${longest.map(line).join("")}</ol>` : "") +
-      `<div class="next"><a href="${esc(r.url)}" rel="noopener">지금은 괜찮은지 보기<span>상태 페이지</span></a>${H ? '<button id="b1">보상 물어볼 말 복사<span></span></button>' : ""}<button id="b2">AI에게 다시 묻기<span></span></button>${
-        D.one ? `<a href="#less">고장 시간이 더 짧은 ${esc(c.name)}<span>보기</span></a>` : `<a href="${esc(c.url)}">고장 시간이 더 짧은 ${esc(c.name)}<span>보기</span></a><a href="${esc(x.page)}">무슨 일이 있었나, 갱신 알림<span>보기</span></a>`}<a href="${esc(D.my)}">내가 쓰는 것 모두 모아 보기<span>보기</span></a></div>
+      `<div class="next"><a href="${esc(r.url)}" rel="noopener">지금은 괜찮은지 보기<span>상태 페이지</span></a>${H ? '<button id="b1">보상 물어볼 말 복사<span></span></button>' : ""}<button id="b2">AI에게 다시 묻기<span></span></button><a href="#less">고장 시간이 더 짧은 ${esc(c.name)}<span>보기</span></a><a href="${esc(D.my)}">내가 쓰는 것 모두 모아 보기<span>보기</span></a></div>
        <div id="said" class="said" hidden></div>
-       <button class="again" id="re">${!D.one && c.items.length > 1 ? "다음 서비스 맞히기" : "다시 맞히기"}</button> <a class="again" href="${esc(x.gr)}" rel="noopener">AI 추천 원문(GenRank.com)</a>
+       <button class="again" id="re">다시 맞히기</button> <a class="again" href="${esc(x.gr)}" rel="noopener">AI 추천 원문(GenRank.com)</a>
        <p class="small">기록의 범위: ${esc(r.c)}. </p>`;
     paint(true, () => { if (H) tip.textContent = "빨간 점을 누르면 무슨 일이었는지 보여요."; });
 
@@ -164,10 +162,8 @@
     $("#b2").onclick = e => copy(e.currentTarget,
       `${c.name} 서비스를 고르고 있어. ${x.name}${jo(x.name, "은", "는")} ${span} 30일 동안 상태 페이지에 고장 글이 ${H}시간 걸려 있었어.${longest.length ? ` 가장 길었던 것은 "${longest[0][3]}"(${longest[0][1] - longest[0][0]}시간)이야.` : ""} 나는 ${days} ${from}시부터 ${to}시까지 써. 그래도 ${x.name}${jo(x.name, "이", "가")} 나을까? 멈췄을 때 대신 쓸 것 2개와 미리 해 둘 일도 알려 줘.`,
       '<br><a href="https://chatgpt.com/" rel="noopener">ChatGPT</a><a href="https://claude.ai/new" rel="noopener">Claude</a><a href="https://gemini.google.com/app" rel="noopener">Gemini</a>');
-    $("#re").onclick = () => { if (!D.one && c.items.length > 1) { pi = (pi + 1) % c.items.length; const s = $("#p"); if (s) s.value = pi; } reset(); $("#play").scrollIntoView({ block: "start" }); };
+    $("#re").onclick = () => { reset(); $("#play").scrollIntoView({ block: "start" }); };
   };
-  const line = i => `<li><b>${esc(i[2])}</b><i>${i[1] - i[0]}시간</i><span>${esc(i[5])}</span>${i[4] ? `<a href="${esc(i[4])}" rel="noopener" lang="en">${esc(i[3])}</a>` : `<em lang="en">${esc(i[3])}</em>`}</li>`;
-
   // ---- 점 누르기: 그 시간에 걸려 있던 글 ----
   svg.onclick = e => {
     if (!open) return;
@@ -176,18 +172,9 @@
     tip.innerHTML = `<b>${dayOf(p)} ${p % 24}시</b> ` + (here.length ? here.slice(0, 2).map(i => i[4] ? `<a href="${esc(i[4])}" rel="noopener" lang="en">${esc(i[3])}</a>` : esc(i[3])).join(", ") + (here.length > 2 ? ` 밖에 ${here.length - 2}건` : "") : p < rec().k || p >= rec().z ? "이 시간은 기록을 못 읽어서 몰라요." : "걸려 있던 고장 글이 없어요.");
   };
 
-  const lists = () => all("[data-list]").forEach(l => l.hidden = +l.dataset.list !== ci);
-  lists(); reset();
+  reset();
   g.oninput = () => gv.textContent = g.value + "시간";
   $("#open").onclick = show;
-  const sel = $("#p");
-  if (sel) sel.onchange = () => { pi = +sel.value; reset(); };
-  all(".tabs button").forEach(b => b.onclick = () => {
-    all(".tabs button").forEach(o => o.setAttribute("aria-selected", o === b));
-    ci = +b.dataset.c; pi = 0;
-    sel.innerHTML = cats[ci].items.map((x, i) => `<option value="${i}">${esc(x.name)}</option>`).join("");
-    reset(); lists(); b.scrollIntoView({ block: "nearest", inline: "center" });
-  });
 
   // 갱신 2주 전 알림 (달력 파일)
   const ics = $("#ics");

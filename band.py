@@ -53,13 +53,13 @@ def part(i, n, rec, label):
             + f'<i class="unk" style="width:{left / HOURS * 100:.2f}%"></i><i class="unk r" style="width:{right / HOURS * 100:.2f}%"></i></div>')
 
 
-def seat(i, n, c, items, solo=False):
+def seat(i, n, c, items, solo=False, alone=False):
     """악기 하나를 맡은 서비스 한 줄. items는 그 품목에서 기록이 있는 것들, 첫째가 앉는다."""
     x = items[0]
     rec, ins = x["rec"], SCORE[n]["name"]
     few = f'{rec["span"]}일 치만' if not rec["full"] else ""
     pick = "" if solo else (f'<select aria-label="{e(ins)}, {e(c)} 가운데 고르기">' + "".join(f'<option value="{k}">{e(y["name"])}</option>' for k, y in enumerate(items)) + '<option value="-1">안 써요</option></select>')
-    return (f'<li class="seat{" long" if len(x["name"]) > 6 else ""}" data-n="{n}"><span class="ic"><svg viewBox="0 0 24 24"><use href="#i{n}"/></svg></span>'
+    return (f'<li class="seat{" long" if len(x["name"]) > 6 else ""}" data-n="{n}" style="--w:{1.8 + 2.4 * (1 if alone else x["n"] / x["total"]):.2f}"><span class="ic"><svg viewBox="0 0 24 24"><use href="#i{n}"/></svg></span>'
             f'<span class="who{"" if solo else " can"}"><b>{e(x["name"])}</b>{pick}</span><span class="ins"><i>{e(ins)}</i><i class="few">{few}</i></span>'
             f'<a class="gr" href="{x["gr"]}" rel="noopener" aria-label="{e(x["name"])}, AI 답 {x["total"]}개 중 {x["n"]}개. GenRank.com에서 보기">AI {x["n"]}/{x["total"]}</a>'
             f'<a class="h" href="{x["page"]}"><b>{rec["hours"]}</b>시간</a>' + part(i, n, rec, f'{x["name"]} 지난 30일 고장 글 {rec["hours"]}시간') + "</li>")

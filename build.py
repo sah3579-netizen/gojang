@@ -392,6 +392,11 @@ class Site:
         """품목마다 AI가 부른 횟수가 나온 GenRank.com 쪽."""
         return '<p class="src">AI가 부른 횟수의 출처: GenRank.com의 ' + ", ".join(f'<a href="{GR}/c/{c["genrank"][0]}" rel="noopener">{e(c["name"])}</a>' for c in self.data) + f'. {self.period()}</p>'
 
+    def praised(self, c, s):
+        """이 품목의 답 가운데 이 서비스를 콕 집어 '안정적'이라고 한 답의 수."""
+        asked = {q["slug"] for q in c["qs"]}
+        return sum(a[0] in asked for a in self.said["by"].get(s["id"], {"answers": ()})["answers"])
+
     def covers(self, s):
         return s["src"]["covers"] + (f" 가운데 {s['name']} 글과 어느 제품인지 안 적은 글" if s.get("other") else "")
 
@@ -430,7 +435,7 @@ class Site:
                     continue
                 recs[s["key"]] = {"k": rec["known"], "z": rec["last"], "b": rec["before"], "url": "https://" + s["src"]["host"] + ("/appsstatus/dashboard/" if s["src"]["kind"].startswith("google") else "/"), "c": self.covers(s),
                                      "h": [[h["a"], h["b"], h["k"], h["t"], h["u"], range_text(h, self.w)] for h in rec["hits"]]}
-                items.append({"id": s["id"], "name": s["name"], "en": s["en"], "n": r["n"], "r": s["key"], "gr": f'{GR}/e/{urllib.parse.quote(r["slug"])}', "side": beside(c, r), "page": self.link(s)})
+                items.append({"id": s["id"], "name": s["name"], "en": s["en"], "n": r["n"], "r": s["key"], "gr": f'{GR}/e/{urllib.parse.quote(r["slug"])}', "side": beside(c, r), "page": self.link(s), "st": self.praised(c, s)})
             cats.append({"name": c["name"], "total": c["answers"], "url": self.u(f'/{c["key"]}/'), "items": items})
         return {"start": self.w.days[0].isoformat(), "off": [int(x) for x in self.w.off], "recs": recs, "cats": cats, "one": one, "my": self.u("/mine/")}
 
@@ -441,11 +446,12 @@ class Site:
         li, js = "", []
         for i, (c, rows) in enumerate(groups):
             n = 0 if solo else band.LINE[i] if fixed else band.SEAT[c["key"]]
-            li += band.seat(i, n, c["name"], [{"name": r["s"]["name"], "rec": r["s"]["rec"], "n": r["n"], "total": c["answers"], "gr": f'{GR}/e/{urllib.parse.quote(r["slug"])}', "page": self.link(r["s"])} for r in rows], solo or fixed)
+            li += band.seat(i, n, c["name"], [{"name": r["s"]["name"], "rec": r["s"]["rec"], "n": r["n"], "total": c["answers"], "gr": f'{GR}/e/{urllib.parse.quote(r["slug"])}', "page": self.link(r["s"])} for r in rows], solo or fixed, solo)
             js.append({"c": i, "n": n, "pick": 0})
         d = self.w.days
         axis = f'<p class="axis" aria-hidden="true"><span>{d[0].month}/{d[0].day}</span><span>{d[15].month}/{d[15].day}</span><span>{d[29].month}/{d[29].day}</span></p>'
-        return f'<ol class="score">{li}</ol>{axis}', {"seats": js, "base": self.u("/static/band/"), "v": self.file("band/1.mp3").split("?")[1], "label": self.LABEL, "fixed": solo or fixed}
+        cols = "" if solo else '<p class="cols" aria-hidden="true"><span>악기를 맡은 서비스</span><span>AI가 부른 답</span><span>고장 시간</span></p>'
+        return f'{cols}<ol class="score">{li}</ol>{axis}', {"seats": js, "base": self.u("/static/band/"), "v": self.file("band/1.mp3").split("?")[1], "label": self.LABEL, "fixed": solo or fixed}
 
     def group(self, c, rows, total, who):
         """품목이나 질문 하나에 나온 곳들끼리의 밴드. (HTML, 화면에 넘길 자료)"""
@@ -463,8 +469,8 @@ class Site:
         return (f'<section class="band group" id="band"><p>{who} {len(got)}곳이 악기를 하나씩 맡았어요. 고장 글이 걸려 있던 시간에는 그 소리가 빠져요.</p><button class="go" id="bp">{self.LABEL}</button>'
                 f'<p class="now" id="now" aria-live="polite">{first}</p><p class="oops" id="oops" role="status" hidden></p>{score}</section>'), self.pack(got) | {"band": js}
 
-    def play(self, c, r, tabs="", pick=""):
-        return (f'<section class="play" id="play">{tabs}{pick}'
+    def play(self, c, r):
+        return (f'<section class="play" id="play">'
                 f'<p class="ai" id="ai">{ticks(r["n"], c["answers"])}<span>AI 답 {c["answers"]}개 중 <b>{r["n"]}개</b>가 부른 서비스 {self.gr(r)}</span></p>'
                 f'<figure class="field">{grid(self.w)}<figcaption id="tip">점 하나가 한 시간이에요.</figcaption></figure>'
                 f'<div id="guess"><p class="q">지난 30일, 720시간을 점으로 깔았어요.<br><b>고장 글이 걸려 있던 시간은?</b></p>'
@@ -476,9 +482,6 @@ class Site:
     def home(self):
         cats = [c for c in self.data if any(r["s"]["rec"] for r in c["rows"])]
         have = lambda c: [r for r in c["rows"] if r["s"]["rec"]]
-        tabs = '<div class="tabs" role="tablist" aria-label="품목">' + "".join(
-            f'<button role="tab" aria-selected="{"true" if i == 0 else "false"}" data-c="{i}">{e(c["name"])}</button>' for i, c in enumerate(cats)) + "</div>"
-        pick = '<label class="pick"><select id="p" aria-label="서비스">' + "".join(f'<option value="{i}">{e(r["s"]["name"])}</option>' for i, r in enumerate(have(cats[0]))) + "</select></label>"
         groups = [(c, have(c)) for c in cats]
         score, js = self.seats(groups)
         first, n = self.stack()
@@ -486,17 +489,18 @@ class Site:
         ins = band.SCORE[band.SEAT[next(c["key"] for c in cats if have(c)[0]["s"] is top)]]["name"]
         body = (f'<section class="band" id="band"><div class="front"><h1>그거, <br><b>고장</b> 안 나요?</h1>'
                 f'<p class="lead">AI가 많이 추천한 서비스 {len(first)}곳이 지난 30일을 30초로 연주해요. 고장 난 시간에는 그 악기가 빠져요. 1년 치 결제하기 전날 밤에 들어 보세요.</p>'
-                f'<button class="go" id="bp">{self.LABEL}</button><p class="now" id="now" aria-live="polite">30일 720시간 가운데 <b>{n}시간</b>은 누군가 빠져 있었어요. 가장 오래 빠진 건 {ins}, {e(top["name"])} {top["rec"]["hours"]}시간.</p><p class="oops" id="oops" role="status" hidden></p></div>'
-                f'<div class="stage">{score}</div><div class="after"><p class="tell">빨간 칸이 고장 글이 걸려 있던 시간이에요. 누르면 무슨 일이었는지 보여요. 이름을 누르면 내가 쓰는 것으로 바뀌어요.</p>'
-                f'<div class="acts"><button class="line" id="least">덜 빠지는 곳으로 바꿔 듣기 <i>{n}→{self.calm()[1]}시간</i></button><button class="again" id="send">이 밴드 보내기</button><a class="again" href="{self.u("/mine/")}">한 품목에서 둘 넘게 쓴다면</a></div>'
+                f'<button class="go" id="bp">{self.LABEL}</button><p class="now" id="now" aria-live="polite">30일 720시간 가운데 <b>{n}시간</b>은 누군가 빠져 있었어요. 가장 오래 빠진 건 {ins}, <a href="{self.link(top)}">{e(top["name"])} {top["rec"]["hours"]}시간</a>.</p><p class="oops" id="oops" role="status" hidden></p></div>'
+                f'<div class="stage">{score}</div><div class="after"><p class="tell">빨간 칸이 고장 글이 걸려 있던 시간이에요. 누르면 무슨 일이었는지 보여요. AI가 많이 부른 곳일수록 크게 연주해요. 이름을 누르면 내가 쓰는 것으로 바뀌어요.</p>'
+                f'<div class="acts"><button class="line" id="least">덜 빠지는 곳으로 바꿔 듣기 <i>{n}→{self.calm()[1]}시간</i></button><button class="line thin" id="work" aria-pressed="false">평일 9시~18시 고장만 듣기</button><button class="again" id="send">이 밴드 보내기</button><button class="again" id="pic">그림으로 저장</button><a class="again" href="{self.u("/mine/")}">한 품목에서 둘 넘게 쓴다면</a></div>'
                 f'<p class="small">품목마다 고장 기록이 있는 곳 가운데 AI가 가장 많이 부른 곳을 앉혔어요. AI {a0["n"]}/{cats[0]["answers"]}는 답 {cats[0]["answers"]}개 중 {a0["n"]}개에 그 이름이 나왔다는 뜻이에요(<a href="{GR}" rel="noopener">GenRank.com</a>, {self.period()}). 흐린 칸은 기록을 못 읽은 날이라 작게 연주해요. 곡과 소리는 직접 만들었어요.</p></div></section>')
         body += self.pairs()
-        body += '<section class="guess"><h2>하나만 골라 맞혀 보기</h2>' + self.play(cats[0], have(cats[0])[0], tabs, pick) + "</section>"
-        body += '<section class="wide"><h2>AI가 많이 부른 만큼 고장도 적을까?</h2>' + (f'<p class="answer">{e(self.all["text"])}</p>' if self.all else "") + '<p class="legend"><i class="sq"></i>AI가 이름을 부른 답 <i class="rd"></i>고장 글이 걸려 있던 한 시간</p>'
-        for i, c in enumerate(cats):
-            body += f'<div data-list="{i}"><h3>{e(c["name"])}</h3>' + self.rows(c, 6) + f'<p class="more"><a href="{self.u("/" + c["key"] + "/")}">{e(c["name"])} 모두 보기</a></p></div>'
-        body += '</section><div class="two"><section><h2>이번에 알게 된 것</h2><ul class="facts">'
-        body += "".join(f'<li><span class="k">{e(c["name"])}</span>{e(f["t"])} {self.gr(f["r"])}</li>' for c, f in self.best(cats, 4)) + f'</ul><p class="more"><a href="{self.u("/facts/")}">근거까지 보기</a></p></section>' + self.queue() + "</div>"
+        body += '<section><h2>품목마다 들어 보기</h2><ul class="index">'
+        for c in cats:
+            got = sorted((r for r in have(c)), key=order)[:5]
+            body += (f'<li><a class="nm" href="{self.u("/" + c["key"] + "/")}">{e(c["name"])}</a><a class="gr" href="{GR}/c/{c["genrank"][0]}" rel="noopener" aria-label="{e(c["name"])}, GenRank.com에서 보기">AI 답 {c["answers"]}개</a>'
+                     '<span>' + ", ".join(f'{e(r["s"]["name"])} <b>{r["s"]["rec"]["hours"]}</b>' for r in got) + "시간</span></li>")
+        body += '</ul></section><div class="two"><section><h2>이번에 알게 된 것</h2>' + (f'<p>{e(self.all["text"])}</p>' if self.all else "") + '<ul class="facts">'
+        body += "".join(f'<li><span class="k">{e(c["name"])}</span>{e(f["t"])} {self.gr(f["r"])}</li>' for c, f in self.best(cats, 3)) + f'</ul><p class="more"><a href="{self.u("/facts/")}">근거까지 보기</a></p></section>' + self.queue() + "</div>"
         self.page("/", f"{NAME} AI가 추천한 서비스, 지난 30일에 몇 시간 고장 났을까",
                   f"AI 여섯 곳이 많이 추천한 서비스 {len(self.services)}개가 지난 30일에 몇 시간 고장 났는지, 회사가 스스로 올린 기록으로 셌어요. 30초 노래로 듣고, 내가 쓰는 것으로 바꿔 보세요.", body, "home", self.pack(groups) | {"band": js}, "home")
 
@@ -520,8 +524,7 @@ class Site:
             if i not in self.services:
                 continue
             c, r = self.services[i]
-            asked = {q["slug"] for q in c["qs"]}                  # 분모가 그 품목의 답이므로, 그 품목에서 나온 답만 센다
-            n, l = sum(a[0] in asked for a in b["answers"]), [l for l in b["lines"] if l["q"] in asked]
+            n, l = self.praised(c, r["s"]), [l for l in b["lines"] if l["q"] in {q["slug"] for q in c["qs"]}]      # 분모가 그 품목의 답이므로, 그 품목에서 나온 답만 센다
             if n > 2 and l:
                 got.append((n, l[0], c, r))
         got.sort(key=lambda x: -x[0])
