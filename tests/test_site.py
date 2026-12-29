@@ -50,11 +50,17 @@ class Hours(unittest.TestCase):
 
     def test_too_little_known_is_not_counted(self):
         self.assertIsNone(self.hours(since="2026-12-20T00:00Z"))
+        self.assertFalse(self.hours(since="2026-12-10T00:00Z")["full"])
+        self.assertTrue(self.hours(since="2026-12-01T00:00Z")["full"])
         self.assertIsNone(build.read_record({"since": None, "items": []}, self.w))
         self.assertIsNone(self.hours(read="2026-12-20T00:00Z"))
 
     def test_open_incident_ends_where_reading_ended(self):
         self.assertEqual(self.hours(("2026-12-27T03:00Z", None), read="2026-12-27T06:00Z")["hours"], 3)
+
+    def test_without_the_longest(self):
+        r = self.hours(("2026-12-01T00:00Z", "2026-12-04T00:00Z"), ("2026-12-03T23:00Z", "2026-12-04T02:00Z"))
+        self.assertEqual((r["hours"], r["top"], r["rest"]), (74, 72, 3))
 
     def test_kind(self):
         for t, k in (("Users unable to log in", "로그인"), ("Elevated errors on Claude Opus", "AI 답변"), ("Zoom Phone call quality", "통화와 회의"), ("Email notifications delayed", "메일과 알림"), ("Something odd", "그 밖")):

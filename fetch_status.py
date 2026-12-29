@@ -10,6 +10,7 @@ robots.txt가 막은 주소는 읽지 않는다. 옮겨 가는 주소도 그 집
 import concurrent.futures as cf
 import csv
 import datetime as dt
+import email.utils
 import html
 import json
 import pathlib
@@ -18,7 +19,6 @@ import sys
 import urllib.error
 import urllib.parse
 import urllib.request
-import urllib.robotparser
 
 ROOT = pathlib.Path(__file__).parent
 OUT = ROOT / "data" / "incidents.json"
@@ -35,12 +35,43 @@ class Closed(Exception):
 
 
 # ---------- 주소 읽기 ----------
+class Robots:
+    """robots.txt (RFC 9309). 가장 길게 맞는 규칙이 이기고, 길이가 같으면 Allow가 이긴다.
+    파이썬에 든 urllib.robotparser는 'Disallow: /?'를 '/'로 읽어 온 집을 막아 버려서 직접 읽는다."""
+    def __init__(self, text):
+        groups, names, fresh = {}, [], True
+        for line in text.lstrip("\ufeff").splitlines():
+            key, _, val = line.split("#", 1)[0].partition(":")
+            key, val = key.strip().lower(), val.strip()
+            if key == "user-agent":
+                names = names if fresh else []
+                names.append(val.lower())
+                groups.setdefault(val.lower(), [])
+                fresh = True
+            elif key in ("allow", "disallow"):
+                fresh = False
+                for n in names:
+                    groups[n] += [(val, key == "allow")] if val else []
+        self.rules = groups.get(AGENT, groups.get("*", []))
+
+    def look(self, url):
+        """(읽어도 되나, 정한 규칙)"""
+        p = urllib.parse.urlsplit(url)
+        path, best = (p.path or "/") + ("?" + p.query if p.query else ""), (0, True, "")
+        for rule, ok in self.rules:
+            pat = re.escape(rule).replace(r"\*", ".*")
+            pat = pat[:-2] + "$" if pat.endswith(r"\$") else pat
+            if re.match(pat, path) and (len(rule), ok) > best[:2]:
+                best = (len(rule), ok, rule)
+        return best[1], best[2]
+
+
 _rules = {}
 
 
 class _Redirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
-        if not newurl.endswith("/robots.txt") and not allowed(newurl):
+        if not newurl.endswith("/robots.txt") and not look(newurl)[0]:
             raise Closed("robots.txt가 막은 곳으로 옮겨 감")
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
@@ -51,24 +82,23 @@ def _open(url, timeout=20):
         return r.geturl(), r.read(8_000_000).decode("utf-8", "replace")
 
 
-def allowed(url):
+def look(url):
     p = urllib.parse.urlsplit(url)
     home = f"{p.scheme}://{p.netloc}"
     if home not in _rules:
-        rp = urllib.robotparser.RobotFileParser()
         try:
-            rp.parse(_open(home + "/robots.txt")[1].splitlines())
-        except urllib.error.HTTPError as e:
-            rp.parse(["User-agent: *", "Disallow: /"] if e.code in (401, 403) or e.code >= 500 else [])
+            _rules[home] = Robots(_open(home + "/robots.txt")[1])
+        except urllib.error.HTTPError as e:          # 없으면 다 읽어도 되고, 못 보여 주면 읽지 않는다
+            _rules[home] = Robots("User-agent: *\nDisallow: /" if e.code in (401, 403, 429) or e.code >= 500 else "")
         except (urllib.error.URLError, TimeoutError, OSError):
-            rp.parse(["User-agent: *", "Disallow: /"])
-        _rules[home] = rp
-    return _rules[home].can_fetch(AGENT, url)
+            _rules[home] = Robots("User-agent: *\nDisallow: /")
+    return _rules[home].look(url)
 
 
 def read(url):
-    if not allowed(url):
-        raise Closed("robots.txt가 막음")
+    ok, rule = look(url)
+    if not ok:
+        raise Closed(f"robots.txt가 막음({rule})")
     return _open(url)
 
 
@@ -113,6 +143,10 @@ def from_atom(text):
             m = re.search(rf"<{n}[^>]*>(.*?)</{n}>", e, re.S)
             return html.unescape(m.group(1)).strip() if m else ""
         link = re.search(r'<link[^>]*href="([^"]+)"', e)
+        over = re.search(r'<category term="event:end" label="([^"]+)"', e)
+        if over:                                     # 시작과 끝을 따로 적어 주는 피드
+            items.append({"id": tag("id").rsplit("/", 1)[-1], "start": iso(tag("published")), "end": iso(over[1]), "title": tag("title"), "url": link[1] if link else "", "skip": False})
+            continue
         last = iso(tag("updated") or tag("published"))
         up = updates(tag("content"), last)
         blank += not up
@@ -124,31 +158,29 @@ def from_atom(text):
         if end is None and dt.datetime.now(UTC) - last > dt.timedelta(days=14):
             end = last                               # '해결' 글 없이 오래된 것은 마지막 글까지로
         items.append({"id": tag("id").rsplit("/", 1)[-1], "start": start, "end": end, "title": tag("title"), "url": html.unescape(link.group(1)) if link else "", "skip": bool(care)})
-    if blank > len(items) * .2:
-        raise ValueError("시각이 적힌 모양이 다름")
+    if not items or blank > len(items) * .2:
+        raise ValueError("글이 없거나 시각이 적힌 모양이 다름")
     return items
 
 
-def from_json(text, parts=()):
-    """상태 페이지의 공개 JSON. parts를 주면 그 이름으로 시작하는 부품에 걸린 글만."""
+def from_json(text, home=""):
     items = []
     for i in json.loads(text)["incidents"]:
-        names = [c.get("name") or "" for c in i.get("components") or []]
-        if parts and not any(n.startswith(p) for n in names for p in parts):
-            continue
         start = iso(i.get("started_at") or i["created_at"])
         end = iso(i["resolved_at"]) if i.get("resolved_at") else None
         if end and end < start:
             start = end
-        items.append({"id": str(i["id"]), "start": start, "end": end, "title": i.get("name") or "", "url": i.get("shortlink") or "",
+        items.append({"id": str(i["id"]), "start": start, "end": end, "title": i.get("name") or "", "url": i.get("shortlink") or f"{home}/incidents/{i['id']}",
                       "skip": i.get("impact") == "maintenance" or i.get("status") in ("scheduled", "in_progress", "verifying", "completed")})
     return items
 
 
 def from_google(text, product):
     """구글 워크스페이스 상태판: 제품 이름이 들어 있는 것만."""
-    items = []
-    for i in json.loads(text):
+    items, every = [], json.loads(text)
+    if not any(product == p.get("title") for i in every for p in i.get("affected_products") or []):
+        raise Closed(f"상태판에 {product} 이름이 없음")          # 이름이 바뀐 것을 '고장 없음'으로 세지 않는다
+    for i in every:
         if product not in [p.get("title") for p in i.get("affected_products") or []]:
             continue
         title = re.sub(r"\s+", " ", re.sub(r"\*\*[^*]+\*\*", "", i.get("external_desc") or "")).strip()
@@ -157,23 +189,43 @@ def from_google(text, product):
     return items
 
 
+def from_parts(text, part):
+    """여러 서비스를 함께 싣는 피드. 제목이 [part…]로 시작하는 것만. 같은 고장이 부품마다 되풀이되므로 번호로 하나로."""
+    items, oldest = {}, None
+    for e in re.findall(r"<item>(.*?)</item>", text, re.S):
+        tag = lambda n: html.unescape(re.sub(r"<!\[CDATA\[|\]\]>", "", (re.search(rf"<{n}[^>]*>(.*?)</{n}>", e, re.S) or ["", ""])[1])).strip()
+        start = email.utils.parsedate_to_datetime(tag("pubDate")).astimezone(UTC)
+        oldest = min(oldest or start, start)
+        if not tag("title").startswith("[" + part):
+            continue
+        done = re.search(r"Resolved:\s*([^<]+)<", tag("description"))
+        end = email.utils.parsedate_to_datetime(done[1].strip()).astimezone(UTC) if done else None
+        items.setdefault(tag("guid"), {"id": tag("guid"), "start": start, "end": max(start, end) if end else None, "title": tag("title").split("] ", 1)[-1], "url": tag("link"), "skip": "maintenance" in tag("category").lower()})
+    return list(items.values()), oldest
+
+
 def from_slack(text):
     items = []
     for i in json.loads(text):
         notes = [(iso(n["date_created"]), n.get("body") or "") for n in i.get("notes") or []]
         live = [t for t, b in notes if "issue summary" not in b[:60].lower()] or [iso(i["date_updated"])]
         items.append({"id": str(i["id"]), "start": iso(i["date_created"]), "end": max(live) if i.get("status") == "resolved" else None, "title": i.get("title") or "", "url": i.get("url") or "",
-                      "skip": i.get("type") == "maintenance"})
+                      "skip": i.get("type") != "incident" and i.get("type") != "outage"})
     return items
 
 
 def from_better(text, home):
+    """끝난 때(ends_at)를 비워 두는 곳이 있어서, '해결'이면 마지막 글의 시각을 끝으로 본다."""
+    inc = json.loads(text).get("included") or []
+    said = {i["id"]: iso(i["attributes"]["published_at"]) for i in inc if i.get("type") == "status_update"}
     items = []
-    for i in json.loads(text).get("included") or []:
+    for i in inc:
         a = i.get("attributes") or {}
-        if i.get("type") == "status_report" and a.get("starts_at"):
-            items.append({"id": str(i["id"]), "start": iso(a["starts_at"]), "end": iso(a["ends_at"]) if a.get("ends_at") else None, "title": a.get("title") or "",
-                          "url": home + "/", "skip": a.get("report_type") == "maintenance"})
+        if i.get("type") != "status_report" or not a.get("starts_at"):
+            continue
+        ups = [said[u["id"]] for u in (((i.get("relationships") or {}).get("status_updates") or {}).get("data") or []) if u["id"] in said]
+        end = iso(a["ends_at"]) if a.get("ends_at") else max(ups) if ups and a.get("aggregate_state") == "resolved" else None
+        items.append({"id": str(i["id"]), "start": iso(a["starts_at"]), "end": end, "title": a.get("title") or "", "url": home + "/", "skip": a.get("report_type") == "maintenance"})
     return sorted(items, key=lambda i: i["start"], reverse=True)
 
 
@@ -185,10 +237,9 @@ def fetch(rec):
         url = home + "/appsstatus/dashboard/incidents.json"
         return "공개 JSON", url, from_google(read(url)[1], kind[7:]), True
     if kind.startswith("parts:"):
-        url = home + "/api/compat/incidents.json"
-        text = read(url)[1]
-        got, every = from_json(text, kind[6:].split("|")), from_json(text)
-        return "공개 JSON", url, got, len(every) < 25, every[-1]["start"]
+        url = home + "/feed.xml"
+        got, oldest = from_parts(read(url)[1], kind[6:])
+        return "구독용 피드", url, got, False, oldest
     if kind == "better":
         url = home + "/index.json"
         got = from_better(read(url)[1], home)
@@ -204,7 +255,7 @@ def fetch(rec):
             text = read(url)[1]
             if parse is from_atom and "<feed" not in text[:600]:
                 raise ValueError("피드가 아님")
-            got = parse(text)
+            got = parse(text, home) if parse is from_json else parse(text)
             return how, url, got, len(got) < 25
         except Closed as e:
             why.append(f"{path} {e}")
@@ -242,7 +293,12 @@ def main(only):
         old = data["records"].get(r["id"])
         try:
             how, url, items, whole, *edge = fetch(r)
-            return r["id"], {**merge(old, items, whole, now, *edge), "ok": True, "how": how, "from": url, "why": ""}
+            if not items:
+                raise Closed("목록이 비어 있음")
+            newest = max(i["start"] for i in items)
+            if now - newest > dt.timedelta(days=300):
+                raise Closed(f"마지막 글이 {z(newest)[:10]}, 오래 안 쓰는 목록")
+            return r["id"], {**merge(old, items, whole, now, *edge), "ok": True, "how": how, "from": url, "why": "", "list": [len(items), z(max((i["start"] for i in items if not i["skip"]), default=newest))[:10]]}
         except Exception as e:                       # 한 곳이 안 열려도 나머지는 계속
             why = str(e) if isinstance(e, Closed) else type(e).__name__
             return r["id"], {**(old or {"since": None, "read": None, "items": []}), "ok": False, "why": why[:200]}
@@ -250,6 +306,7 @@ def main(only):
         for k, v in ex.map(one, [r for r in recs if not only or r["id"] in only]):
             data["records"][k] = v
             print(k, "읽음" if v["ok"] else "못 읽음: " + v["why"], len(v["items"]), "건", v["since"])
+    data["records"] = {r["id"]: data["records"][r["id"]] for r in recs if r["id"] in data["records"]}
     data["at"] = now.astimezone(KST).strftime("%Y-%m-%d %H:%M")
     OUT.write_text(json.dumps(data, ensure_ascii=False, indent=0), encoding="utf-8")
 

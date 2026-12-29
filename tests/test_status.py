@@ -4,7 +4,6 @@ import json
 import pathlib
 import sys
 import unittest
-import urllib.robotparser
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -51,6 +50,11 @@ class Atom(unittest.TestCase):
         self.assertEqual(x["end"], dt.datetime(2026, 12, 5, 5, 0, tzinfo=UTC))
 
 
+    def test_feed_with_its_own_end(self):
+        t = '<feed><entry><id>tag:s:/Incident/9</id><published>2026-11-20T19:22:00Z</published><category term="event:end" label="2026-11-20T19:47:53Z"/><updated>2026-11-21T00:00:00Z</updated><title>t</title><content type="html">x</content></entry></feed>'
+        x = fs.from_atom(t)[0]
+        self.assertEqual((x["start"].hour, x["end"].minute), (19, 47))
+
     def test_unknown_shape_is_refused(self):
         # 시각을 못 읽는 피드를 '0시간'이나 '1시간'으로 세지 않는다
         with self.assertRaises(ValueError):
@@ -66,11 +70,6 @@ class Json(unittest.TestCase):
         self.assertFalse(b["skip"])
         self.assertIsNone(b["end"])
 
-    def test_only_named_parts(self):
-        # 여러 서비스를 함께 싣는 상태 페이지에서는 그 서비스에 걸린 글만 센다
-        t = json.dumps({"incidents": [{**self.row, "id": "a", "components": [{"name": "Grok Bot"}]}, {**self.row, "id": "b", "components": [{"name": "IDE"}, {"name": "Grok Bot"}]}]})
-        self.assertEqual([i["id"] for i in fs.from_json(t, ["IDE"])], ["b"])
-
     def test_end_before_start(self):
         x = fs.from_json(json.dumps({"incidents": [{**self.row, "id": "a", "started_at": "2026-12-01T02:00:00Z"}]}))[0]
         self.assertLessEqual(x["start"], x["end"])
@@ -79,6 +78,37 @@ class Json(unittest.TestCase):
         t = json.dumps({"included": [{"id": "1", "type": "status_report", "attributes": {"title": "t", "report_type": "manual", "starts_at": "2026-12-01T00:00:00Z", "ends_at": None}},
                                      {"id": "2", "type": "status_report", "attributes": {"title": "u", "report_type": "maintenance", "starts_at": "2026-12-02T00:00:00Z", "ends_at": "2026-12-02T01:00:00Z"}}]})
         self.assertEqual([i["skip"] for i in fs.from_better(t, "https://x")], [True, False])
+
+    def test_better_without_end(self):
+        rep = {"id": "1", "type": "status_report", "attributes": {"title": "t", "report_type": "manual", "starts_at": "2026-12-01T00:00:00Z", "ends_at": None, "aggregate_state": "resolved"}, "relationships": {"status_updates": {"data": [{"id": "8"}, {"id": "9"}]}}}
+        ups = [{"id": k, "type": "status_update", "attributes": {"published_at": f"2026-12-01T0{h}:00:00Z"}} for k, h in (("8", 0), ("9", 3))]
+        self.assertEqual(fs.from_better(json.dumps({"included": [rep, *ups]}), "https://x")[0]["end"].hour, 3)
+
+    def test_google_product_must_exist(self):
+        t = json.dumps([{"id": "1", "begin": "2026-09-11T00:00:00+00:00", "end": "2026-09-11T01:00:00+00:00", "affected_products": [{"title": "Gemini"}], "external_desc": "**Title:** Gemini is slow. More."}])
+        self.assertEqual(len(fs.from_google(t, "Gemini")), 1)
+        with self.assertRaises(fs.Closed):
+            fs.from_google(t, "Google Meet")
+
+
+class Slack(unittest.TestCase):
+    def test_notice_is_not_an_outage(self):
+        row = {"date_created": "2026-12-08T14:21:22-08:00", "date_updated": "2026-12-08T16:00:00-08:00", "status": "resolved", "title": "t", "url": "u"}
+        t = json.dumps([{**row, "id": 1, "type": "notice"}, {**row, "id": 2, "type": "incident", "notes": [{"date_created": "2026-12-08T15:00:00-08:00", "body": "fixed"}, {"date_created": "2026-12-10T15:00:00-08:00", "body": "<p>Issue summary: long"}]}])
+        a, b = fs.from_slack(t)
+        self.assertEqual((a["skip"], b["skip"]), (True, False))
+        self.assertEqual(b["end"], dt.datetime(2026, 12, 8, 23, 0, tzinfo=UTC))
+
+
+class Parts(unittest.TestCase):
+    def test_only_its_own_group_and_once(self):
+        # 여러 서비스를 함께 싣는 상태 페이지에서는 그 묶음의 글만, 부품마다 되풀이된 글은 한 번만
+        item = lambda part, i, more="": f'<item><title>[{part}] Slow &amp; late</title><link>https://s/{i}</link><guid isPermaLink="false">{i}</guid><description><![CDATA[ <h3>Status</h3>{more} ]]></description><pubDate>Mon, 28 Dec 2026 13:53:01 GMT</pubDate></item>'
+        done = "<p>Resolved: Mon, 28 Dec 2026 19:05:56 GMT</p>"
+        got, oldest = fs.from_parts("<rss>" + item("Grok Build: iOS", "a", done) + item("Grok Build: Desktop", "a", done) + item("Grok Bot", "b", done) + item("Grok Build: Desktop", "c") + "</rss>", "Grok Build")
+        self.assertEqual([i["id"] for i in got], ["a", "c"])
+        self.assertEqual((got[0]["title"], got[0]["end"], got[1]["end"]), ("Slow & late", dt.datetime(2026, 12, 28, 19, 5, 56, tzinfo=UTC), None))
+        self.assertEqual(oldest.day, 28)
 
 
 class Merge(unittest.TestCase):
@@ -104,13 +134,35 @@ class Merge(unittest.TestCase):
 
 
 class Rules(unittest.TestCase):
+    def ok(self, text, path):
+        return fs.Robots(text).look("https://x.example" + path)[0]
+
     def test_closed_address_is_never_read(self):
-        rp = urllib.robotparser.RobotFileParser()
-        rp.parse(["User-agent: *", "Disallow: /api/"])
-        fs._rules["https://closed.example"] = rp
-        self.assertTrue(fs.allowed("https://closed.example/history.atom"))
+        fs._rules["https://closed.example"] = fs.Robots("User-agent: *\nDisallow: /api/")
+        self.assertTrue(fs.look("https://closed.example/history.atom")[0])
         with self.assertRaises(fs.Closed):
             fs.read("https://closed.example/api/v2/incidents.json")
+
+    def test_longest_rule_wins(self):
+        t = "User-agent: *\nAllow: /history/1$\nDisallow: /history/"
+        self.assertTrue(self.ok(t, "/history/1"))
+        self.assertFalse(self.ok(t, "/history/12"))
+        self.assertTrue(self.ok(t, "/history.atom"))
+
+    def test_question_mark_rule_does_not_close_the_house(self):
+        t = "User-agent: *\nDisallow: /search\nDisallow: /?\nAllow: /?hl="
+        self.assertTrue(self.ok(t, "/appsstatus/dashboard/incidents.json"))
+        self.assertFalse(self.ok(t, "/?q=1"))
+        self.assertFalse(self.ok(t, "/search?q=1"))
+
+    def test_groups(self):
+        t = "User-agent: a\nUser-agent: gojang\nDisallow: /x\n\nUser-agent: *\nDisallow: /"
+        self.assertTrue(self.ok(t, "/y"))
+        self.assertFalse(self.ok(t, "/x"))
+        self.assertFalse(self.ok("User-agent: *\nDisallow: /", "/y"))
+        self.assertTrue(self.ok("", "/y"))
+        self.assertTrue(self.ok("User-agent: *\nDisallow:", "/y"))
+        self.assertFalse(self.ok("User-agent: *\nDisallow: /*cursor=", "/a?cursor=1"))
 
 
 if __name__ == "__main__":
