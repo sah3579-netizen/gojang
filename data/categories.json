@@ -52,7 +52,20 @@
    "productivity-groupware-best-general-3",
    "productivity-groupware-best-general-4",
    "productivity-groupware-best-general-5"
-  ]
+  ],
+  "jobs": {
+   "slack": "메신저",
+   "jandi": "메신저",
+   "kakaowork": "메신저",
+   "ms-teams": "메신저",
+   "naver-works": "메신저",
+   "dooray": "메신저",
+   "notion": "문서",
+   "confluence": "문서",
+   "miro": "화이트보드",
+   "figma": "화면 디자인",
+   "asana": "할 일 관리"
+  }
  },
  {
   "key": "design",
@@ -68,7 +81,15 @@
    "ui-ux-design-tools-ko",
    "ui-design-tools-offer-free-plans-ko",
    "ux-design-tools-prototyping-ko"
-  ]
+  ],
+  "jobs": {
+   "figma": "화면 디자인",
+   "framer": "화면 디자인",
+   "canva": "그래픽",
+   "miricanvas": "그래픽",
+   "mangoboard": "그래픽",
+   "adobe-express": "그래픽"
+  }
  },
  {
   "key": "website",
@@ -110,7 +131,14 @@
    "ai-tools-video-editing-ko",
    "ai-video-best-general",
    "ai-voice-generation-tools-ko"
-  ]
+  ],
+  "jobs": {
+   "heygen": "아바타 영상",
+   "synthesia": "아바타 영상",
+   "runway": "영상 만들기",
+   "descript": "영상 편집",
+   "elevenlabs": "목소리"
+  }
  },
  {
   "key": "automation",
@@ -125,7 +153,21 @@
    "no-code-low-code-platforms-ko",
    "development-nocode-best-general",
    "no-code-platforms-non-technical-founders-ko"
-  ]
+  ],
+  "jobs": {
+   "zapier": "자동화",
+   "make": "자동화",
+   "n8n": "자동화",
+   "power-automate": "자동화",
+   "uipath": "자동화",
+   "bubble": "앱 만들기",
+   "glide": "앱 만들기",
+   "flutterflow": "앱 만들기",
+   "airtable": "앱 만들기",
+   "lovable": "앱 만들기",
+   "webflow": "앱 만들기",
+   "framer": "앱 만들기"
+  }
  },
  {
   "key": "support",

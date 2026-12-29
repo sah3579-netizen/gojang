@@ -39,7 +39,7 @@ window.askedAt = () => { const t = new Date(); return `${t.getHours()}시 ${t.ge
     say.innerHTML = na.length === ids.length ? "지금은 한 곳에도 못 물어봤어요. 인터넷을 확인하고 다시 눌러 주세요."
       : `${askedAt()}에 물었어요. ` + (bad.length ? `<b>${bad.length}곳</b>에 고장 글이 떠 있어요.` : `답한 ${ok}곳 모두 정상이라고 해요.`) + (na.length ? ` ${na.length}곳은 직접 열어 봐야 해요.` : "");
     down.innerHTML = bad.map(i => {
-      const x = D.items[i], alt = D.cats.filter(c => c.ids.some(([j]) => j === i)).map(c => [c.name, c.ids.filter(([j]) => got[j]?.state === "none").sort((a, b) => b[1] - a[1]).slice(0, 3)]).filter(([, l]) => l.length);
+      const x = D.items[i], alt = D.cats.map(c => [c, c.ids.find(([j]) => j === i)]).filter(([, me]) => me).map(([c, me]) => [me[2] || c.name, c.ids.filter(([j, , k]) => k === me[2] && got[j]?.state === "none").sort((a, b) => b[1] - a[1]).slice(0, 3)]).filter(([, l]) => l.length);      // 같은 일을 하는 곳만
       return `<li><p><a class="nm" href="${esc(x.page)}">${esc(x.name)}</a> <b>${esc(got[i].word)}</b> <a class="st" href="${esc(x.url)}" rel="noopener">상태 페이지</a></p>${alt.map(([c, l]) => `<p class="alt">지금 정상인 ${esc(c)}: ${l.map(([j, p]) => `<span><a href="${esc(D.items[j].page)}">${esc(D.items[j].name)}</a> <i>AI ${p}%</i></span>`).join(", ")}</p>`).join("")}</li>`;
     }).join("");
     btn.disabled = false; btn.textContent = "다시 물어보기";

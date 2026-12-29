@@ -158,11 +158,57 @@ class Pages(unittest.TestCase):
             for s, li in zip(d["band"]["seats"], rows):
                 h = {x for a, b, *_ in d["recs"][d["cats"][s["c"]]["items"][s["pick"]]["r"]]["h"] for x in range(a, b)}
                 self.assertEqual(len(h), int(re.search(r'class="h" href="[^"]+"><b>(\d+)</b>', li).group(1)))
-                drawn = {x for a, w in re.findall(r"M(\d+) 0h(\d+)v40", li.split('class="ghost"')[1].split("</svg>")[0]) for x in range(int(a), int(a) + int(w))}
+                drawn = {x for a, w in re.findall(r"M(\d+) 0h(\d+)v40", li.split('class="real"')[1].split("</svg>")[0]) for x in range(int(a), int(a) + int(w))}
                 self.assertTrue(h <= drawn and len(drawn - h) <= len(d["recs"]) * 40)
                 on |= h
             if on:
                 self.assertEqual(len(on), int(re.search(r"720시간 가운데 <b>(\d+)시간", t).group(1)))
+
+    def test_words_come_before_drawings(self):
+        """첫 글의 앞 5,000자 안에 제목, AI 답의 0개, 바꾸기 단추, 자료 옆 GenRank.com 링크가 있다. 악보와 악기 그림은 뒤에 온다."""
+        t = (DIST / "index.html").read_text(encoding="utf-8")
+        front = t[:5000]
+        for w in ("<h1>", 'class="zero"', 'id="bp"', 'id="one"', "네 주"):
+            self.assertIn(w, front)
+        self.assertGreaterEqual(len(re.findall(r'href="https://www\.genrank\.com/ko-kr/e/[^"]+"', front)), 3)
+        for f, t in self.html.items():
+            self.assertLess(t.index("<h1"), 2600, f)
+            self.assertNotIn("<symbol", t[:t.index("</main>")], f)
+
+    def test_there_is_a_calmer_seat_to_slap_to(self):
+        """고장 난 자리를 탁 치면 옮겨 갈 곳: 같은 품목에서 AI 답에 나온 곳이고, 30일 치 기록이 있고, 고장 시간이 더 짧다."""
+        d = json.loads(re.search(r'id="d">(.*?)</script>', (DIST / "index.html").read_text(encoding="utf-8"), re.S).group(1))
+        size = lambda x: len({h for a, b, *_ in d["recs"][x["r"]]["h"] for h in range(a, b)})
+        whole = lambda x: d["recs"][x["r"]]["z"] - d["recs"][x["r"]]["k"] >= 624
+        broken = [c for c in d["cats"] if size(c["items"][0])]
+        calmer = [c for c in broken if any(whole(x) and x["n"] > 0 and x["j"] == c["items"][0]["j"] and size(x) < size(c["items"][0]) for x in c["items"][1:])]
+        self.assertGreaterEqual(len(calmer), 3)
+
+    def test_a_stand_in_does_the_same_job(self):
+        """대신 쓸 곳은 같은 일을 하는 곳이다: 재피어(자동화) 자리에 글라이드(앱 만들기)를 권하지 않는다."""
+        cats = {c["key"]: c for c in json.loads((ROOT / "data/categories.json").read_text(encoding="utf-8"))}
+        mixed = {k: c["jobs"] for k, c in cats.items() if "jobs" in c}
+        d = json.loads(re.search(r'id="d">(.*?)</script>', (DIST / "index.html").read_text(encoding="utf-8"), re.S).group(1))
+        for c in d["cats"]:
+            key = c["url"].strip("/").split("/")[-1]
+            for x in c["items"]:
+                self.assertEqual(x["j"], mixed.get(key, {}).get(x["id"], ""))
+                self.assertTrue(key not in mixed or x["j"], (key, x["id"], "무슨 일을 하는 곳인지 안 적혀 있음"))
+
+    def test_row_height_is_the_same_rule_on_both_sides(self):
+        """고장이 길수록 줄이 굵다. 미리 만든 글과 화면이 같은 셈을 쓴다."""
+        import band
+        js = (ROOT / "static/band.js").read_text(encoding="utf-8")
+        a, top, k = re.search(r"Math\.round\((\d+) \+ Math\.min\((\d+), ([\d.]+) \* Math\.sqrt\(h\)\)\)", js).groups()
+        for h in (0, 1, 2, 8, 39, 96, 300):
+            self.assertEqual(band.tall(h), int(int(a) + min(int(top), float(k) * h ** .5) + .5))
+        self.assertLess(band.tall(0), band.tall(96))
+
+    def test_home_screen_icon(self):
+        m = json.loads((DIST / "manifest.webmanifest").read_text(encoding="utf-8"))
+        self.assertEqual(m["start_url"], "/gojang/now/")
+        for i in m["icons"]:
+            self.assertTrue((DIST / i["src"].removeprefix("/gojang/")).exists())
 
     def test_one_swap_is_the_best_single_swap(self):
         """'하나만 바꾸면'의 시간이, 열 자리에서 한 자리만 바꾸는 모든 경우 가운데 가장 짧다."""
@@ -171,7 +217,7 @@ class Pages(unittest.TestCase):
         d = json.loads(re.search(r'id="d">(.*?)</script>', t, re.S).group(1))
         on = lambda x: {h for i in d["recs"][x["r"]]["h"] for h in range(i[0], i[1])}
         whole = lambda x: d["recs"][x["r"]]["z"] - d["recs"][x["r"]]["k"] >= 624
-        seats = [c["items"] for c in d["cats"]]
+        seats = [[x for x in c["items"] if x["j"] == c["items"][0]["j"]] for c in d["cats"]]        # 같은 일을 하는 곳끼리만
         every = {(s[0]["name"], x["name"]): len(set().union(on(x), *[on(o[0]) for j, o in enumerate(seats) if j != i])) for i, s in enumerate(seats) for x in s[1:] if whole(x)}
         self.assertEqual(every[a, b], int(m))
         self.assertEqual(min(every.values()), int(m))
@@ -205,7 +251,7 @@ class Pages(unittest.TestCase):
         d = json.loads(re.search(r'id="d">(.*?)</script>', t, re.S).group(1))
         self.assertEqual(set(d["items"]), {f.parent.name for f in self.html if f.parent.parent.name == "s"})
         self.assertEqual(set(re.findall(r'id="lamp-([^"]+)"', t)), set(d["items"]))
-        self.assertTrue(all(any(i == j for c in d["cats"] for j, _ in c["ids"]) for i in d["items"]))
+        self.assertTrue(all(any(i == j for c in d["cats"] for j, *_ in c["ids"]) for i in d["items"]))
 
     def test_official_price_link(self):
         """서비스 쪽마다 그 회사의 공식 요금 쪽으로 가는 길이 있다."""
@@ -219,7 +265,7 @@ class Pages(unittest.TestCase):
         d = json.loads(re.search(r'id="d">(.*?)</script>', t, re.S).group(1))
         size = lambda x: len({h for a, b, *_ in d["recs"][x["r"]]["h"] for h in range(a, b)})
         whole = lambda x: d["recs"][x["r"]]["z"] - d["recs"][x["r"]]["k"] >= 624
-        pick = [min([x for x in c["items"] if whole(x)] or c["items"][:1], key=size) for c in d["cats"]]
+        pick = [min([x for x in c["items"] if whole(x) and x["j"] == c["items"][0]["j"]] or c["items"][:1], key=size) for c in d["cats"]]
         self.assertEqual(len({h for x in pick for a, b, *_ in d["recs"][x["r"]]["h"] for h in range(a, b)}), m)
         self.assertLess(m, n)
 

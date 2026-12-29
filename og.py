@@ -73,13 +73,27 @@ def score(path, small, title, rows):
     im.quantize(32).save(path, optimize=True)
 
 
+def icon(path, size):
+    """홈 화면과 탭에 쓰는 표시: 음표 몇 줄 사이에 빨간 칸 하나."""
+    k = size / 192
+    im = Image.new("RGB", (size, size), "white")
+    d = ImageDraw.Draw(im)
+    box = lambda x, y, w, h, c: d.rectangle((x * k, y * k, (x + w) * k - 1, (y + h) * k - 1), fill=c)
+    for x, y, w in ((30, 106, 26), (58, 82, 22), (136, 94, 26), (112 + 24, 122, 14)):
+        box(x, y, w, 15, INK)
+    box(86, 38, 42, 116, RED)
+    im.save(path, optimize=True)
+
+
 def draw(site, out):
+    for n in (192, 512):
+        icon(out.parent / f"icon-{n}.png", n)
     c0 = next(c for c in site.data if any(r["s"]["rec"] for r in c["rows"]))
     lead = lambda c: max((r["s"]["rec"] for r in c["rows"] if r["s"]["rec"] and r["s"]["rec"]["full"]), key=lambda x: x["hours"], default=None)
     ask = ("30일 720시간", "몇 시간일까?")
     some = next(r["s"]["rec"] for r in c0["rows"] if r["s"]["rec"])
     top = lambda c: next(r for r in c["rows"] if r["s"]["rec"])
-    score(out / "home.png", "AI가 많이 추천한 서비스들이 연주하는", "지난 30일, 30초 노래", [(top(c)["s"]["name"], SEAT[c["key"]], top(c)["s"]["rec"]) for c in site.data if any(r["s"]["rec"] for r in c["rows"])])
+    score(out / "home.png", "AI가 많이 추천한 서비스들의 30일을 30초 노래로", "고장 나면 탁 치세요", [(top(c)["s"]["name"], SEAT[c["key"]], top(c)["s"]["rec"]) for c in site.data if any(r["s"]["rec"] for r in c["rows"])])
     card(out / "facts.png", "AI 답에 나온 횟수와 고장 시간을 나란히", "이번에 알게 된 것", some["cells"], under=ask, known=some["known"])
     card(out / "how.png", "회사가 스스로 올린 고장 글을 시간으로", "이렇게 세요", some["cells"], under=ask, known=some["known"])
     card(out / "said.png", "AI 답에 나온 말과 회사가 올린 기록을 나란히", "‘안정적’이라던 곳, 정말 고장 안 났을까?", some["cells"], under=ask, known=some["known"])
