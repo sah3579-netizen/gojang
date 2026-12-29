@@ -32,16 +32,19 @@ def count_question(res):
     return {
         "from": res["cells_4w"]["from_week"], "to": res["cells_4w"]["to_week"],
         "text": res["question"]["text"], "answers": sum(trials.values()),
-        "names": [{"slug": names[i]["slug"], "name": names[i]["name"], "n": n} for i, n in by.items()],
+        "names": [{"slug": names[i]["slug"], "name": names[i]["name"], "n": n} for i, n in sorted(by.items(), key=lambda x: -x[1]) if n >= 2][:30],
     }
 
 
 def main():
     cats = json.loads((ROOT / "data/categories.json").read_text(encoding="utf-8"))
     week = api.latest_week()
-    if OUT.exists() and json.loads(OUT.read_text(encoding="utf-8")).get("to") == week and "--force" not in sys.argv:
-        print("이미 받은 주예요:", week)
-        return
+    if OUT.exists() and "--force" not in sys.argv:
+        old = json.loads(OUT.read_text(encoding="utf-8"))
+        have = {q["slug"] for c in old["categories"].values() for q in c["questions"]}
+        if old.get("to") == week and have >= {q for c in cats for q in c["questions"]}:
+            print("이미 받은 주예요:", week)
+            return
     out = {"to": week, "from": None, "sample": False, "categories": {}}
     for c in cats:
         q = []

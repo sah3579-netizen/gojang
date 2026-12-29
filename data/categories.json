@@ -1,8 +1,144 @@
 [
-  {"key": "food-disposer", "name": "음식물처리기", "genrank_category": "products-home-appliances-small",
-   "questions": ["home-appliances-small-best-food-disposer", "home-appliances-small-best-food-disposer-2"]},
-  {"key": "robot-vacuum", "name": "로봇청소기", "genrank_category": "products-home-vacuums",
-   "questions": ["home-vacuums-best-robot-vacuum"]},
-  {"key": "air-purifier", "name": "공기청정기", "genrank_category": "products-home-air",
-   "questions": ["air-purifiers-offer-value-money-ko"]}
+ {
+  "key": "ai-chat",
+  "name": "AI 챗봇",
+  "genrank": [
+   "software-ai-assistants"
+  ],
+  "questions": [
+   "ai-assistants-best-general-2",
+   "ai-assistants-best-general",
+   "ai-assistants-best-general-4",
+   "ai-assistants-businesses-ko",
+   "ai-chatbots-research-writing-ko",
+   "ai-assistants-everyday-tasks-ko"
+  ]
+ },
+ {
+  "key": "projects",
+  "name": "프로젝트 관리",
+  "genrank": [
+   "software-productivity-projects"
+  ],
+  "questions": [
+   "project-management-tools-ko",
+   "project-management-tools-offer-value-tight-budget-ko",
+   "productivity-projects-best-general",
+   "project-management-tools-small-teams-ko",
+   "productivity-projects-best-general-2"
+  ]
+ },
+ {
+  "key": "ai-coding",
+  "name": "AI 코딩",
+  "genrank": [
+   "software-ai-coding"
+  ],
+  "questions": [
+   "ai-tools-code-generation-review-ko",
+   "ai-coding-assistants-developers-ko",
+   "ai-coding-best-general"
+  ]
+ },
+ {
+  "key": "groupware",
+  "name": "협업툴",
+  "genrank": [
+   "software-productivity-groupware"
+  ],
+  "questions": [
+   "productivity-best-general-3",
+   "productivity-groupware-best-general",
+   "productivity-groupware-best-general-3",
+   "productivity-groupware-best-general-4",
+   "productivity-groupware-best-general-5"
+  ]
+ },
+ {
+  "key": "design",
+  "name": "디자인 도구",
+  "genrank": [
+   "software-creative-graphics",
+   "software-creative-uidesign"
+  ],
+  "questions": [
+   "creative-graphics-best-general",
+   "graphic-design-software-beginners-ko",
+   "graphic-design-tools-free-budget-friendly-ko",
+   "ui-ux-design-tools-ko",
+   "ui-design-tools-offer-free-plans-ko",
+   "ux-design-tools-prototyping-ko"
+  ]
+ },
+ {
+  "key": "website",
+  "name": "홈페이지 만들기",
+  "genrank": [
+   "software-ecommerce-sitebuilders"
+  ],
+  "questions": [
+   "website-builders-offer-value-money-ko",
+   "website-builders-small-businesses-ko",
+   "website-builders-ko",
+   "ecommerce-sitebuilders-best-general",
+   "ecommerce-sitebuilders-best-general-2"
+  ]
+ },
+ {
+  "key": "meeting",
+  "name": "화상회의",
+  "genrank": [
+   "software-social-video"
+  ],
+  "questions": [
+   "video-conferencing-tools-ko",
+   "video-conferencing-tools-offer-value-money-ko",
+   "video-conferencing-tools-hosting-webinars-ko",
+   "social-video-best-general"
+  ]
+ },
+ {
+  "key": "ai-video",
+  "name": "AI 영상과 음성",
+  "genrank": [
+   "software-ai-video",
+   "software-ai-audio"
+  ],
+  "questions": [
+   "ai-video-creation-tools-ko",
+   "ai-tools-short-form-video-content-ko",
+   "ai-tools-video-editing-ko",
+   "ai-video-best-general",
+   "ai-voice-generation-tools-ko"
+  ]
+ },
+ {
+  "key": "automation",
+  "name": "자동화와 노코드",
+  "genrank": [
+   "software-ai-automation",
+   "software-development-nocode"
+  ],
+  "questions": [
+   "workflow-automation-tools-ko",
+   "ai-automation-best-general",
+   "no-code-low-code-platforms-ko",
+   "development-nocode-best-general",
+   "no-code-platforms-non-technical-founders-ko"
+  ]
+ },
+ {
+  "key": "support",
+  "name": "고객 상담",
+  "genrank": [
+   "software-support"
+  ],
+  "questions": [
+   "support-best-general",
+   "support-best-general-2",
+   "support-best-general-3",
+   "help-desk-software-offers-value-ko",
+   "customer-support-tools-startups-ko"
+  ]
+ }
 ]

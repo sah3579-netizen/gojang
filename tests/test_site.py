@@ -1,4 +1,5 @@
 """python3 -m unittest discover -s tests"""
+import datetime as dt
 import json
 import pathlib
 import re
@@ -11,50 +12,82 @@ sys.path.insert(0, str(ROOT))
 import build  # noqa: E402
 
 DIST = ROOT / "dist"
-SAMPLE = not (ROOT / "data/week.json").exists()
+SAMPLE = not (ROOT / "data/incidents.json").exists()
+FILES = ("week.sample.json", "incidents.sample.json") if SAMPLE else ("week.json", "incidents.json")
 
 
-class Counts(unittest.TestCase):
-    def setUp(self):
-        self.p = {p["id"]: p for p in build.read_counts()}
+def rec(*spans, since="2026-11-01T00:00Z", read="2026-12-29T02:30Z"):
+    return {"since": since, "read": read, "ok": True, "how": "", "from": "", "items": [[str(i), a, b, "t", ""] for i, (a, b) in enumerate(spans)]}
 
-    def test_rate(self):
-        self.assertAlmostEqual(self.p["minix-max"]["rate"], 210 / 27733 * 1000, 6)
-        # 다 못 읽은 제품은 읽은 만큼에서 어림: 80개 중 20개를 읽고 8개
-        self.assertAlmostEqual(self.p["minix-pro"]["rate"], 8 * 80 / 20 / 16540 * 1000, 6)
-        self.assertFalse(self.p["minix-pro"]["all_read"])
 
-    def test_dots_match_number(self):
-        for p in self.p.values():
-            for shape in ((50, 20), (100, 10)):
-                s = build.spots(p["rate"], p["id"], *shape)
-                self.assertEqual(len(s), round(p["rate"]))
-                self.assertEqual(len(set(s)), len(s))
-                self.assertEqual(shape[0] * shape[1], 1000)
+class Hours(unittest.TestCase):
+    """점 하나는 한국 시각의 한 시간. 창은 11월 29일 0시부터 12월 29일 0시까지."""
+    w = build.Window("2026-12-29 11:30")
 
-    def test_kinds_not_over(self):
-        for p in self.p.values():
-            for k in p["kinds"]:
-                if k["n"]:
-                    self.assertLessEqual(k["n"], p["broken"])
+    def hours(self, *spans, **k):
+        return build.read_record(rec(*spans, **k), self.w)
+
+    def test_window(self):
+        self.assertEqual((self.w.days[0], self.w.days[-1]), (dt.date(2026, 11, 29), dt.date(2026, 12, 28)))
+        self.assertEqual(self.w.label, "11월 29일~12월 28일")
+
+    def test_one_minute_lights_one_dot(self):
+        self.assertEqual(self.hours(("2026-12-01T03:10Z", "2026-12-01T03:11Z"))["hours"], 1)
+        self.assertEqual(self.hours(("2026-12-01T03:59Z", "2026-12-01T04:01Z"))["hours"], 2)
+
+    def test_overlap_counts_once(self):
+        r = self.hours(("2026-12-01T03:00Z", "2026-12-01T06:00Z"), ("2026-12-01T05:00Z", "2026-12-01T07:00Z"))
+        self.assertEqual(r["hours"], 4)
+
+    def test_edges_are_cut(self):
+        r = self.hours(("2026-11-20T00:00Z", "2026-11-28T17:00Z"), ("2026-12-28T13:00Z", None))
+        self.assertEqual(sorted(r["cells"]), [0, 1, 718, 719])
+
+    def test_workday(self):
+        # 월요일 낮 10시(한국)는 일하는 시간, 토요일과 성탄절 낮은 아니다
+        self.assertEqual(self.hours(("2026-12-07T01:00Z", "2026-12-07T02:00Z"))["work"], 1)
+        self.assertEqual(self.hours(("2026-12-05T01:00Z", "2026-12-05T02:00Z"), ("2026-12-25T01:00Z", "2026-12-25T02:00Z"))["work"], 0)
+
+    def test_too_little_known_is_not_counted(self):
+        self.assertIsNone(self.hours(since="2026-12-20T00:00Z"))
+        self.assertIsNone(build.read_record({"since": None, "items": []}, self.w))
+        self.assertIsNone(self.hours(read="2026-12-20T00:00Z"))
+
+    def test_open_incident_ends_where_reading_ended(self):
+        self.assertEqual(self.hours(("2026-12-27T03:00Z", None), read="2026-12-27T06:00Z")["hours"], 3)
+
+    def test_kind(self):
+        for t, k in (("Users unable to log in", "로그인"), ("Elevated errors on Claude Opus", "AI 답변"), ("Zoom Phone call quality", "통화와 회의"), ("Email notifications delayed", "메일과 알림"), ("Something odd", "그 밖")):
+            self.assertEqual(build.kind(t), k, t)
 
 
 class Merge(unittest.TestCase):
-    def test_unknown_product_waits(self):
-        week = {"categories": {"a": {"questions": [{"slug": "q", "text": "t", "answers": 24, "names": [{"slug": "s", "name": "모르는 제품", "n": 9}]}]}}}
-        d = build.merge([{"key": "a", "name": "품목", "genrank_category": "x", "questions": ["q"]}], week, [])
-        self.assertIsNone(d[0]["rows"][0]["p"])
-        self.assertIn("아직 못 셌어요", build.facts(d[0])[0])
+    w = build.Window("2026-12-29 11:30")
+
+    def make(self, names, records):
+        week = {"categories": {"a": {"questions": [{"slug": "q", "text": "t", "answers": 24, "names": [{"slug": s, "name": n, "n": k} for s, n, k in names]}]}}}
+        services = [{"id": i, "name": i, "en": i, "match": m, "record": r} for i, m, r in (("one", "One|One Pro", "r1"), ("two", "Two (둘)", "r2"), ("none", "None", ""))]
+        return build.merge([{"key": "a", "name": "품목", "genrank": ["x"], "questions": ["q"]}], week, services, [{"id": "r1"}, {"id": "r2"}], {"records": records}, self.w)[0]
+
+    def test_no_record_is_never_zero_hours(self):
+        c = self.make([("n", "None", 9), ("t", "Two (둘)", 3)], {"r2": rec()})
+        self.assertIsNone(c["rows"][0]["s"]["rec"])
+        self.assertIn("아직 못 붙였어요", build.facts(c)[0][1])
+
+    def test_same_answer_not_counted_twice(self):
+        # 한 답이 'One'과 'One Pro'를 함께 불러도 한 번으로 친다
+        c = self.make([("o", "One", 9), ("p", "One Pro", 4)], {"r1": rec()})
+        self.assertEqual(c["rows"][0]["n"], 9)
 
     def test_empty_category(self):
-        d = build.merge([{"key": "a", "name": "품목", "genrank_category": "x", "questions": ["q"]}], {"categories": {}}, [])
-        self.assertEqual(build.facts(d[0]), [])
+        c = self.make([], {})
+        self.assertEqual((c["rows"], build.facts(c)), ([], []))
 
 
 class Pages(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        subprocess.run([sys.executable, "build.py", "--origin", "https://example.org/gojang"] + (["--sample"] if SAMPLE else []), cwd=ROOT, check=True, capture_output=True)
+        subprocess.run([sys.executable, "build.py", "--origin", "https://example.org/gojang", "--week", FILES[0], "--incidents", FILES[1]], cwd=ROOT, check=True, capture_output=True)
         cls.html = {f: f.read_text(encoding="utf-8") for f in DIST.rglob("*.html")}
 
     def test_each_page_has_own_words(self):
@@ -74,19 +107,28 @@ class Pages(unittest.TestCase):
                 g = DIST / h.strip("/")
                 self.assertTrue(g.is_file() or (g / "index.html").is_file(), (f.name, h))
 
-    def test_source_and_week_on_every_page(self):
+    def test_source_and_period_on_every_page(self):
         for f, t in self.html.items():
-            self.assertIn("GenRank.com", t)
+            self.assertRegex(t, r'출처: <a href="https://www\.genrank\.com/ko-kr"[^>]*>GenRank\.com</a>')
             self.assertIn("네 주", t)
+
+    def test_dots_match_the_written_number(self):
+        """화면이 켜는 점의 수와 글로 적은 시간이 같다."""
+        seen = 0
+        for f, t in self.html.items():
+            if f.parent.parent.name != "s":
+                continue
+            d = json.loads(re.search(r'id="d">(.*?)</script>', t, re.S).group(1))
+            (r,) = d["recs"].values()
+            on = {h for i in r["h"] for h in range(i[0], i[1])}
+            self.assertEqual(len(on), int(re.search(r"고장 글이 <b>(\d+)시간</b>", t).group(1)), f)
+            self.assertTrue(all(0 <= h < 720 for h in on))
+            seen += 1
+        self.assertGreater(seen, 20)
 
     def test_no_key_anywhere(self):
         for f in [x for x in ROOT.rglob("*") if x.is_file() and x.suffix in {".py", ".js", ".json", ".html", ".md", ".yml", ".csv", ".css"}]:
             self.assertIsNone(re.search(r"grk_[A-Za-z0-9]{8,}", f.read_text(encoding="utf-8")), f)
-
-    def test_never_calls_it_failure_rate(self):
-        for f, t in self.html.items():
-            for m in re.finditer("고장률", t):
-                self.assertRegex(t[m.start(): m.start() + 14], "고장률(이 아니에요|도, 품질)")
 
 
 if __name__ == "__main__":

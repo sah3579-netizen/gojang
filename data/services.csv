@@ -1,0 +1,75 @@
+id,name,en,match,record
+chatgpt,챗GPT,ChatGPT,ChatGPT|OpenAI ChatGPT Enterprise|ChatGPT Work|ChatGPT Plus,openai
+claude,클로드,Claude,Claude|Claude for Enterprise|Claude Cowork|Claude Pro,claude
+perplexity,퍼플렉시티,Perplexity,Perplexity AI|Perplexity|Perplexity Pro,perplexity
+gemini,제미나이,Gemini,Google Gemini|Gemini (챗봇)|Gemini (AI 어시스턴트)|Google Gemini Enterprise|Gemini,gemini
+ms-copilot,MS 코파일럿,Microsoft Copilot,Microsoft Copilot (Microsoft 365용)|마이크로소프트 365 코파일럿|Microsoft Copilot|Microsoft 365 Copilot,
+wrtn,뤼튼,Wrtn,뤼튼 (Wrtn)|뤼튼,
+character-ai,캐릭터 AI,Character.AI,Character.AI,
+zeta,제타,Zeta,Zeta,
+cursor,커서,Cursor,Cursor|Cursor Hobby,cursor
+github-copilot,깃허브 코파일럿,GitHub Copilot,GitHub Copilot|GitHub Copilot Free|GitHub Copilot Code Review|GitHub Copilot Pro,github
+claude-code,클로드 코드,Claude Code,Claude Code|Claude Code Review,claude
+codex,코덱스,Codex,Codex (AI 코딩 에이전트)|Codex|OpenAI Codex,openai
+clickup,클릭업,ClickUp,ClickUp,clickup
+asana,아사나,Asana,Asana,asana
+trello,트렐로,Trello,Trello,trello
+notion,노션,Notion,Notion|Notion AI,notion
+jira,지라,Jira,Jira|Jira Software,jira
+monday,먼데이,monday.com,Monday.com|monday.com,monday
+linear,리니어,Linear,Linear,linear
+flow,플로우,flow,플로우|플로우 (협업툴),
+github-issues,깃허브 이슈,GitHub Issues,GitHub Issues|GitHub Projects|GitHub,github
+slack,슬랙,Slack,Slack,slack
+confluence,컨플루언스,Confluence,Confluence,confluence
+miro,미로,Miro,Miro,miro
+dooray,두레이,Dooray!,Dooray!|Dooray,dooray
+naver-works,네이버웍스,NAVER WORKS,네이버웍스|NAVER WORKS|NAVER WORKS for Public,
+daouoffice,다우오피스,Daouoffice,Daouoffice|다우오피스,
+jandi,잔디,JANDI,잔디|JANDI,
+kakaowork,카카오워크,Kakao Work,카카오워크,
+ms-teams,팀즈,Microsoft Teams,Microsoft Teams|Microsoft Teams Essentials,
+hiworks,하이웍스,hiworks,하이웍스,
+wix,윅스,Wix,Wix|Wix ADI|Wix Studio,wix
+framer,프레이머,Framer,Framer|Framer AI,framer
+imweb,아임웹,imweb,아임웹,
+squarespace,스퀘어스페이스,Squarespace,Squarespace,squarespace
+cafe24,카페24,Cafe24,Cafe24|카페24,
+webflow,웹플로우,Webflow,Webflow,webflow
+shopify,쇼피파이,Shopify,Shopify,shopify
+hostinger,호스팅어,Hostinger,Hostinger AI Website Builder|Hostinger 웹사이트 빌더|Hostinger Website Builder|Hostinger,hostinger
+lovable,러버블,Lovable,Lovable,lovable
+canva,캔바,Canva,캔바 (Canva)|Canva|캔바,canva
+figma,피그마,Figma,피그마 (Figma)|Figma|피그마|FigJam,figma
+miricanvas,미리캔버스,miricanvas,Miricanvas|미리캔버스,
+mangoboard,망고보드,Mangoboard,망고보드,
+adobe-express,어도비 익스프레스,Adobe Express,Adobe Express,
+google-meet,구글 미트,Google Meet,Google Meet|Gemini in Google Meet,meet
+zoom,줌,Zoom,Zoom|Zoom Webinar|Zoom Pro|Zoom AI Companion,zoom
+webex,웹엑스,Webex,Cisco Webex|Webex Webinars|Webex,
+whale-on,네이버 웨일온,Whale ON,네이버 웨일온,
+zapier,재피어,Zapier,Zapier,zapier
+make,메이크,Make,Make,make
+n8n,엔에이트엔,n8n,n8n,
+power-automate,파워 오토메이트,Power Automate,Microsoft Power Automate,
+uipath,유아이패스,UiPath,UiPath,uipath
+bubble,버블,Bubble,Bubble,bubble
+glide,글라이드,Glide,Glide,
+flutterflow,플러터플로우,FlutterFlow,FlutterFlow,
+airtable,에어테이블,Airtable,Airtable,airtable
+runway,런웨이,Runway,Runway|Runway Gen-4 / Gen-4.5,runway
+capcut,캡컷,CapCut,캡컷|CapCut,
+heygen,헤이젠,HeyGen,헤이젠|HeyGen,heygen
+kling,클링,Kling AI,Kling AI|Kling,
+synthesia,신세시아,Synthesia,Synthesia,synthesia
+descript,디스크립트,Descript,Descript|Descript (Studio Sound),descript
+elevenlabs,일레븐랩스,ElevenLabs,ElevenLabs|Eleven Music|ElevenLabs Voice Isolator,elevenlabs
+suno,수노,Suno,Suno,
+channel-talk,채널톡,Channel Talk,채널톡|Channel Talk ALF|알프,channel
+zendesk,젠데스크,Zendesk,Zendesk|Zendesk AI Agents|Zendesk AI,
+freshdesk,프레시데스크,Freshdesk,Freshdesk|Freddy AI,
+happytalk,해피톡,HappyTalk,해피톡,
+help-scout,헬프스카우트,Help Scout,Help Scout,helpscout
+intercom,인터콤,Intercom,Intercom|Intercom Fin AI Agent,intercom
+gorgias,고르기아스,Gorgias,Gorgias,gorgias
+hubspot,허브스팟,HubSpot,HubSpot Service Hub|HubSpot|HubSpot CRM,hubspot
