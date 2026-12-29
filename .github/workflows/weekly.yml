@@ -1,0 +1,60 @@
+name: 새 주 자료로 다시 만들기
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency: { group: pages, cancel-in-progress: false }
+jobs:
+  key:
+    name: 키가 있는지 보기
+    runs-on: ubuntu-latest
+    outputs: { ready: "${{ steps.look.outputs.ready }}" }
+    steps:
+      - id: look
+        env: { KEY: "${{ secrets.GENRANK_API_KEY }}" }
+        run: |
+          if [ -n "$KEY" ]; then
+            echo "ready=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=no" >> "$GITHUB_OUTPUT"
+            echo "::notice::비밀 칸에 GENRANK_API_KEY가 아직 없어서 만들지 않았어요"
+          fi
+  build:
+    name: 받고, 시험하고, 만들기
+    needs: key
+    if: needs.key.outputs.ready == 'yes'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q pillow
+      - name: GenRank.com에서 새 주 받기 (못 받으면 지난 자료 그대로)
+        env: { GENRANK_API_KEY: "${{ secrets.GENRANK_API_KEY }}" }
+        run: python3 fetch_week.py || echo "::warning::지난 자료로 만들어요"
+      - name: 새 주 요약 남기기
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/status.json
+          if [ -f data/week.json ]; then git add data/week.json; fi
+          git diff --cached --quiet || (git commit -qm "새 주 자료" && git pull -q --rebase && git push -q)
+      - name: 자료가 하나도 없으면 멈추기
+        run: test -f data/week.json
+      - run: python3 -m unittest discover -s tests
+      - run: python3 build.py --origin "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}"
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: dist }
+  deploy:
+    name: 사이트에 올리기
+    needs: build
+    runs-on: ubuntu-latest
+    continue-on-error: true   # 저장소 설정에서 Pages를 켜기 전까지만
+    environment: { name: github-pages, url: "${{ steps.out.outputs.page_url }}" }
+    steps:
+      - id: out
+        uses: actions/deploy-pages@v4
