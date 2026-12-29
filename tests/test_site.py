@@ -209,6 +209,8 @@ class Pages(unittest.TestCase):
         some = 0
         for i, x in I.items():
             self.assertTrue(x["open"].startswith("https://") and x["url"].startswith("https://"), i)
+            self.assertRegex(x["ping"], r"^https://[^/]+/(favicon\.ico|robots\.txt)$", i)
+            self.assertEqual(x["ping"].split("/")[2], x["open"].split("/")[2], i)
             re.compile(x["p"])
             pct = [a[1] for a in x["alts"]]
             self.assertEqual(pct, sorted(pct, reverse=True), i)
@@ -245,9 +247,33 @@ class Pages(unittest.TestCase):
 
     def test_home_screen_icon(self):
         m = json.loads((DIST / "manifest.webmanifest").read_text(encoding="utf-8"))
-        self.assertEqual(m["start_url"], "/gojang/now/")
+        self.assertEqual((m["name"], m["start_url"]), ("나만 안 돼요?", "/gojang/"))
         for i in m["icons"]:
             self.assertTrue((DIST / i["src"].removeprefix("/gojang/")).exists())
+
+    def test_opens_without_internet(self):
+        """한 번 열어 본 뒤에는 인터넷이 끊겨도 첫 화면이 열린다. 미리 담는 것이 모두 진짜로 있고, 빈칸이 남지 않았다."""
+        t = (DIST / "sw.js").read_text(encoding="utf-8")
+        self.assertNotRegex(t, r"__[A-Z]+__")
+        keep = json.loads(re.search(r"KEEP = (\[.*?\])", t).group(1))
+        self.assertIn("/gojang/", keep)
+        for u in keep:
+            f = DIST / u.split("?")[0].removeprefix("/gojang/")
+            self.assertTrue((f / "index.html" if f.is_dir() else f).exists(), u)
+        home = (DIST / "index.html").read_text(encoding="utf-8")
+        for u in re.findall(r'(?:src|href)="(/gojang/static/[^"]+)"', home):
+            self.assertIn(u, keep)
+
+    def test_example_is_a_real_outage(self):
+        """'고장 난 날에는?'이 데려가는 때는 진짜로 고장 글이 걸려 있던 일하는 시간이고, 그때 정상이던 대신 쓸 곳이 있다."""
+        t = (DIST / "index.html").read_text(encoding="utf-8")
+        i, h = re.search(r'id="ex" data-id="([^"]+)" data-h="(\d+)"', t).groups()
+        d, h = json.loads(re.search(r'id="d">(.*?)</script>', t, re.S).group(1)), int(h)
+        at = lambda k: any(a <= h < b for a, b, *_ in d["recs"][k]["h"])
+        x = d["only"]["items"][i]
+        self.assertTrue(at(x["r"]))
+        self.assertTrue(9 <= h % 24 < 18 and not d["off"][h // 24])
+        self.assertTrue(any(r and not at(r) for r in (d["only"]["items"][j]["r"] for j, *_ in x["alts"])))
 
     def test_one_swap_is_the_best_single_swap(self):
         """'하나만 바꾸면'의 날 수가, 열 자리에서 한 자리만 바꾸는 모든 경우 가운데 가장 적다."""

@@ -5,13 +5,13 @@
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const go = async () => {
     btn.disabled = true; down.innerHTML = "";
-    const pages = new Map(ids.map(i => [D.items[i].url + D.items[i].l, D.items[i]])), got = {}; let n = 0;
+    const keyOf = i => D.items[i].url + D.items[i].l + (D.items[i].p || ""), pages = new Map(ids.map(i => [keyOf(i), D.items[i]])), got = {}; let n = 0;      // 한 회사의 여러 제품은 제품마다 따로 본다
     btn.textContent = `${ids.length}곳에 묻는 중`; say.textContent = "답이 오는 대로 켜져요.";
     ids.forEach(i => { const t = $("#lamp-" + i); t.className = ""; t.querySelector(".st").textContent = "묻는 중"; });
     await Promise.all([...pages].map(async ([key, rec]) => {
       let a = null; try { a = await askNow(rec); } catch { /* 못 물어본 곳은 직접 열어 보게 한다 */ }
-      ids.filter(i => D.items[i].url + D.items[i].l === key).forEach(i => { got[i] = a; const t = $("#lamp-" + i); t.className = !a ? "na" : a.state === "none" ? "ok" : "bad"; t.querySelector(".st").textContent = a ? a.word : "직접 보기"; });
-      btn.textContent = `${pages.size}쪽 가운데 ${++n}쪽이 답했어요`;
+      ids.filter(i => keyOf(i) === key).forEach(i => { got[i] = a; const t = $("#lamp-" + i); t.className = !a ? "na" : a.state === "none" ? "ok" : "bad"; t.querySelector(".st").textContent = a ? a.word : "직접 보기"; });
+      btn.textContent = `${pages.size}곳 가운데 ${++n}곳이 답했어요`;
     }));
     const bad = ids.filter(i => got[i] && got[i].state !== "none"), na = ids.filter(i => !got[i]), ok = ids.length - bad.length - na.length;
     say.innerHTML = na.length === ids.length ? "지금은 한 곳에도 못 물어봤어요. 인터넷을 확인하고 다시 눌러 주세요."

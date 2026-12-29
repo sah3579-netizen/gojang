@@ -29,8 +29,10 @@ LEAST, FULL = 10 * 24, 26 * 24   # 이만큼도 모르면 세지 않는다 / 이
 SHOW, WAIT, FEW = 8, 3, .08       # 품목마다 기록 있는 것과 없는 것을 몇 개까지, 답의 몇 할부터 보일지
 KST = dt.timezone(dt.timedelta(hours=9))
 HOLIDAY = {"2026-12-25", "2027-01-01"}
-NOUN = {"projects": "프로젝트 관리 도구", "ai-coding": "AI 코딩 도구", "website": "홈페이지 만드는 곳", "ai-video": "영상 도구", "automation": "자동화 도구", "support": "고객 상담 도구"}      # "지금 되는 ○○"
-TIPS = ("새로고침하거나 앱을 껐다 켜 보세요.", "와이파이를 끄고 휴대폰 데이터로 열어 보세요.", "로그아웃했다가 다시 로그인해 보세요.")
+NOUN = {"projects": "프로젝트 관리 도구", "ai-coding": "AI 코딩 도구", "website": "홈페이지 만드는 곳", "ai-video": "영상 도구", "automation": "자동화 도구", "support": "고객 상담 도구", "meeting": "화상회의 앱",
+        "앱 만들기": "앱 만드는 곳", "자동화": "자동화 도구", "그래픽": "그래픽 도구", "화면 디자인": "화면 디자인 도구", "문서": "문서 도구", "아바타 영상": "아바타 영상 도구", "할 일 관리": "할 일 관리 도구", "영상 만들기": "영상 만드는 곳", "영상 편집": "영상 편집 도구", "목소리": "목소리 도구"}      # "지금 되는 ○○"
+STAY = {"projects", "website", "support", "앱 만들기", "자동화", "화면 디자인", "문서"}      # 내 자료가 그 안에 있어서 잠깐 다른 곳을 여는 것으로는 안 되는 일. 이때는 알림을 먼저 놓고, 다른 곳은 "자주 이러면 옮겨 볼 곳"으로 보여 준다
+TIPS = ("새로고침하거나 앱을 껐다 켜 보세요.", "와이파이를 끄고 휴대폰 데이터로 열어 보세요.", "로그아웃했다가 다시 로그인해 보세요.")      # 누르기 전의 첫 글. 누르면 only.js가 까닭에 맞는 것으로 바꾼다
 e = html.escape
 
 KINDS = [(k, re.compile(p, re.I)) for k, p in (      # 제목에 먼저 맞는 것 하나. 위에서 아래로
@@ -520,11 +522,15 @@ class Site:
             s, rec = r["s"], r["s"]["rec"]
             others = [x for x in sorted(c["all"], key=lambda x: -x["n"]) if x["s"] is not s and x["s"]["open"] and job(c, x["s"]) == job(c, s) and x["s"]["key"] != s["key"]]
             spare.update({x["s"]["id"]: x["s"] for x in others})
-            out[sid] = {"name": s["name"], "url": self.stat(s), "l": live(s["src"]), "p": s["parts"], "open": s["open"], "r": s["key"], "h": rec["hours"], "job": job(c, s) or NOUN.get(c["key"], c["name"]), "write": int(c["key"] in ("ai-chat", "ai-coding")),
+            out[sid] = {"name": s["name"], "url": self.stat(s), "l": live(s["src"]), "p": s["parts"], "open": s["open"], "ping": self.ping(s), "gr": f'{GR}/c/{c["genrank"][0]}', "r": s["key"], "h": rec["hours"], "job": (lambda j: NOUN.get(j, j) if j else NOUN.get(c["key"], c["name"]))(job(c, s)), "write": int(c["key"] in ("ai-chat", "ai-coding")), "stay": int(c["key"] in STAY or job(c, s) in STAY),
                         "alts": [[x["s"]["id"], month.pct(x["n"], c["answers"]), len(rec["cells"] & x["s"]["rec"]["cells"]) if x["s"]["rec"] else -1] for x in others[:7]]}
         for sid, s in spare.items():                      # 고장 기록은 없지만 대신 쓸 수는 있는 곳
-            out.setdefault(sid, {"name": s["name"], "url": s["page"] or s["open"], "l": "", "p": "", "open": s["open"], "r": "", "h": 0, "job": "", "write": 0, "alts": []})
+            out.setdefault(sid, {"name": s["name"], "url": s["page"] or s["open"], "l": "", "p": "", "open": s["open"], "ping": self.ping(s), "r": "", "h": 0, "job": "", "write": 0, "stay": 0, "alts": []})
         return out
+
+    def ping(self, s):
+        """이 기기에서 그 서비스까지 닿는지 볼 때 불러 보는 작은 파일."""
+        return s["ping"] or "/".join(s["open"].split("/")[:3]) + "/favicon.ico"
 
     def around(self, sid):
         """한 서비스의 쪽에 필요한 만큼만: 그 서비스와 대신 쓸 곳들."""
@@ -555,9 +561,9 @@ class Site:
         one = (f'<button class="line" id="one">{e(a["name"])} 안 될 때 {e(b["name"])}{jo(b["name"], "을", "를")} 쓰면 <i>{n}→{m}일</i></button><p class="onewhy" id="onewhy">AI 답에 {said(a)}, {said(b)} 나왔어요. <i>GenRank.com, {self.weeks()}</i></p>' if a
                else '<button class="line" id="one" hidden></button><p class="onewhy" id="onewhy" hidden></p>')
         ten = "".join(month.row(h[0]["s"]["name"], c, month.pct(h[0]["n"], c["answers"]), f'{GR}/e/{urllib.parse.quote(h[0]["slug"])}', self.link(h[0]["s"]), h[0]["s"]["rec"], days) for c, h in groups)
-        body = (f'<section class="only" id="only"><div class="head"><h1>나만 <b>안 돼요</b>?</h1><p class="lead">안 되는 걸 누르세요. 지금 고장인지 그 회사에 바로 물어보고, 대신 쓸 곳을 열어 드려요.</p></div>'
+        body = (f'<section class="only" id="only"><div class="head"><h1>나만 <b>안 돼요</b>?</h1><p class="lead">안 되는 걸 누르세요. 회사 고장인지 내 인터넷인지 바로 가려내고, 대신 쓸 곳을 열어 드려요.</p></div>'
                 f'<div class="pickup"><p class="src1">AI 여섯 곳의 답에 많이 나온 차례. 출처: <a href="{GR}" rel="noopener">GenRank.com</a>, {self.weeks()}</p>'
-                f'<p class="sum" id="sum" role="status">누르면 바로 물어봐요.</p><div class="tiles">{tiles}</div></div>{self.answer()}</section>'
+                f'<p class="sum" id="sum" role="status">누르면 바로 물어봐요.</p>{self.example()}<div class="tiles">{tiles}</div></div>{self.answer()}</section>'
                 f'<section class="month" id="month"><div class="front"><h2><span id="kick">AI가 가장 많이 추천한 {len(first)}곳으로 한 달을 일했더니</span> 빨간 날이 <b><span id="n">{n}</span>일</b></h2>'
                 f'<p class="lead">쉬는 날이 아니라 고장 난 날이에요. ' + (f'그런데 AI 답 {S["n"]:,}개 가운데 고장 이야기를 한 답은 <b>{S["outage"]}개</b>. <i>출처: <a href="{GR}" rel="noopener">GenRank.com</a>, {self.weeks()}</i>' if S["n"] else "") + f'</p></div><div class="stage">{month.calendar(self.w, red)}<ol class="team" id="team" hidden></ol></div>'
                 f'<div class="panel"><p class="now" id="now" aria-live="polite">빨간 날을 누르면 무슨 일이었는지 보여요.</p><p class="oops" id="oops" role="status" hidden></p><div class="pick" id="pick" role="group" aria-label="고장 났을 때 고르기"></div>'
@@ -579,11 +585,22 @@ class Site:
 
     def answer(self):
         """답이 놓이는 자리. static/only.js가 채운다."""
-        return ('<div id="ans" hidden aria-live="polite"><p id="when" hidden></p><p id="big"></p><p id="why"></p>'
+        return ('<div id="ans" hidden aria-live="polite"><p id="when" hidden></p><p id="big"></p><ul id="two" hidden></ul><p id="why"></p>'
                 '<ol id="tips" hidden>' + "".join(f"<li>{t}</li>" for t in TIPS) + '</ol>'
-                '<h3 id="altsay" hidden></h3><ol id="alts" hidden></ol><p id="none" class="small" hidden></p>'
+                '<h3 id="altsay" hidden></h3><ol id="alts" hidden></ol>' + f'<p id="from" class="src1" hidden>놓은 차례와 AI 답 비율: <a href="{GR}" rel="noopener">GenRank.com</a>, {self.weeks()}</p>' + '<p id="none" class="small" hidden></p>'
                 '<div id="carry" hidden><label for="words">쓰던 글이 있으면 여기 붙여 넣으세요. 위에서 여는 순간 복사해 드려요.</label><textarea id="words" rows="2"></textarea><p id="copied" class="small" role="status"></p></div>'
-                '<p class="duo"><button class="line thin" id="watch" aria-pressed="false" hidden>고쳐지면 소리로 알려 주기</button> <button class="line thin" id="tell" hidden>단톡방에 알리기</button></p></div>')
+                '<p class="duo" id="duo"><button class="line thin" id="watch" aria-pressed="false" hidden>고쳐지면 소리로 알려 주기</button> <button class="line thin" id="tell" hidden>단톡방에 알리기</button></p>'
+                '<p id="keep" class="small" hidden>또 안 될 때 바로 열게 <button class="again" id="put">홈 화면에 두기</button> 인터넷이 끊겨도 열려요.</p></div>')
+
+    def example(self):
+        """모두 멀쩡한 날 처음 온 사람에게: 진짜로 고장 났던 때로 돌아가 보는 길. 고장 난 날이 가장 많은 곳의 가장 가까운 빨간 날, 고장 글이 걸려 있던 첫 근무 시간."""
+        named = self.named()
+        s = max((r["s"] for _, r in self.services.values() if r["s"]["rec"]["min"]), key=lambda s: (month.days(s["rec"]), named[s["id"]]), default=None)
+        red = s and [d for k, d in enumerate(self.w.workdays) if s["rec"]["min"].get(k, 0) >= month.RED]
+        if not red:
+            return ""
+        h = next(h for h in range(red[-1] * 24 + month.OPEN, red[-1] * 24 + month.CLOSE) if h in s["rec"]["cells"])
+        return f'<p class="ex">고장 난 날에는? <button class="again" id="ex" data-id="{s["id"]}" data-h="{h}">{md(self.w.days[red[-1]])} {h % 24}시의 {e(s["name"])} 보기</button></p>'
 
     def better(self, c, have):
         """같은 일을 하는 곳 가운데 빨간 날이 가장 적은 곳. 같으면 고장 글이 덜 걸려 있던 쪽, 그다음은 AI가 더 많이 추천한 쪽."""
@@ -823,19 +840,26 @@ class Site:
         n = len(items)
         body = (f'<h1 class="sm">지금 <b>고장</b> 난 곳<br>있나요?</h1><p class="lead">갑자기 안 될 때 여세요. {n}곳의 상태 페이지에 바로 물어보고, 고장 난 곳은 대신 쓸 곳까지 알려 드려요.</p>'
                 f'<button class="go" id="asknow">지금 물어보기</button><p class="now" id="nowsay" role="status">상태 페이지에 물을 준비를 하고 있어요.</p><ol class="down" id="down"></ol><div class="lampbox">{li}</div>'
-                f'<p class="small">보는 분의 브라우저가 그 회사들의 공개 상태 페이지에 바로 물어요. 우리를 거치지 않아요. 한 회사가 여러 제품을 한곳에 올리면 다른 제품의 고장일 수도 있어요. AI 옆 숫자는 AI 답에 그 이름이 나온 비율이에요({self.period()}).</p>')
+                f'<p class="small">보는 분의 브라우저가 그 회사들의 공개 상태 페이지에 바로 물어요. 우리를 거치지 않아요. 여러 제품을 한곳에 올리는 회사는 그 제품의 부품만 봐요. AI 옆 숫자는 AI 답에 그 이름이 나온 비율이에요({self.period()}).</p>')
         self.page("/now/", f"지금 고장 난 곳 있나요? 챗GPT, 노션, 슬랙 등 {n}곳 | {NAME}", f"챗GPT, 클로드, 노션, 슬랙, 줌이 갑자기 안 될 때. {n}곳의 상태 페이지에 한 번에 물어보고, 고장이면 AI가 많이 추천한 다른 곳 가운데 지금 정상인 곳을 알려 드려요.", body, "now", {"now": True, "items": items, "cats": cats}, "cat")
 
     def how(self, incidents):
-        body = ('<h1 class="sm">이렇게 세요</h1><ol class="steps">'
+        shared = sorted({r["covers"].split(" 전체")[0].removesuffix(" 서비스") for r in rows_of("records.csv") if any(s["record"] == r["id"] and s["parts"] for s in rows_of("services.csv"))})
+        body = ('<h1 class="sm">이렇게 묻고,<br>이렇게 세요</h1><h2>지금 안 되는지 묻는 법</h2><ol class="steps">'
+                f'<li><b>회사에 묻기</b> 누르면 보는 분의 브라우저가 그 회사의 상태 페이지에 바로 물어요. 여러 제품을 한곳에 올리는 회사({", ".join(e(x) for x in shared)})는 그 제품의 부품만 봐요. ‘일부 고장’이면 “다들 그래요”, ‘큰 고장’이나 ‘전체 고장’이면 “다 안 돼요”라고 답해요.</li>'
+                '<li><b>이 기기에서 보기</b> 같은 순간에 그 서비스의 작은 아이콘 하나를 불러 봐요. 오면 길은 열려 있는 것이고, 안 오면 인터넷이나 회사 망 쪽이에요. 이 사이트까지 안 닿으면 인터넷이 끊긴 거예요.</li>'
+                '<li><b>대신 쓸 곳 고르기</b> 같은 일을 하는 곳 가운데 지금 정상이고 이 기기에서 닿는 곳만 골라요. 놓는 차례는 AI 여섯 곳의 답에 많이 나온 차례예요(GenRank.com). 상태를 못 묻는 곳은 “지금 닿아요”라고만 적어요. 같이 고장 난 시간은 지난 30일의 고장 글을 겹쳐 센 거예요.</li>'
+                '<li><b>지켜보기</b> 이 화면을 열어 둔 동안 1분마다 다시 묻고, 바뀌면 소리가 나요.</li>'
+                '<li><b>남기지 않기</b> 우리 서버가 없어요. 무엇을 눌렀는지, 무엇을 붙여 넣었는지 우리는 몰라요.</li></ol>'
+                '<p>회사가 고장 글을 늦게 올리면 우리 답도 늦어요. 그래서 이 기기에서 닿는지를 함께 봐요. 닿는다고 다 되는 것은 아니에요. 로그인이나 답이 안 되는 고장은 닿아도 안 돼요.</p>'
+                '<h2>지난 한 달을 세는 법</h2><ol class="steps">'
                 '<li><b>고르기</b> AI 여섯 곳의 네 주 답에 많이 나온 서비스를 골라요. 이름과 횟수는 GenRank.com이 매주 재요.</li>'
                 '<li><b>읽기</b> 그 회사가 스스로 여는 상태 페이지의 고장 글을 읽어요. 먼저 그 집의 robots.txt를 보고, 막은 주소는 읽지 않아요. 대부분 구독하라고 열어 둔 피드예요.</li>'
                 '<li><b>세기</b> 첫 글부터 "해결" 글까지를 고장 시간으로 봐요. 한국 시각으로 옮기고, 1분이라도 걸치면 그 한 시간을 켜요. 겹친 글은 한 번만 세요.</li>'
                 '<li><b>빼기</b> 미리 알린 점검과 공지는 빼요. 한 회사가 여러 제품의 글을 한곳에 올리면, 다른 제품 이야기라고 적힌 글도 빼요. 크기가 작은 고장은 빼지 않아요. 크기를 안 적는 곳이 많아서, 모두 같은 자로 재려고요.</li>'
                 f'<li><b>빨간 날</b> 그 시간이 평일 9~18시와 한 시간 넘게 겹친 날이 고장 난 날, 곧 빨간 날이에요. 주말과 공휴일은 빼요. 지난 30일에 일하는 날은 {len(self.w.workdays)}일이었어요.</li>'
                 '<li><b>바꿔 앉히기</b> 같은 일을 하는 곳 가운데 빨간 날이 가장 적은 곳을 권해요. 같으면 고장 글이 덜 걸려 있던 쪽, 그다음은 AI가 더 많이 추천한 쪽이에요. 30일 치 기록이 있는 곳만 견주고, 값과 기능은 보지 않아요.</li>'
-                f'<li><b>살아 보기</b> 일하는 시간만 이어 붙인 30초예요. 하루가 {30 / max(1, len(self.w.workdays)):.1f}초예요. 추천받은 열 곳이 악기를 하나씩 맡아 한 곡을 연주하고, 빨간 날에는 그 악기가 렉 걸려요. 고장이 반나절(4시간)을 넘고 더 나은 곳이 있으면 거기서 멈춰서 물어요.</li>'
-                '<li><b>지금 묻기</b> 지금 괜찮은지는 보는 분의 브라우저가 그 회사 상태 페이지에 바로 물어요. 우리를 거치지 않아서, 무엇을 골랐는지 우리는 몰라요.</li></ol>'
+                f'<li><b>살아 보기</b> 일하는 시간만 이어 붙인 30초예요. 하루가 {30 / max(1, len(self.w.workdays)):.1f}초예요. 추천받은 열 곳이 악기를 하나씩 맡아 한 곡을 연주하고, 빨간 날에는 그 악기가 렉 걸려요. 고장이 반나절(4시간)을 넘고 더 나은 곳이 있으면 거기서 멈춰서 물어요.</li></ol>'
                 '<h2>AI 답은 이렇게 뒤졌어요</h2><p>AI 여섯 곳의 답 원문에서 두 가지만 찾아요. 하나는 ‘안정적’, ‘안정성’이라는 말이고, 하나는 고장 이야기(장애, 먹통, 접속 불가, 서비스 중단, 가동률 같은 말)예요. ‘장애 접수 기능’이나 ‘선택 장애’처럼 고장이 아닌 말은 빼요. 걸린 문장은 모두 저장소에 남겨서 누구나 다시 셀 수 있어요.</p>' + self.sources() +
                 '<h2>이 숫자가 말하지 않는 것</h2><ul class="facts"><li>서비스 전체가 멈춘 시간이 아니에요. 한 나라, 한 기능만 고장 난 글도 들어 있어요.</li><li>작은 고장까지 솔직하게 올리는 회사가 더 길게 나와요. 글이 없다고 고장이 없었다는 뜻도 아니에요.</li>'
                 '<li>글을 늦게 닫으면 길어져요. 원문을 눌러 무슨 일이었는지 함께 보세요.</li><li>AI 답에 많이 나온다고 좋은 서비스라는 뜻도 아니에요.</li></ul>'
@@ -849,13 +873,13 @@ class Site:
             rec = s["rec"]
             body += f'<tr><td><a href="{self.link(s)}">{e(s["name"])}</a></td><td><a href="{e(rec["from"])}" rel="noopener">{e(rec["how"])}</a></td><td>{rec["hours"]}시간</td><td>{month.days(rec)}일</td><td>{md(rec["read"])}</td></tr>'
         body += "</table></div>"
-        see = [("/?state=nosound", "소리를 못 받았을 때", "첫 화면에서 검은 단추를 누르면 그림만 흘러요"), ("/now/?state=noask", "상태 페이지에 못 물어봤을 때", "직접 여는 링크를 보여 줘요"), ("/?state=stale", "새 기록을 나흘 넘게 못 읽었을 때", "맨 위에 읽은 날짜를 적어요"), ("/meeting/", "고장 기록이 없는 곳", "0시간이 아니라 '기록 없음'과 까닭을 적어요"), ("/404.html", "없는 주소를 열었을 때", "첫 화면으로 가는 길을 보여 줘요")]
+        see = [("/?state=offline#chatgpt", "인터넷이 끊겼을 때", "그 서비스 탓이 아니라고 말하고 인터넷을 고치는 차례를 알려 줘요"), ("/?state=blocked#chatgpt", "이 기기에서만 안 닿을 때", "회사는 정상이라고 적고 와이파이, 회사 망, VPN을 보게 해요"), ("/?state=noask#chatgpt", "상태 페이지가 대답하지 않을 때", "이 기기에서 닿는지만으로 답하고 상태 페이지를 직접 여는 링크를 줘요"), ("/s/cursor/", "묻는 것을 막아 둔 곳", "못 물어본다고 적고 이 기기에서 닿는지를 보여 줘요"), ("/?state=nosound#month", "소리를 못 받았을 때", "달력의 검은 단추를 누르면 그림만 흘러요"), ("/?state=stale", "새 기록을 나흘 넘게 못 읽었을 때", "맨 위에 읽은 날짜를 적어요"), ("/meeting/", "고장 기록이 없는 곳", "0시간이 아니라 '기록 없음'과 까닭을 적어요"), ("/404.html", "없는 주소를 열었을 때", "첫 화면으로 가는 길을 보여 줘요")]
         body += '<h2>잘 안 될 때는 이렇게 보여요</h2><ul class="facts">' + "".join(f'<li><a href="{self.u(a)}">{e(b)}</a> <span class="k">{e(c_)}</span></li>' for a, b, c_ in see) + "</ul>"
         miss = [(k, v) for k, v in incidents["records"].items() if not v.get("since") or not v["ok"]]
         if miss:
             cover = {r["id"]: r["covers"] for r in rows_of("records.csv")}
             body += "<h2>못 읽은 곳</h2><ul class=\"facts\">" + "".join(f"<li>{e(cover.get(k, k))} <span class=\"small\">{e(v['why'])}</span></li>" for k, v in miss) + "</ul>"
-        self.page("/how/", f"세는 법 | {NAME}", "회사가 스스로 올린 고장 글을 어떻게 읽고 시간으로 세는지, 이 숫자로 알 수 없는 것은 무엇인지 적었어요.", body, "how", cls="cat")
+        self.page("/how/", f"세는 법 | {NAME}", "지금 고장인지 어떻게 물어보는지, 회사가 스스로 올린 고장 글을 어떻게 시간으로 세는지, 이 숫자로 알 수 없는 것은 무엇인지 적었어요.", body, "how", cls="cat")
 
     def write(self, incidents):
         if DIST.exists():
@@ -875,10 +899,15 @@ class Site:
         self.said_page()
         self.now_page()
         self.how(incidents)
-        app = {"name": NAME, "short_name": "고장 안 나요?", "lang": "ko", "description": "갑자기 안 될 때, 지금 고장 난 곳과 대신 쓸 곳", "start_url": self.u("/now/"), "scope": self.u("/"), "display": "standalone", "background_color": "#ffffff", "theme_color": "#ffffff",
+        app = {"name": NAME, "short_name": "나만 안 돼요?", "lang": "ko", "description": "회사 고장인지 내 인터넷인지 바로 가려내고, 대신 쓸 곳을 열어요", "start_url": self.u("/"), "scope": self.u("/"), "display": "standalone", "background_color": "#ffffff", "theme_color": "#ffffff",
                "icons": [{"src": self.u(f"/icon-{n}.png"), "sizes": f"{n}x{n}", "type": "image/png", "purpose": "any maskable"} for n in (192, 512)],
-               "shortcuts": [{"name": "지금 고장 난 곳", "url": self.u("/now/")}, {"name": "AI 추천대로 일한 한 달", "url": self.u("/")}]}
+               "shortcuts": [{"name": "지금 고장 난 곳", "url": self.u("/now/")}, {"name": "AI 추천대로 일한 한 달", "url": self.u("/") + "#month"}]}
         (DIST / "manifest.webmanifest").write_text(json.dumps(app, ensure_ascii=False), encoding="utf-8")
+        # 인터넷이 끊겨도 열리게. 첫 화면과 거기 필요한 것만 미리 담고, 나머지는 열어 본 쪽만 담는다
+        keep = [self.u("/"), self.file("style.css"), self.file("only.js"), self.file("app.js"), self.file("month.js"), self.file("song.js"), self.u("/manifest.webmanifest")] + [self.u("/static/" + f.name) for f in sorted((DIST / "static").glob("*.woff2"))]
+        sw = (ROOT / "static/sw.js").read_text(encoding="utf-8").replace("__BASE__", self.u("/")).replace("__KEEP__", json.dumps(keep)).replace("__VER__", hashlib.sha256((json.dumps(keep) + self.w.at.isoformat()).encode()).hexdigest()[:8])
+        (DIST / "sw.js").write_text(sw, encoding="utf-8")
+        (DIST / "static/sw.js").unlink()
         d = self.w.at.date().isoformat()
         sm = "".join(f"<url><loc>{e(self.origin + p)}</loc><lastmod>{d}</lastmod></url>" for p in self.pages)
         (DIST / "sitemap.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{sm}</urlset>', encoding="utf-8")

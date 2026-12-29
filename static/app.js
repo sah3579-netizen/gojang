@@ -130,7 +130,6 @@
     tip.innerHTML = `<b>${dayOf(p)} ${p % 24}시</b> ` + (here.length ? here.slice(0, 2).map(i => i[4] ? `<a href="${esc(i[4])}" rel="noopener" lang="en">${esc(i[3])}</a>` : esc(i[3])).join(", ") + (here.length > 2 ? ` 밖에 ${here.length - 2}건` : "") : p < r.k || p >= r.z ? "이 시간은 기록을 못 읽어서 몰라요." : "걸려 있던 고장 글이 없어요.");
   };
 
-  // ---- 지금 괜찮은지 상태 페이지에 묻기 ----
 
   // ---- 갱신 2주 전 알림 (달력 파일) ----
   const ics = $("#ics");

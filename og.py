@@ -87,16 +87,13 @@ def only(path, names):
 
 
 def icon(path, size):
-    """홈 화면과 탭에 쓰는 표시: 달력에 빨간 날 하나."""
+    """홈 화면과 탭에 쓰는 표시: 아홉 칸 가운데 한 칸만 빨강. 나만 안 돼요?"""
     k = size / 192
     im = Image.new("RGB", (size, size), "white")
     d = ImageDraw.Draw(im)
-    box = lambda x, y, w, h, c: d.rectangle((x * k, y * k, (x + w) * k - 1, (y + h) * k - 1), fill=c)
-    box(38, 40, 116, 18, INK)
-    for r in range(3):
-        for c in range(3):
-            red = (r, c) == (1, 1)
-            box(38 + c * 40, 64 + r * 30, 36, 26, RED if red else (207, 213, 218))
+    for n in range(9):
+        x, y = 34 + n % 3 * 44, 34 + n // 3 * 44
+        d.rectangle((x * k, y * k, (x + 36) * k - 1, (y + 36) * k - 1), fill=RED if n == 4 else INK)
     im.save(path, optimize=True)
 
 
