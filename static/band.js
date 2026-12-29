@@ -231,7 +231,7 @@
     if (one.hidden) return;
     const s = seats[b.i], to = s.items[b.p];
     one.innerHTML = `${esc(s.x.name)}만 ${esc(to.name)}${ro(to.name)} 바꾸면 <i>${n}→${b.m}시간</i>`;
-    one.onclick = () => { set(picks.map((o, j) => j === b.i ? b.p : o)); now.innerHTML = `${esc(s.ins)} 자리에 ${esc(to.name)}${jo(to.name, "을", "를")} 앉혔어요. ${n}시간에서 <b>${b.m}시간</b>으로 줄었어요. 들어 보세요.`; btn.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" }); };
+    one.onclick = () => { set(picks.map((o, j) => j === b.i ? b.p : o)); now.innerHTML = `${esc(s.ins)} 자리에 ${esc(to.name)}${jo(to.name, "을", "를")} 앉혔어요. ${n}시간에서 <b>${b.m}시간</b>으로 줄었어요.${!s.sum[HOURS] && !work && s.rec.w ? ` ${esc(to.name)}${jo(to.name, "이", "가")} 마지막으로 고장 글을 올린 날은 ${esc(s.rec.w.replace(`${D.start.slice(0, 4)}년 `, ""))}이에요.` : " 들어 보세요."}`; btn.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" }); };
   };
   const calmBest = () => { swap(); if (!least) return; const b = best(), same = seats.every((s, i) => s.pick === b[i]); const n = union(), m = sum(same ? first : b); least.innerHTML = `${same ? "처음대로" : "다 바꾸면"} <i>${n === m ? n : `${n}→${m}`}시간</i>`; least.dataset.to = same ? "first" : "best"; };
   seats.forEach(s => { sit(s); const sel = $("select", s.el); if (sel) sel.onchange = () => set(seats.map(o => o === s ? +sel.value : o.pick)); });

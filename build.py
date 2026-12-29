@@ -451,7 +451,7 @@ class Site:
                 rec = s["rec"]
                 if not rec:
                     continue
-                recs[s["key"]] = {"k": rec["known"], "z": rec["last"], "b": rec["before"], "url": self.stat(s), "l": live(s["src"]), "c": self.covers(s),
+                recs[s["key"]] = {"k": rec["known"], "z": rec["last"], "b": rec["before"], "url": self.stat(s), "l": live(s["src"]), "w": f'{day(rec["newest"]).year}년 {md(day(rec["newest"]))}' if rec["newest"] else "", "c": self.covers(s),
                                      "h": [[h["a"], h["b"], h["k"], h["t"], h["u"], range_text(h, self.w)] for h in rec["hits"]]}
                 items.append({"id": s["id"], "name": s["name"], "en": s["en"], "n": r["n"], "r": s["key"], "gr": f'{GR}/e/{urllib.parse.quote(r["slug"])}', "side": beside(c, r), "page": self.link(s), "st": self.praised(c, s)})
             cats.append({"name": c["name"], "total": c["answers"], "url": self.u(f'/{c["key"]}/'), "items": items})
