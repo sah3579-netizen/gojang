@@ -81,7 +81,7 @@
     out.gain.value = D.one ? .75 : 1.3; roof.threshold.value = -6; roof.knee.value = 6; roof.ratio.value = 12; roof.attack.value = .002; roof.release.value = .1; out.connect(roof); roof.connect(ctx.destination);
     files.forEach(([file, s]) => {
       const src = ctx.createBufferSource(), g = ctx.createGain(), vol = ctx.createGain(), low = .16; let to = vol;
-      vol.gain.value = s ? .42 + .62 * share(s) : 1;               // AI가 많이 부른 곳일수록 크게
+      vol.gain.value = s ? .42 + .62 * share(s) : 1;               // AI 답에 많이 나온 곳일수록 크게
       src.buffer = got[file]; src.connect(g); g.connect(vol);
       if (ctx.createStereoPanner && s) { to = ctx.createStereoPanner(); to.pan.value = PAN[s.n]; vol.connect(to); }
       to.connect(out);
@@ -110,7 +110,7 @@
       if (!s.x) continue;
       const off = !!s.on[h];
       if (off !== s.off) { s.off = off; s.el.classList.toggle("off", off); if (!off) $(".ic svg", s.el).style.animationDelay = `-${(t % .5).toFixed(3)}s`; }
-      $(".h b", s.el).textContent = s.sum[h + 1];
+      if (!hush) $(".h b", s.el).textContent = s.sum[h + 1];      // 소리 없이 훑을 때는 다 센 숫자를 그대로 둔다
       if (off) { const i = s.rec.h.filter(i => i[0] <= h && h < i[1]).sort((a, b) => b[1] - b[0] - (a[1] - a[0]))[0]; if (i && i[1] - i[0] >= 3 && (!fresh || i[1] - i[0] > fresh.long)) fresh = { long: i[1] - i[0], say: s.x.st > 2 && !D.one ? `AI가 ‘안정적’이라던 ${esc(s.x.name)} ${esc(s.ins)}${jo(s.ins, "이", "가")} 빠졌어요.` : `${esc(s.x.name)} ${esc(s.ins)}${jo(s.ins, "이", "가")} 빠졌어요. ‘${esc(i[2])}’ 고장` }; }
     }
     if (hush) return;
@@ -188,14 +188,52 @@
     s.el.append(what);
   });
 
+  // ---- 지금도 다 연주하고 있는지: 상태 페이지에 바로 묻는다 ----
+  const ask = $("#ask"), still = $("#still"), NUM = ["", "한", "두", "세", "네", "다섯", "여섯", "일곱", "여덟", "아홉", "열"], ASK = ask && ask.textContent;
+  const edge = $(".axis span:last-child"), today = edge?.textContent;       // 악보의 오른쪽 끝
+  let asked = 0;
+  const hush = () => { if (!ask) return; asked++; edge.textContent = today; edge.classList.remove("on"); seats.forEach(s => s.el.classList.remove("ok", "bad", "na")); still.hidden = true; ask.disabled = false; ask.textContent = ASK; };
+  if (ask) ask.onclick = async () => {
+    hush();
+    const me = asked, who = seats.filter(s => s.x); let n = 0;
+    if (!who.length) return;
+    ask.disabled = true; ask.textContent = `상태 페이지 ${who.length}곳에 묻는 중`;
+    const got = await Promise.all(who.map(async s => {
+      let a = null;
+      try { a = await askNow(s.rec); } catch { /* 못 물어본 곳은 직접 열어 보게 한다 */ }
+      if (me === asked) { s.el.classList.add(!a ? "na" : a.state === "none" ? "ok" : "bad"); ask.textContent = `상태 페이지 ${who.length}곳에 묻는 중 ${++n}`; }
+      return [s, a];
+    }));
+    if (me !== asked) return;
+    const link = s => `<a href="${esc(s.rec.url)}" rel="noopener">${esc(s.x.name)}</a>`, bad = got.filter(([, a]) => a && a.state !== "none"), na = got.filter(([, a]) => !a), ok = who.length - bad.length - na.length, last = l => l.at(-1)[0].x.name;
+    edge.textContent = "지금"; edge.classList.add("on");
+    still.className = "still " + (bad.length ? "bad" : ok ? "ok" : ""); still.hidden = false;
+    still.innerHTML = `${askedAt()}에 물었어요. ` + bad.map(([s, a]) => `<b>${link(s)} 상태 페이지에 ‘${a.word}’${jo(a.word, "이라고", "라고")} 떠 있어요.</b> `).join("")
+      + (ok ? ok === who.length ? `${NUM[ok]} 곳 모두 지금은 정상이라고 해요.` : `${bad.length ? "나머지 " : ""}${NUM[ok]} 곳은 지금 정상이라고 해요.` : "") + (na.length ? ` ${na.map(([s]) => link(s)).join(", ")}${jo(last(na), "은", "는")} 직접 열어 봐야 해요.` : "");
+    ask.disabled = false; ask.textContent = "다시 물어보기";
+  };
+
   // ---- 자리 바꾸기, 보내기 ----
   const KEY = "gojang-band", first = seats.map(s => s.pick);
   const ids = () => seats.map(s => s.x ? s.x.id : "no").join("+");
   const keep = () => { if (B.fixed) return; const same = seats.every((s, i) => s.pick === first[i]); history.replaceState(null, "", same ? location.pathname + location.search : "#" + ids()); try { same ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, ids()); } catch { /* 저장이 막힌 브라우저 */ } };
-  const set = picks => { end(false); picks.forEach((p, i) => { seats[i].pick = p; sit(seats[i]); show(seats[i]); }); now.innerHTML = rest(); keep(); calmBest(); };
+  const set = picks => { end(false); hush(); picks.forEach((p, i) => { seats[i].pick = p; sit(seats[i]); show(seats[i]); }); now.innerHTML = rest(); keep(); calmBest(); };
   const sum = picks => { const on = new Uint8Array(HOURS); picks.forEach((p, i) => { const x = seats[i].items[p]; if (x) cells(D.recs[x.r]).forEach((v, h) => { on[h] |= v; }); }); return on.reduce((n, v) => n + v, 0); };
   const best = () => seats.map(s => s.items.map((x, i) => [i, D.recs[x.r]]).filter(([, r]) => r.z - r.k >= 624).map(([i, r]) => [i, cells(r).reduce((n, v) => n + v, 0)]).sort((a, b) => a[1] - b[1] || a[0] - b[0])[0]?.[0] ?? s.pick);
-  const calmBest = () => { if (!least) return; const b = best(), same = seats.every((s, i) => s.pick === b[i]); const n = union(), m = sum(same ? first : b); least.innerHTML = `${same ? "AI가 많이 부른 곳으로 되돌리기" : "덜 빠지는 곳으로 바꿔 듣기"} <i>${n === m ? n : `${n}→${m}`}시간</i>`; least.dataset.to = same ? "first" : "best"; };
+  const ro = w => { const k = w.charCodeAt(w.length - 1) - 0xAC00; return k >= 0 && k < 11172 && ![0, 8].includes(k % 28) ? "으로" : "로"; };
+  // 한 자리만 바꿔서 가장 많이 줄이는 길
+  const one = $("#one");
+  const swap = () => {
+    if (!one) return;
+    const n = union(), picks = seats.map(s => s.pick); let b = null;
+    seats.forEach((s, i) => s.x && s.items.forEach((x, p) => { const r = D.recs[x.r]; if (p === s.pick || r.z - r.k < 624) return; const m = sum(picks.map((o, j) => j === i ? p : o)); if (!b || m < b.m) b = { i, p, m }; }));
+    one.hidden = !b || n - b.m < 3;
+    if (one.hidden) return;
+    const s = seats[b.i], to = s.items[b.p];
+    one.innerHTML = `${esc(s.x.name)}만 ${esc(to.name)}${ro(to.name)} 바꾸면 <i>${n}→${b.m}시간</i>`;
+    one.onclick = () => { set(picks.map((o, j) => j === b.i ? b.p : o)); now.innerHTML = `${esc(s.ins)} 자리에 ${esc(to.name)}${jo(to.name, "을", "를")} 앉혔어요. ${n}시간에서 <b>${b.m}시간</b>으로 줄었어요. 들어 보세요.`; btn.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" }); };
+  };
+  const calmBest = () => { swap(); if (!least) return; const b = best(), same = seats.every((s, i) => s.pick === b[i]); const n = union(), m = sum(same ? first : b); least.innerHTML = `${same ? "처음대로" : "다 바꾸면"} <i>${n === m ? n : `${n}→${m}`}시간</i>`; least.dataset.to = same ? "first" : "best"; };
   seats.forEach(s => { sit(s); const sel = $("select", s.el); if (sel) sel.onchange = () => set(seats.map(o => o === s ? +sel.value : o.pick)); });
   if (least) least.onclick = () => { const was = union(); set(least.dataset.to === "first" ? first : best()); now.innerHTML = `${was}시간에서 <b>${union()}시간</b>으로 ${union() < was ? "줄었어요. 들어 보세요." : "돌아왔어요."}`; btn.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" }); };
   const wb = $("#work");

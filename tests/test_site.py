@@ -135,7 +135,7 @@ class Pages(unittest.TestCase):
             self.assertIn("네 주", t)
 
     def test_dots_match_the_written_number(self):
-        """화면이 켜는 점의 수와 글로 적은 시간이 같다."""
+        """처음 받은 글에 켜져 있는 점, 화면이 켜는 점, 글로 적은 시간이 모두 같다."""
         seen = 0
         for f, t in self.html.items():
             if f.parent.parent.name != "s":
@@ -143,7 +143,8 @@ class Pages(unittest.TestCase):
             d = json.loads(re.search(r'id="d">(.*?)</script>', t, re.S).group(1))
             (r,) = d["recs"].values()
             on = {h for i in r["h"] for h in range(i[0], i[1])}
-            self.assertEqual(len(on), int(re.search(r"고장 글이 <b>(\d+)시간</b>", t).group(1)), f)
+            self.assertEqual(len(on), int(re.search(r'<span id="n">(\d+)</span>', t).group(1)), f)
+            self.assertEqual(len(on), re.search(r'id="lit" d="([^"]*)"', t).group(1).count("h0"), f)
             self.assertTrue(all(0 <= h < 720 for h in on))
             seen += 1
         self.assertGreater(seen, 20)
@@ -162,6 +163,30 @@ class Pages(unittest.TestCase):
                 on |= h
             if on:
                 self.assertEqual(len(on), int(re.search(r"720시간 가운데 <b>(\d+)시간", t).group(1)))
+
+    def test_one_swap_is_the_best_single_swap(self):
+        """'하나만 바꾸면'의 시간이, 열 자리에서 한 자리만 바꾸는 모든 경우 가운데 가장 짧다."""
+        t = (DIST / "index.html").read_text(encoding="utf-8")
+        a, b, n, m = re.search(r'id="one">(.+?)만 (.+?)(?:으로|로) 바꾸면 <i>(\d+)→(\d+)시간', t).groups()
+        d = json.loads(re.search(r'id="d">(.*?)</script>', t, re.S).group(1))
+        on = lambda x: {h for i in d["recs"][x["r"]]["h"] for h in range(i[0], i[1])}
+        whole = lambda x: d["recs"][x["r"]]["z"] - d["recs"][x["r"]]["k"] >= 624
+        seats = [c["items"] for c in d["cats"]]
+        every = {(s[0]["name"], x["name"]): len(set().union(on(x), *[on(o[0]) for j, o in enumerate(seats) if j != i])) for i, s in enumerate(seats) for x in s[1:] if whole(x)}
+        self.assertEqual(every[a, b], int(m))
+        self.assertEqual(min(every.values()), int(m))
+        self.assertLess(int(m), int(n))
+
+    def test_where_to_ask_now(self):
+        """지금 괜찮은지 물을 길이 서비스마다 있거나, 없으면 직접 열어 볼 링크가 있다."""
+        for f, t in self.html.items():
+            if 'id="d">' in t:
+                for r in json.loads(re.search(r'id="d">(.*?)</script>', t, re.S).group(1))["recs"].values():
+                    if "l" in r:
+                        self.assertRegex(r["l"], r"^(page|slack|better|google:.+)?$", f)
+                        self.assertTrue(r["url"].startswith("https://"), f)
+            if f.parent.parent.name == "s":
+                self.assertRegex(t, r'id="still" role="status">[^<]*<a href="https://', f)
 
     def test_calmer_choice_is_really_calmer(self):
         t = (DIST / "index.html").read_text(encoding="utf-8")
@@ -186,7 +211,7 @@ class Pages(unittest.TestCase):
                 self.assertIn(f'https://www.genrank.com/ko-kr/q/{q["slug"]}"', t)
 
     def test_a_link_to_the_source_beside_every_count(self):
-        """AI가 부른 수가 적힌 줄마다 그 자료가 나온 GenRank.com 쪽으로 가는 링크가 있다."""
+        """AI 답에 나온 수가 적힌 줄마다 그 자료가 나온 GenRank.com 쪽으로 가는 링크가 있다."""
         for f, t in self.html.items():
             for li in re.findall(r"<li>(?:(?!</li>).)*?\d+/\d+</span>.*?</li>", t, re.S) + re.findall(r'<li class="seat[^"]*".*?</li>', t, re.S):
                 self.assertRegex(li, r'href="https://www\.genrank\.com/ko-kr/e/', f)
@@ -210,12 +235,13 @@ class Pages(unittest.TestCase):
             self.assertIn(n, {len(v) for v in by.values()})
 
     def test_all_of_mine(self):
-        """내 것만: AI가 품목마다 가장 많이 부른 것을 합친 시간이 화면의 점과 같다."""
+        """내 것만: 품목마다 AI 답에 가장 많이 나온 것을 합친 시간이 화면의 점과 같다."""
         t = (DIST / "mine/index.html").read_text(encoding="utf-8")
         d = json.loads(re.search(r'id="d">(.*?)</script>', t, re.S).group(1))
         item = {i["id"]: i for i in d["items"]}
         on = {h for i in d["first"] for a, b, *_ in d["recs"][item[i]["r"]]["h"] for h in range(a, b)}
         self.assertEqual(len(on), int(re.search(r'id="n2">(\d+)시간', t).group(1)))
+        self.assertEqual(len(on), re.search(r'id="lit" d="([^"]*)"', t).group(1).count("h0"))
         self.assertGreater(len(d["first"]), 5)
         self.assertEqual(set(re.findall(r'data-i="([^"]+)"', t)), set(item))
 
