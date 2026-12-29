@@ -26,18 +26,20 @@ KST = dt.timezone(dt.timedelta(hours=9))
 HOLIDAY = {"2026-12-25", "2027-01-01"}
 e = html.escape
 
-KINDS = [(k, re.compile(p, re.I)) for k, p in (
-    ("로그인", r"log ?-?in|sign ?-?in|sign ?-?up|\bauth|\bsso\b|로그인|인증"),
+KINDS = [(k, re.compile(p, re.I)) for k, p in (      # 제목에 먼저 맞는 것 하나. 위에서 아래로
+    ("로그인", r"log ?-?in|logging in|sign ?-?in|sign ?-?up|\bauth|\bsso\b|password|로그인|인증"),
     ("결제", r"purchas|billing|payment|checkout|\bcredits?\b|subscription|결제|정산"),
-    ("통화와 회의", r"\bcall|audio|video|webinar|meeting|voice|phone|통화|회의"),
+    ("그림과 영상 만들기", r"(video|image)s? (and (video|image) )?generation|avatar|video export"),
+    ("통화와 회의", r"calling|(in|out)bound calls?|call (drops|quality)|calls are not|phone|webinar|meeting|\baudio|\bvoice|통화|회의"),
     ("메일과 알림", r"e-?mail|notification|\bsms\b|알림|메일|문자"),
     ("검색", r"search|검색"),
-    ("파일과 그림", r"\bfiles?\b|image|upload|download|attachment|\bmedia\b|파일|이미지|업로드"),
-    ("자동화와 연동", r"automation|integration|connector|webhook|\bimports?\b|\bsync|trigger|\bzaps?\b|workflow|\bmcp\b|연동|자동화"),
-    ("개발자 기능", r"\bapis?\b|\bsdk\b|deploy|\bbuilds?\b|\bactions\b|runner|pull request|codespace|database|\bgit\b"),
-    ("AI 답변", r"\bmodels?\b|\bgpt|chatgpt|claude|gemini|copilot|\bai\b|responses?\b|\bagents?\b|\bcodex\b"),
-    ("느려짐", r"slow|latenc|delay|degraded|performance|지연|느림"),
-    ("접속 안 됨", r"outage|unavailable|\bdown\b|unable|not loading|load|error|접속|장애|오류"),
+    ("파일", r"\bfiles?\b|\bimages?\b|upload|download|attachment|\bmedia\b|\blfs\b|파일|이미지|업로드"),
+    ("자동화와 연동", r"automation|integration|connector|webhook|\bimports?\b|\bsync|trigger|\bzaps?\b|workflow|\bmcp\b|outlook|연동|자동화"),
+    ("개발자 기능", r"\bapis?\b|\bsdk\b|deploy|\bbuilds?\b|github actions|with actions|runner|pull request|\bprs?\b|codespace|database|\bgit\b|clones|code scanning"),
+    ("AI 답변", r"\bmodels?\b|gpt|codex|claude|fable|mythos|gemini|copilot|grok|composer|\bai\b|\bagents?\b|completion"),
+    ("느려짐", r"slow|latenc|delay|degrad|degred|performance|지연|느림"),
+    ("급한 점검", r"maintenance|security release|vulnerab"),
+    ("접속과 오류", r"outage|unavailab|\bdown\b|unable|load|error|access|connecti|disruption|availab|incident with|services|platform|접속|장애|오류"),
 )]
 
 

@@ -68,7 +68,8 @@ class Hours(unittest.TestCase):
         self.assertEqual((r["hours"], r["top"], r["rest"]), (74, 72, 3))
 
     def test_kind(self):
-        for t, k in (("Users unable to log in", "로그인"), ("Elevated errors on Claude Opus", "AI 답변"), ("Zoom Phone call quality", "통화와 회의"), ("Email notifications delayed", "메일과 알림"), ("Something odd", "그 밖")):
+        for t, k in (("Users unable to log in", "로그인"), ("Elevated errors on Claude Opus", "AI 답변"), ("Zoom Phone call quality", "통화와 회의"), ("Some plugin API calls are failing", "개발자 기능"), ("Kling video generations failing", "그림과 영상 만들기"),
+                     ("Slower response in some helpdesks", "느려짐"), ("Email notifications delayed", "메일과 알림"), ("Something odd", "그 밖")):
             self.assertEqual(build.kind(t), k, t)
 
 
