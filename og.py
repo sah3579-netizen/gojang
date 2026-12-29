@@ -79,7 +79,7 @@ def draw(site, out):
     ask = ("30일 720시간", "몇 시간일까?")
     some = next(r["s"]["rec"] for r in c0["rows"] if r["s"]["rec"])
     top = lambda c: next(r for r in c["rows"] if r["s"]["rec"])
-    score(out / "home.png", "AI가 1등으로 추천한 곳들이 연주하는", "지난 30일, 30초 노래", [(top(c)["s"]["name"], SEAT[c["key"]], top(c)["s"]["rec"]) for c in site.data if any(r["s"]["rec"] for r in c["rows"])])
+    score(out / "home.png", "AI가 많이 추천한 서비스들이 연주하는", "지난 30일, 30초 노래", [(top(c)["s"]["name"], SEAT[c["key"]], top(c)["s"]["rec"]) for c in site.data if any(r["s"]["rec"] for r in c["rows"])])
     card(out / "facts.png", "AI가 부른 횟수와 고장 시간을 나란히", "이번에 알게 된 것", some["cells"], under=ask, known=some["known"])
     card(out / "how.png", "회사가 스스로 올린 고장 글을 시간으로", "이렇게 세요", some["cells"], under=ask, known=some["known"])
     first, n = site.stack()

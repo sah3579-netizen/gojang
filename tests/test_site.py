@@ -92,6 +92,15 @@ class Merge(unittest.TestCase):
         c = self.make([("o", "One", 9), ("p", "One Pro", 4)], {"r1": rec()})
         self.assertEqual(c["rows"][0]["n"], 9)
 
+    def test_other_products_of_the_same_company_are_left_out(self):
+        week = {"categories": {"a": {"questions": [{"slug": "q", "text": "t", "answers": 24, "names": [{"slug": "c", "name": "Chat", "n": 9}, {"slug": "k", "name": "Kode", "n": 8}]}]}}}
+        base = {"en": "", "record": "r"}
+        services = [{"id": "chat", "name": "챗", "match": "Chat", "own": "Chat", "other": "Kode|API", **base}, {"id": "kode", "name": "코드", "match": "Kode", "own": "Kode", "other": "Chat|API", **base}]
+        items = [["1", "2026-12-01T00:00Z", "2026-12-01T03:00Z", "Errors in Chat", ""], ["2", "2026-12-02T00:00Z", "2026-12-02T05:00Z", "Kode is slow", ""], ["3", "2026-12-03T00:00Z", "2026-12-03T01:00Z", "Errors in Kode and Chat", ""],
+                 ["4", "2026-12-04T00:00Z", "2026-12-04T02:00Z", "Elevated errors", ""], ["5", "2026-12-05T00:00Z", "2026-12-05T09:00Z", "API usage page", ""], ["6", "2026-12-06T00:00Z", "2026-12-08T00:00Z", "PHP security release", ""]]
+        c = build.merge([{"key": "a", "name": "품목", "genrank": ["x"], "questions": ["q"]}], week, services, [{"id": "r"}], {"records": {"r": {**rec(), "items": items}}}, self.w)[0]
+        self.assertEqual({r["s"]["id"]: r["s"]["rec"]["hours"] for r in c["rows"]}, {"chat": 3 + 1 + 2, "kode": 5 + 1 + 2})
+
     def test_empty_category(self):
         c = self.make([], {})
         self.assertEqual((c["rows"], build.facts(c)), ([], []))
@@ -143,7 +152,7 @@ class Pages(unittest.TestCase):
         """밴드의 빈칸, 소리를 끄는 시간, 글로 적은 시간이 모두 같다."""
         for t in (t for t in self.html.values() if 'id="band"' in t):
             d = json.loads(re.search(r'id="d">(.*?)</script>', t, re.S).group(1))
-            on, rows = set(), re.findall(r'<li class="seat".*?</li>', t, re.S)
+            on, rows = set(), re.findall(r'<li class="seat[^"]*".*?</li>', t, re.S)
             self.assertEqual(len(rows), len(d["band"]["seats"]))
             for s, li in zip(d["band"]["seats"], rows):
                 h = {x for a, b, *_ in d["recs"][d["cats"][s["c"]]["items"][s["pick"]]["r"]]["h"] for x in range(a, b)}
@@ -169,7 +178,7 @@ class Pages(unittest.TestCase):
     def test_a_link_to_the_source_beside_every_count(self):
         """AI가 부른 수가 적힌 줄마다 그 자료가 나온 GenRank.com 쪽으로 가는 링크가 있다."""
         for f, t in self.html.items():
-            for li in re.findall(r"<li>(?:(?!</li>).)*?\d+/\d+</span>.*?</li>", t, re.S) + re.findall(r'<li class="seat".*?</li>', t, re.S):
+            for li in re.findall(r"<li>(?:(?!</li>).)*?\d+/\d+</span>.*?</li>", t, re.S) + re.findall(r'<li class="seat[^"]*".*?</li>', t, re.S):
                 self.assertRegex(li, r'href="https://www\.genrank\.com/ko-kr/e/', f)
 
     def test_quotes_are_said_word_for_word(self):

@@ -23,7 +23,7 @@
   const union = () => { let n = 0; for (let h = 0; h < HOURS; h++) n += seats.some(s => s.on[h]); return n; };
   const show = s => {
     const el = s.el, x = s.x, d = s.out.map(([a, b]) => `M${a} 0h${Math.max(2, b - a)}v40H${a}z`).join("");
-    el.classList.toggle("none", !x);
+    el.classList.toggle("none", !x); el.classList.toggle("long", !!x && x.name.length > 6);
     $(".who b", el).textContent = x ? x.name : "안 써요";
     const sel = $("select", el); if (sel) sel.value = s.pick;
     all(".out, clipPath path", el).forEach(p => p.setAttribute("d", d));
@@ -57,8 +57,8 @@
     return b;
   };
   const play = files => {
-    const T = ctx.currentTime + .12, out = ctx.createDynamicsCompressor(), nodes = [];
-    out.threshold.value = -5; out.ratio.value = 8; out.attack.value = .002; out.release.value = .12; out.connect(ctx.destination);
+    const T = ctx.currentTime + .12, out = ctx.createGain(), roof = ctx.createDynamicsCompressor(), nodes = [];
+    out.gain.value = D.one ? .78 : 1.08; roof.threshold.value = -6; roof.knee.value = 6; roof.ratio.value = 12; roof.attack.value = .002; roof.release.value = .1; out.connect(roof); roof.connect(ctx.destination);
     files.forEach(([file, s]) => {
       const src = ctx.createBufferSource(), g = ctx.createGain(), low = .16; let to = g;
       src.buffer = got[file]; src.connect(g);
@@ -99,6 +99,7 @@
 
   const end = done => {
     turn++; live?.stop(); live = null;
+    what.remove();
     box.classList.remove("live"); box.style.removeProperty("--p");
     seats.forEach(s => { s.off = false; s.el.classList.remove("off"); if (s.x) $(".h b", s.el).textContent = s.sum[HOURS]; });
     btn.textContent = done ? "다시 듣기" : B.label; btn.classList.remove("busy");
@@ -108,6 +109,7 @@
     if (live || btn.classList.contains("busy")) return end(false);
     const me = ++turn, files = D.one ? [[0, null], [1, seats[0]]] : seats.filter(s => s.x).map(s => [s.n + 1, s]);
     if (!files.length) return;
+    what.remove();
     btn.classList.add("busy"); btn.textContent = "악기 부르는 중"; told = ""; hold = 0;
     const slow = setTimeout(() => { if (me === turn) note("연결이 느려서 악기를 아직 부르고 있어요. 다시 누르면 그만둬요."); }, 3500);
     let sound = null;
@@ -139,13 +141,24 @@
   };
   btn.onclick = start;
 
+  // ---- 빨간 칸 누르기: 무슨 일이었는지 ----
+  const what = document.createElement("p"); what.className = "what"; what.setAttribute("role", "status");
+  seats.forEach(s => $(".part", s.el).onclick = e => {
+    if (live || !s.x) return;
+    const r = e.currentTarget.getBoundingClientRect(), h = (e.clientX - r.left) / r.width * HOURS, gap = i => Math.max(i[0] - h, h - i[1], 0);
+    const i = [...s.rec.h].sort((a, b) => gap(a) - gap(b) || (b[1] - b[0]) - (a[1] - a[0]))[0];
+    what.innerHTML = !i || gap(i) > 14 ? (h < s.rec.k || h > s.rec.z ? `${dayOf(Math.min(HOURS - 1, Math.max(0, h)))}은 기록을 못 읽어서 몰라요.` : `${dayOf(Math.min(HOURS - 1, Math.max(0, h)))}에는 걸려 있던 고장 글이 없어요.`)
+      : `<b>${i[1] - i[0]}시간</b> ${esc(i[5])}, ‘${esc(i[2])}’ 고장. ` + (i[4] ? `<a href="${esc(i[4])}" rel="noopener" lang="en">${esc(i[3])}</a>` : esc(i[3]));
+    s.el.append(what);
+  });
+
   // ---- 자리 바꾸기, 보내기 ----
   const KEY = "gojang-band", first = seats.map(s => s.pick);
   const ids = () => seats.map(s => s.x ? s.x.id : "no").join("+");
   const keep = () => { if (B.fixed) return; const same = seats.every((s, i) => s.pick === first[i]); history.replaceState(null, "", same ? location.pathname + location.search : "#" + ids()); try { same ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, ids()); } catch { /* 저장이 막힌 브라우저 */ } };
   const set = picks => { end(false); picks.forEach((p, i) => { seats[i].pick = p; sit(seats[i]); show(seats[i]); }); now.innerHTML = rest(); keep(); calmBest(); };
   const best = () => seats.map(s => s.items.map((x, i) => [i, D.recs[x.r]]).filter(([, r]) => r.z - r.k >= 624).map(([i, r]) => [i, spans(r).reduce((n, [a, b]) => n + b - a, 0)]).sort((a, b) => a[1] - b[1] || a[0] - b[0])[0]?.[0] ?? s.pick);
-  const calmBest = () => { if (!least) return; const b = best(), same = seats.every((s, i) => s.pick === b[i]); least.textContent = same ? "AI가 1등으로 부른 곳으로 되돌리기" : "가장 덜 빠지는 곳으로 바꿔 듣기"; least.dataset.to = same ? "first" : "best"; };
+  const calmBest = () => { if (!least) return; const b = best(), same = seats.every((s, i) => s.pick === b[i]); least.textContent = same ? "AI가 많이 부른 곳으로 되돌리기" : "가장 덜 빠지는 곳으로 바꿔 듣기"; least.dataset.to = same ? "first" : "best"; };
   seats.forEach(s => { sit(s); const sel = $("select", s.el); if (sel) sel.onchange = () => set(seats.map(o => o === s ? +sel.value : o.pick)); });
   if (least) least.onclick = () => { const was = union(); set(least.dataset.to === "first" ? first : best()); now.innerHTML = `${was}시간에서 <b>${union()}시간</b>으로 ${union() < was ? "줄었어요. 들어 보세요." : "돌아왔어요."}`; btn.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" }); };
   if (send) send.onclick = async () => {
