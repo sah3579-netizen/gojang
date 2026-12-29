@@ -429,13 +429,12 @@ class Site:
     def page(self, path, title, desc, body, og="home", data=None, cls=""):
         song = "band" in (data or {})
         nav = f'<header class="top"><a class="logo" href="{self.u("/")}">{NAME}</a><nav><a href="{self.u("/mine/")}">내 것만</a><a href="{self.u("/facts/")}">알게 된 것</a><a href="{self.u("/how/")}">세는 법</a></nav></header>'
-        stale = f'<p class="stale" id="stale" hidden>새 기록을 아직 못 읽었어요. {md(self.w.at)}에 읽은 것으로 보여 드려요.</p>'
         foot = (f'<footer><p>고장 기록은 회사가 자기 상태 페이지에 스스로 올린 글이에요. 한 기능만 고장 난 것도 들어 있고, 솔직하게 자주 올리는 곳이 많아 보일 수 있어요. 품질 순위가 아니에요. 광고와 제휴 링크는 없어요.</p>'
                 f'<p>추천 이름과 횟수 출처: <a href="{GR}" rel="noopener">GenRank.com</a>, {self.period()}. 고장 기록은 각 회사의 상태 페이지, {self.w.label}.</p>'
                 f'<p>숫자가 다르면 <a href="{REPO}/issues/new?title={urllib.parse.quote("숫자 고쳐 주세요: ")}" rel="noopener">알려 주세요</a>. 다시 보고 고친 날을 적을게요.</p></footer>')
         blob = f'<script type="application/json" id="d">{json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")}</script>' if data else ""
         doc = (head(title, desc, path, og, self.origin) + f'<link rel="stylesheet" href="{self.file("style.css")}"></head>'
-               f'<body class="{cls}" data-at="{self.w.at.isoformat()}">{DEFS}{band.symbols() if song else ""}{nav}{stale}<main>{body}</main>{foot}{blob}<script src="{self.file("now.js")}" defer></script><script src="{self.file("app.js")}" defer></script>{f'<script src="{self.file("band.js")}" defer></script>' if song else ""}</body></html>')
+               f'<body class="{cls}" data-at="{self.w.at.isoformat()}">{DEFS}{band.symbols() if song else ""}{nav}<main>{body}</main>{foot}{blob}<script src="{self.file("now.js")}" defer></script><script src="{self.file("app.js")}" defer></script>{f'<script src="{self.file("band.js")}" defer></script>' if song else ""}</body></html>')
         f = DIST / path.strip("/") / "index.html"
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_text(doc, encoding="utf-8")

@@ -2,8 +2,11 @@
 (() => {
   const $ = (s, r = document) => r.querySelector(s), all = (s, r = document) => [...r.querySelectorAll(s)];
   // 새 기록을 나흘 넘게 못 읽었으면 알린다 (?state=stale 로 미리 보기)
-  const st = $("#stale"), at = document.body.dataset.at;
-  if (st && at && (Date.now() - Date.parse(at) > 4 * 864e5 || location.search.includes("state=stale"))) st.hidden = false;
+  const at = document.body.dataset.at;
+  if (at && (Date.now() - Date.parse(at) > 4 * 864e5 || location.search.includes("state=stale"))) {
+    const p = document.createElement("p"); p.className = "stale"; p.setAttribute("role", "status");
+    p.textContent = `새 기록을 아직 못 읽었어요. ${+at.slice(5, 7)}월 ${+at.slice(8, 10)}일에 읽은 것으로 보여 드려요.`; $("main").before(p);
+  }
 
   const raw = $("#d");
   if (!raw || !$("#grid")) return;
