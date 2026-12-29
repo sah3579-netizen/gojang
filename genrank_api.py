@@ -35,6 +35,8 @@ def get(path, **params):
                 time.sleep(GAP)
                 return json.load(r)
         except urllib.error.HTTPError as e:
+            if e.code == 429 and b"QUOTA" in e.read():      # 오늘 몫을 다 썼으면 기다려도 소용없다
+                raise GenRankError("오늘 부를 수 있는 횟수를 다 썼어요") from None
             if e.code in (429, 503) and attempt < 3:
                 time.sleep(min(int(e.headers.get("Retry-After") or 20), 90))
                 continue

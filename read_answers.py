@@ -60,27 +60,38 @@ def read(res, find):
             continue
         n += 1
         said = list(lines(t))
-        k += any(OUTAGE.search(s) and not NOT.search(s) for s in said)
+        k += any(talks(s) for s in said)
         m += bool(STABLE.search(t))
         for s in said:
-            kind = ("feature" if NOT.search(s) else "outage") if OUTAGE.search(s) else "stable" if STABLE.search(s) else "rough" if ROUGH.search(s) else None
+            kind = "outage" if talks(s) else "feature" if OUTAGE.search(s) else "stable" if STABLE.search(s) else "rough" if ROUGH.search(s) else None
             if kind:
                 got.append({"k": kind, "ai": name.get(r["model_id"], r["model_id"]), "w": r["week_start"], "ids": [i for i, p in find if p.search(s)], "t": s[:160]})
     return [n, k, m], got
 
 
+def talks(line):
+    """추천한 서비스의 고장을 말하는 문장인가. 고장 접수 기능이나 '선택 장애' 같은 말은 아니다."""
+    return bool(OUTAGE.search(line)) and not NOT.search(line)
+
+
+def save(weeks):
+    OUT.write_text(json.dumps({"weeks": weeks}, ensure_ascii=False, separators=(",", ":")).replace('{"q":"', '\n{"q":"') + "\n", encoding="utf-8")
+
+
 def main():
     slugs = [q for c in json.loads((ROOT / "data/categories.json").read_text(encoding="utf-8")) for q in c["questions"]]
-    old = json.loads(OUT.read_text(encoding="utf-8")) if OUT.exists() else {}
-    if old.get("rule") != RULE:
-        old = {"rule": RULE, "weeks": {}}
+    old = json.loads(OUT.read_text(encoding="utf-8"))["weeks"] if OUT.exists() else {}
     last = dt.date.fromisoformat(api.latest_week())
     want = [(last - dt.timedelta(days=7 * i)).isoformat() for i in range(4)]
+    weeks = {w: old[w] for w in want if w in old}
     find = finder()
     for w in want:
-        have = old["weeks"].get(w, {"q": {}, "lines": []})
+        have = weeks.get(w, {})
+        have = have if have.get("rule") == RULE else {"rule": RULE, "q": {}, "lines": []}      # 찾는 말이 바뀌었으면 그 주를 다시 읽는다
         left = [s for s in slugs if s not in have["q"]]
-        new = api.questions(left) if left and w == want[0] else {}      # 가장 새 주는 질문 50개를 한 번에 준다
+        if not left:
+            continue
+        new = api.questions(left) if w == want[0] else {}      # 가장 새 주는 질문 50개를 한 번에 준다
         for s in left:
             res = new.get(s)
             if not res or res["week_start"] != w:
@@ -88,15 +99,14 @@ def main():
             c, got = read(res, find)
             have["q"][s] = c
             have["lines"] += [{"q": s, **g} for g in got]
-        old["weeks"][w] = have
+        weeks[w] = have
+        save({k: weeks[k] for k in want if k in weeks})        # 한 주를 다 읽을 때마다 남긴다
         print(w, [sum(x[i] for x in have["q"].values()) for i in range(3)])
-    old["weeks"] = {w: old["weeks"][w] for w in want}
-    OUT.write_text(json.dumps(old, ensure_ascii=False, separators=(",", ":")).replace('{"q":"', '\n{"q":"') + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
     try:
         main()
     except api.GenRankError as e:
-        print("AI 답을 못 받았어요:", e, file=sys.stderr)
+        print("::warning::AI 답을 못 받았어요:", e)
         sys.exit(3)

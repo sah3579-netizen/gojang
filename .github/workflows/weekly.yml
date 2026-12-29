@@ -46,7 +46,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           for f in data/status.json data/week.json data/said.json data/incidents.json; do if [ -f "$f" ]; then git add "$f"; fi; done
-          git diff --cached --quiet || (git commit -qm "새로 읽은 자료" && git pull -q --rebase && git push -q)
+          git diff --cached --quiet || (git commit -qm "새로 읽은 자료" && git pull -q --rebase -X theirs && git push -q)
       - name: 자료가 하나도 없으면 멈추기
         run: test -f data/week.json && test -f data/incidents.json
       - run: python3 -m unittest discover -s tests

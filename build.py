@@ -15,6 +15,7 @@ import sys
 import urllib.parse
 
 import band
+from read_answers import talks
 
 ROOT = pathlib.Path(__file__).parent
 DIST = ROOT / "dist"
@@ -228,12 +229,13 @@ def read_said(raw, weeks):
     """AI 답에서 찾은 두 가지 말. 서비스마다 '안정적'이라고 한 답의 수와, 그대로 옮겨도 뜻이 통하는 한 문장."""
     out = {"n": 0, "outage": 0, "stable": 0, "q": {}, "by": {}, "talk": {}}
     for w, v in raw.get("weeks", {}).items():
+        bad = {(l["q"], l["ai"]) for l in v["lines"] if talks(l["t"])}       # 남겨 둔 문장으로 다시 센다
         for q, x in v["q"].items():
             t = out["q"].setdefault(q, [0, 0, 0])
-            for i in range(3):
-                t[i] += x[i]
+            for i, n in enumerate((x[0], sum(b[0] == q for b in bad), x[2])):
+                t[i] += n
         for l in v["lines"]:
-            if l["k"] == "outage":
+            if talks(l["t"]):
                 for i in l["ids"]:
                     out["talk"].setdefault(i, set()).add((l["q"], w, l["ai"]))
             if l["k"] == "stable" and len(l["ids"]) == 1 and re.search("안정적|안정성|안정된", l["t"]):
@@ -676,6 +678,7 @@ class Site:
                 '<li><b>읽기</b> 그 회사가 스스로 여는 상태 페이지의 고장 글을 읽어요. 먼저 그 집의 robots.txt를 보고, 막은 주소는 읽지 않아요. 대부분 구독하라고 열어 둔 피드예요.</li>'
                 '<li><b>세기</b> 첫 글부터 "해결" 글까지를 고장 시간으로 봐요. 한국 시각으로 옮기고, 1분이라도 걸치면 그 한 시간을 켜요. 겹친 글은 한 번만 세요.</li>'
                 '<li><b>빼기</b> 미리 알린 점검과 공지는 빼요. 한 회사가 여러 제품의 글을 한곳에 올리면, 다른 제품 이야기라고 적힌 글도 빼요. 크기가 작은 고장은 빼지 않아요. 크기를 안 적는 곳이 많아서, 모두 같은 자로 재려고요.</li></ol>'
+                '<h2>AI 답은 이렇게 뒤졌어요</h2><p>AI 여섯 곳의 답 원문에서 두 가지만 찾아요. 하나는 ‘안정적’, ‘안정성’이라는 말이고, 하나는 고장 이야기(장애, 먹통, 접속 불가, 서비스 중단, 가동률 같은 말)예요. ‘장애 접수 기능’이나 ‘선택 장애’처럼 고장이 아닌 말은 빼요. 걸린 문장은 모두 저장소에 남겨서 누구나 다시 셀 수 있어요.</p>'
                 '<h2>이 숫자가 말하지 않는 것</h2><ul class="facts"><li>서비스 전체가 멈춘 시간이 아니에요. 한 나라, 한 기능만 고장 난 글도 들어 있어요.</li><li>작은 고장까지 솔직하게 올리는 회사가 더 길게 나와요. 글이 없다고 고장이 없었다는 뜻도 아니에요.</li>'
                 '<li>글을 늦게 닫으면 길어져요. 원문을 눌러 무슨 일이었는지 함께 보세요.</li><li>AI가 많이 불렀다고 좋은 서비스라는 뜻도 아니에요.</li></ul>'
                 '<h2>읽은 곳 모두</h2><div class="scroll"><table class="all"><tr><th>서비스</th><th>읽은 곳</th><th>30일</th><th>평일 낮</th><th>마지막으로 읽음</th></tr>')
