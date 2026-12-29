@@ -104,7 +104,7 @@ def facts(c):
             out.append(f"센 제품 {len(done)}개 가운데 {len(zero)}개는 읽은 후기에 고장 이야기가 하나도 없었어요." + (f" 다만 후기가 {comma(small)}개뿐인 제품도 있어 더 지켜봐야 해요." if small < 1000 else ""))
         elif less:
             b = less[0]
-            out.append(f"{top['name']}보다 덜 불렸는데 고장 이야기는 더 적은 제품이 {len(less)}개 있어요. 가장 적은 제품은 {b['name']}(1,000개에 {fmt(b['p']['rate'])}개)예요.")
+            out.append(f"{top['name']}보다 덜 불렸는데 고장 이야기는 더 적은 제품이 {len(less)}개 있어요. 가장 적은 제품은 {b['name']}(1,000개에\u00a0{fmt(b['p']['rate'])}개)예요.")
         else:
             out.append(f"센 제품 {len(done)}개 가운데 가장 많이 불린 {top['name']}의 고장 이야기가 가장 적었어요({fmt(top['p']['rate'])}개).")
         worst = max(done, key=lambda r: r["p"]["rate"])
@@ -113,7 +113,7 @@ def facts(c):
     if c["silent"]:
         q = min(c["silent"], key=lambda p: (p["rate"], -p["reviews"]))
         if done and q["rate"] < done[0]["p"]["rate"]:
-            out.append(f"AI 답에는 한 번도 안 나왔지만 고장 이야기가 적은 제품도 있어요. {q['name']}(후기 {comma(q['reviews'])}개, 1,000개에 {fmt(q['rate'])}개)예요.")
+            out.append(f"AI 답에는 한 번도 안 나왔지만 고장 이야기가 적은 제품도 있어요. {q['name']}(후기 {comma(q['reviews'])}개, 1,000개에\u00a0{fmt(q['rate'])}개)예요.")
     return [s.replace(")예요", ")\u2060예요") for s in out]   # 괄호 뒤에서 줄이 갈리지 않게
 
 
@@ -237,15 +237,15 @@ class Site:
             f'<button role="tab" aria-selected="{"true" if i == 0 else "false"}" data-c="{i}">{e(c["name"])}</button>' for i, c in enumerate(cats)) + "</div>"
         opts = "".join(f'<option value="{i}">{e(r["name"])}</option>' for i, r in enumerate([r for r in first["rows"] if r["p"]]))
         pick = f'<label class="pick"><select id="p" aria-label="제품">{opts}</select></label>'
-        body = f'<h1>그거,<br><b>고장</b> 안 나요?</h1><p class="lead">AI가 골라 준 가전, 결제하기 전에 1분만요.</p>'
+        body = f'<h1>그거, <br><b>고장</b> 안 나요?</h1><p class="lead">AI가 골라 준 가전, 결제하기 전에 1분만요.</p>'
         body += self.play({**r0, "c": first}, tabs, pick)
         body += '<section class="wide"><h2>AI가 많이 부른 만큼 고장도 적을까?</h2>'
         body += '<p class="legend"><i class="sq"></i>AI가 이름을 부른 답 <i class="rd"></i>후기 1,000개 가운데 고장 이야기</p>'
         for i, c in enumerate(cats):
             body += f'<div data-list="{i}"><h3>{e(c["name"])}</h3>' + self.rows(c, limit=5) + f'<p class="more"><a href="{self.u("/" + c["key"] + "/")}">{e(c["name"])} 모두 보기</a></p></div>'
         body += "</section>"
-        body += '<section><h2>이번 주에 알게 된 것</h2><ul class="facts">' + "".join(f"<li>{e(f)}</li>" for c in cats for f in facts(c)[1:2]) + f'</ul><p class="more"><a href="{self.u("/facts/")}">근거까지 보기</a></p></section>'
-        body += self.queue(cats)
+        body += '<div class="two"><section><h2>이번 주에 알게 된 것</h2><ul class="facts">' + "".join(f'<li><span class="k">{e(c["name"])}</span>{e(f)}</li>' for c in cats for f in facts(c)[1:2]) + f'</ul><p class="more"><a href="{self.u("/facts/")}">근거까지 보기</a></p></section>'
+        body += self.queue(cats) + "</div>"
         data = {"cats": [{"name": c["name"], "url": self.u("/" + c["key"] + "/"), "items": [self.pack(c, r) for r in c["rows"] if r["p"]]} for c in cats]}
         n = sum(1 for c in self.data for r in c["rows"] if r["p"])
         self.page("/", f"{NAME} AI가 추천한 가전, 산 사람 후기에서 고장만 셌어요",
@@ -292,7 +292,7 @@ class Site:
         k = "".join(f'<li>{e(x["t"])}{" " + str(x["n"]) + "개" if x["n"] else ""}</li>' for x in p["kinds"])
         body += (f'<details class="plain"><summary>맞히지 않고 바로 보기</summary><p>{e(p["name"])}은(는) 후기 {comma(p["reviews"])}개 가운데 1,000개에 <b>{fmt(p["rate"])}개</b>꼴로 고장 이야기가 있었어요.</p>'
                  + (f"<ul>{k}</ul>" if k else "<p>읽은 후기에는 고장 이야기가 없었어요.</p>") + "</details>").replace("은(는)", "")
-        body += (f'<section class="care"><h2>샀다면, 무상 수리가 끝나기 전에</h2><p>산 날을 넣으면 끝나기 2주 전에 살펴볼 것을 달력에 넣어 드려요.</p>'
+        body += (f'<div class="two"><section class="care"><h2>샀다면, 무상 수리가 끝나기 전에</h2><p>산 날을 넣으면 끝나기 2주 전에 살펴볼 것을 달력에 넣어 드려요.</p>'
                  f'<div class="care-in"><label>산 날<input type="date" id="bought"></label><label>무상 기간<select id="yrs"><option value="1">1년</option><option value="2">2년</option><option value="3">3년</option></select></label></div>'
                  f'<button class="line" id="ics">달력에 넣기</button><p class="small">무상 기간은 보증서에 적힌 대로 골라 주세요.</p></section>')
         others = sorted([x for x in c["rows"] if x["p"] and x["p"]["id"] != p["id"] and x["p"]["rate"] < p["rate"]], key=lambda x: x["p"]["rate"])[:4]
@@ -301,10 +301,10 @@ class Site:
             body += '<ul class="less">' + "".join(f'<li><a href="{self.u("/" + c["key"] + "/" + x["p"]["id"] + "/")}">{e(x["name"])}</a><b>{fmt(x["p"]["rate"])}개</b><span>AI 답 {x["n"]}개</span></li>' for x in others) + "</ul>"
         else:
             body += "<p>센 제품 가운데는 이보다 적은 것이 없어요.</p>"
-        body += "</section>"
+        body += "</section></div>"
         gr = f'<a href="{GR}/e/{urllib.parse.quote(r["slug"])}" rel="noopener">GenRank.com에서 이 제품 보기</a>' if r.get("slug") else "이번 네 주 AI 답에는 나오지 않았어요"
         body += (f'<section><h2>이 숫자는 어떻게 나왔나</h2><table><tr><th>전체 후기</th><td>{comma(p["reviews"])}개</td></tr><tr><th>별 1개와 2개</th><td>{comma(p["low"])}개</td></tr>'
-                 f'<tr><th>읽은 후기</th><td>{comma(p["read"])}개</td></tr><tr><th>고장 이야기</th><td>{comma(p["broken"])}개</td></tr><tr><th>센 날</th><td>{md(p["counted_on"])}</td></tr><tr><th>읽은 곳</th><td>{e(p["store"])}</td></tr></table>'
+                 f'<tr><th>읽은 후기</th><td>{comma(p["read"])}개</td></tr><tr><th>고장 이야기</th><td>{comma(p["broken"])}개</td></tr><tr><th>센 날</th><td>{md(p["counted_on"])}</td></tr><tr><th>읽은 곳</th><td>{e(re.sub(r" [0-9]+$", "", p["store"]))}</td></tr></table>'
                  f'<p class="small">{how_read(p)}. <a href="{self.u("/how/")}">세는 법</a></p><p class="src">{gr}<br>{self.period()}, 답 {c["answers"]}개 중 {r["n"]}개</p></section>')
         data = {"one": self.pack(c, r), "cat": c["name"], "faults": [k["t"] for k in p["kinds"]]}
         self.page(f'/{c["key"]}/{p["id"]}/', f'{p["name"]} 고장 후기, 1,000개에 {fmt(p["rate"])}개',
