@@ -1,8 +1,0 @@
-[
-  {"key": "food-disposer", "name": "음식물처리기", "genrank_category": "products-home-appliances-small",
-   "questions": ["home-appliances-small-best-food-disposer", "home-appliances-small-best-food-disposer-2"]},
-  {"key": "robot-vacuum", "name": "로봇청소기", "genrank_category": "products-home-vacuums",
-   "questions": ["home-vacuums-best-robot-vacuum"]},
-  {"key": "air-purifier", "name": "공기청정기", "genrank_category": "products-home-air",
-   "questions": ["air-purifiers-offer-value-money-ko"]}
-]

@@ -1,0 +1,19 @@
+# ask.json이 바뀔 때만 한 번 읽는다
+name: 한 번 읽기
+on: { push: { branches: [probe], paths: [ask.json] } }
+permissions: { contents: write }
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - env: { GENRANK_API_KEY: "${{ secrets.GENRANK_API_KEY }}" }
+        run: python3 read.py | tee log.txt
+      - run: |
+          openssl rand -hex 32 > k
+          openssl enc -aes-256-cbc -pbkdf2 -in out.json.gz -out out.enc -pass file:k
+          openssl pkeyutl -encrypt -pubin -inkey pub.pem -in k -out k.enc
+          rm -f k out.json.gz
+          git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
+          git add out.enc k.enc log.txt; git commit -qm "읽은 것(잠금)"; git push -q
