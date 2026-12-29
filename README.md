@@ -6,7 +6,7 @@ AI가 골라 준 서비스를 구독하기 직전에 여는 사이트예요. AI 
 - 추천 이름과 횟수 출처: [GenRank.com](https://www.genrank.com/ko-kr)
 - 고장 기록 출처: 각 회사가 스스로 여는 상태 페이지 (`data/records.csv`에 주소가 모두 있어요)
 
-![휴대폰 화면 셋: 맞히기, 켠 뒤, 내가 일하는 시간만](docs/phone.png)
+![휴대폰 화면 넷: 맞히기, 켠 뒤, 내가 일하는 시간만, 내 것만](docs/phone.png)
 
 ![컴퓨터 화면: 왼쪽에 30일, 오른쪽에 숫자와 내 기준](docs/desktop.png)
 

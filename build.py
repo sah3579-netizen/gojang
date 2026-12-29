@@ -124,6 +124,11 @@ def read_record(raw, w):
     return {"hits": hits, "cells": cells, "hours": len(cells), "top": top, "rest": rest, "full": last - known >= FULL, "before": before, "span": round((last - known) / 24), "work": sum(w.work(h) for h in cells), "known": known, "last": last, "how": raw["how"], "from": raw["from"], "read": when(raw["read"]), "ok": raw["ok"], "listed": (raw.get("list") or [0, ""])[0], "newest": (raw.get("list") or [0, ""])[1]}
 
 
+def order(r):
+    """많이 불린 차례. 같으면 고장 시간이 짧은 쪽을 먼저 놓아, 합친 시간을 부풀리지 않는다."""
+    return -r["n"], r["s"]["rec"]["hours"] if r["s"]["rec"] else HOURS + 1, r["s"]["name"]
+
+
 def merge(cats, week, services, records, incidents, w):
     """품목마다: AI가 부른 차례로 서비스를 놓고 고장 기록을 잇는다."""
     recs = {r["id"]: r for r in records}
@@ -148,8 +153,8 @@ def merge(cats, week, services, records, incidents, w):
                 r["n"] += n
                 if n > r["best"]:
                     r["best"], r["slug"] = n, slug
-        ranked = sorted((r for r in found.values() if r["n"] >= FEW * sum(q["answers"] for q in qs)), key=lambda r: (-r["n"], r["s"]["name"]))
-        rows = sorted([r for r in ranked if r["s"]["rec"]][:SHOW] + [r for r in ranked if not r["s"]["rec"]][:WAIT], key=lambda r: (-r["n"], r["s"]["name"]))
+        ranked = sorted((r for r in found.values() if r["n"] >= FEW * sum(q["answers"] for q in qs)), key=order)
+        rows = sorted([r for r in ranked if r["s"]["rec"]][:SHOW] + [r for r in ranked if not r["s"]["rec"]][:WAIT], key=order)
         out.append({**c, "qs": qs, "answers": sum(q["answers"] for q in qs), "rows": rows})
     return out
 
