@@ -195,11 +195,30 @@ class Pages(unittest.TestCase):
             self.assertEqual([i for x in five for _, i in x if isinstance(i, int)], list(range(len(w.workdays))))
 
     def test_words_come_before_drawings(self):
-        """첫 글의 앞 5,000자 안에 제목, 빨간 날 수, AI 답의 0개, 자료 옆 GenRank.com 링크, 달력이 있다. 그림은 뒤에 온다."""
+        """첫 글의 앞 5,000자 안에 제목, 무엇을 하는 곳인지, 자료 옆 GenRank.com 링크와 측정 주, 누를 것들이 있다. 그림은 뒤에 온다."""
         t = (DIST / "index.html").read_text(encoding="utf-8")
         front = t[:5000]
-        for w in ("<h1>", 'id="n"', "고장 이야기를 한 답은", 'href="https://www.genrank.com/ko-kr"', 'id="cal"', "네 주"):
+        for w in ("<h1>", "지금 고장인지", "대신 쓸 곳", 'href="https://www.genrank.com/ko-kr"', 'data-i="chatgpt"', "네 주"):
             self.assertIn(w, front)
+        self.assertEqual(set(re.findall(r'data-i="([^"]+)"', t)), {f.parent.name for f in self.html if f.parent.parent.name == "s"})
+
+    def test_a_way_to_go_on_when_it_is_down(self):
+        """안 될 때: 서비스마다 물을 상태 페이지와 여는 주소가 있고, 대신 쓸 곳은 같은 일을 하는 곳이며 AI 답에 많이 나온 차례다."""
+        d = json.loads(re.search(r'id="d">(.*?)</script>', (DIST / "index.html").read_text(encoding="utf-8"), re.S).group(1))
+        I = d["only"]["items"]
+        some = 0
+        for i, x in I.items():
+            self.assertTrue(x["open"].startswith("https://") and x["url"].startswith("https://"), i)
+            re.compile(x["p"])
+            pct = [a[1] for a in x["alts"]]
+            self.assertEqual(pct, sorted(pct, reverse=True), i)
+            self.assertNotIn(i, [a[0] for a in x["alts"]])
+            self.assertTrue(all(a[0] in I and a[2] <= x["h"] for a in x["alts"]), i)
+            some += bool(x["alts"])
+        self.assertGreater(some, 35)
+        self.assertEqual([a[0] for a in I["chatgpt"]["alts"]][:1], [max(I["chatgpt"]["alts"], key=lambda a: a[1])[0]])
+
+    def test_drawings_come_last(self):
         for f, t in self.html.items():
             self.assertLess(t.index("<h1"), 2600, f)
             self.assertNotIn("<symbol", t[:t.index("</main>")], f)
@@ -233,7 +252,7 @@ class Pages(unittest.TestCase):
     def test_one_swap_is_the_best_single_swap(self):
         """'하나만 바꾸면'의 날 수가, 열 자리에서 한 자리만 바꾸는 모든 경우 가운데 가장 적다."""
         t = (DIST / "index.html").read_text(encoding="utf-8")
-        a, b, n, m = re.search(r'id="one">(.+?)만 (.+?)(?:으로|로) 바꾸면 <i>(\d+)→(\d+)일', t).groups()
+        a, b, n, m = re.search(r'id="one">(.+?) 안 될 때 (.+?)(?:을|를) 쓰면 <i>(\d+)→(\d+)일', t).groups()
         d = json.loads(re.search(r'id="d">(.*?)</script>', t, re.S).group(1))
         on = lambda x: {i for i, m in d["recs"][x["r"]]["m"] if m >= 60}
         whole = lambda x: d["recs"][x["r"]]["z"] - d["recs"][x["r"]]["k"] >= 624
@@ -253,7 +272,8 @@ class Pages(unittest.TestCase):
                         self.assertRegex(r["l"], r"^(page|slack|better|google:.+)?$", f)
                         self.assertTrue(r["url"].startswith("https://"), f)
             if f.parent.parent.name == "s":
-                self.assertRegex(t, r'id="still" role="status">[^<]*<a href="https://', f)
+                self.assertRegex(t, rf'id="only" data-one="{f.parent.name}"', f)
+                self.assertRegex(t, r'class="still">[^<]*<a href="https://', f)
 
     def test_now_page_has_every_recorded_service_and_a_way_on(self):
         """지금 고장 난 곳: 기록이 있는 서비스가 모두 있고, 저마다 상태 페이지 링크와 대신 쓸 곳을 고를 품목이 있다."""

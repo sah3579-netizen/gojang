@@ -39,7 +39,7 @@ def card(path, small, title, cells, big="", under=(), known=0):
         d.text((x + w + 8, 214 + f.size * .56), "시간", font=font(int(f.size * .42)), fill=RED)
     for i, t in enumerate(under):
         d.text((x + 4, (388 if big else 250) + i * 46), t, font=font(32, False) if big else font(48), fill=INK if big else (INK, RED)[i % 2])
-    d.text((64, 552), "그거, 고장 안 나요?", font=font(34), fill=INK)
+    d.text((64, 552), "나만 안 돼요?", font=font(34), fill=INK)
     path.parent.mkdir(parents=True, exist_ok=True)
     im.quantize(32).save(path, optimize=True)
 
@@ -61,41 +61,27 @@ def days(path, small, title, rows, n):
             x = x0 + k * wide / n
             d.rectangle((x, y, x + wide / n - 4, y + tall), fill=RED if rec["min"].get(k, 0) >= month.RED else (230, 234, 237))
         d.text((1136, y + tall / 2), f"{month.days(rec)}일", font=f, fill=RED, anchor="rm")
-    d.text((64, 556), "그거, 고장 안 나요?", font=font(34), fill=INK)
+    d.text((64, 556), "나만 안 돼요?", font=font(34), fill=INK)
     d.text((1136, 562), f"빨간 칸이 고장 난 날, 일하는 {n}일", font=font(28, False), fill=RED, anchor="ra")
     path.parent.mkdir(parents=True, exist_ok=True)
     im.quantize(32).save(path, optimize=True)
 
 
-def calendar(path, w, small, big, tail, red):
-    """첫 화면의 달력: 왼쪽에 한마디, 오른쪽에 한 달."""
+def only(path, names):
+    """첫 화면: 물음 하나, 답 하나, 안 되는 것을 누르는 칸들."""
     im = Image.new("RGB", (1200, 630), "white")
     d = ImageDraw.Draw(im)
-    for i, t in enumerate(small):
-        d.text((60, 108 + i * 46), t, font=font(35, False), fill=INK)
-    d.text((54, 212), big[0], font=font(104), fill=INK)
-    d.text((54, 324), big[1], font=font(150), fill=RED)
-    d.text((60, 518), tail, font=font(30, False), fill=SUB)
-    x0, y0, cw, gap = 560, 84, 112, 8
-    weeks = month.weeks(w)
-    ch = min(96, (506 - gap * len(weeks)) // len(weeks))
-    for i, t in enumerate(month.WEEK):
-        d.text((x0 + i * (cw + gap) + cw / 2, 66), t, font=font(24, False), fill=SUB, anchor="mm")
-    seen = None
-    for r, row in enumerate(weeks):
-        for k, (day, i) in enumerate(row):
-            if i is None:
-                continue
-            x, y = x0 + k * (cw + gap), y0 + r * (ch + gap)
-            who = [] if i == "off" else red.get(i, [])
-            d.rectangle((x, y, x + cw, y + ch), fill=RED if who else (238, 241, 243) if i == "off" else "white", outline=None if who or i == "off" else (207, 213, 218), width=2)
-            t = f"{day.month}/{day.day}" if day.month != seen else str(day.day)
-            seen = day.month
-            c = "white" if who else SUB if i == "off" else INK
-            d.text((x + 11, y + 8), t, font=font(25), fill=c)
-            if who:
-                name = month.short(who[0]["name"])
-                d.text((x + 11, y + ch - 33), name, font=font(23) if d.textlength(name, font=font(23)) < cw - 18 else font(17), fill=c)
+    d.text((60, 58), "나만", font=font(104), fill=INK)
+    d.text((60 + d.textlength("나만 ", font=font(104)), 58), "안 돼요?", font=font(104), fill=RED)
+    d.text((62, 214), "아니요, 다 안 돼요.", font=font(58), fill=INK)
+    for k, t in enumerate(("지금 고장인지 바로 물어보고", "대신 쓸 곳을 열어 드려요")):
+        d.text((62, 318 + k * 48), t, font=font(35, False), fill=SUB)
+    d.text((62, 540), "챗GPT, 노션, 줌이 갑자기 안 될 때", font=font(33), fill=INK)
+    for k, n in enumerate(names[:12]):
+        x, y, down = 706 + k % 2 * 226, 60 + k // 2 * 87, n == "챗GPT"
+        d.rectangle((x, y, x + 214, y + 76), fill=RED if down else "white", outline=RED if down else INK, width=3)
+        d.text((x + 15, y + 11), n, font=font(26), fill="white" if down else INK)
+        d.text((x + 15, y + 44), "고장" if down else "정상", font=font(20, False), fill="white" if down else SUB)
     path.parent.mkdir(parents=True, exist_ok=True)
     im.quantize(32).save(path, optimize=True)
 
@@ -122,8 +108,8 @@ def draw(site, out):
     ask = ("30일 720시간", "몇 시간일까?")
     some = next(r["s"]["rec"] for r in c0["rows"] if r["s"]["rec"])
     first, n = site.stack()
-    red, many = month.reds(first), len(site.w.workdays)
-    calendar(out / "home.png", site.w, (f"AI가 가장 많이 추천한 {len(first)}곳으로", "한 달을 일했더니"), ("빨간 날이", f"{len(red)}일"), "쉬는 날이 아니라 고장 난 날이에요", red)
+    many, named = len(site.w.workdays), site.named()
+    only(out / "home.png", [s["name"] for s in sorted((r["s"] for _, r in site.services.values()), key=lambda s: (-named[s["id"]], s["name"]))])
     card(out / "facts.png", "AI 답에 나온 횟수와 고장 시간을 나란히", "이번에 알게 된 것", some["cells"], under=ask, known=some["known"])
     card(out / "how.png", "회사가 스스로 올린 고장 글을 시간으로", "이렇게 세요", some["cells"], under=ask, known=some["known"])
     card(out / "said.png", "AI 답에 나온 말과 회사가 올린 기록을 나란히", "‘안정적’이라던 곳, 정말 고장 안 났을까?", some["cells"], under=ask, known=some["known"])
@@ -140,4 +126,4 @@ def draw(site, out):
         card(out / f"{c['key']}.png", "AI가 많이 추천한 서비스끼리", f"{c['name']} 고장 시간", r["cells"] if r else set(), under=ask, known=r["known"] if r else 0)
     for c, r in site.services.values():
         rec = r["s"]["rec"]
-        card(out / f"{r['s']['id']}.png", f"{c['name']}, {site.w.label}", r["s"]["name"], rec["cells"], str(rec["hours"]), ("30일 720시간 가운데" if rec["full"] else f"기록이 있는 {rec['span']}일 가운데", "고장 글이 걸려 있던 시간"), rec["known"])
+        card(out / f"{r['s']['id']}.png", f"{c['name']}, {site.w.label}", f"{r['s']['name']}, 나만 안 돼요?", rec["cells"], str(rec["hours"]), ("30일 720시간 가운데" if rec["full"] else f"기록이 있는 {rec['span']}일 가운데", "고장 글이 걸려 있던 시간"), rec["known"])

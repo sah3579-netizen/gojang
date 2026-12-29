@@ -131,14 +131,6 @@
   };
 
   // ---- 지금 괜찮은지 상태 페이지에 묻기 ----
-  const still = $("#still"), page = `<a href="${esc(r.url)}" rel="noopener">상태 페이지</a>`;
-  if (still && r.l) {
-    still.innerHTML = `지금 괜찮은지 ${page}에 묻고 있어요.`;
-    askNow(r).then(a => {
-      still.classList.add(a.state === "none" ? "ok" : "bad");
-      still.innerHTML = a.state === "none" ? `<b>지금은 정상이라고 해요.</b> ${askedAt()}에 ${page}에 물었어요.` : `<b>지금 ‘${a.word}’${jo(a.word, "이라고", "라고")} 떠 있어요.</b> ${askedAt()}에 ${page}에 물었어요.`;
-    }, () => { still.innerHTML = `지금 괜찮은지는 못 물어봤어요. ${page}에서 바로 볼 수 있어요.`; });
-  }
 
   // ---- 갱신 2주 전 알림 (달력 파일) ----
   const ics = $("#ics");

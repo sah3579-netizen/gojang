@@ -71,7 +71,7 @@
       slow && !calm ? timers.push(setTimeout(go, 160 + i * 130)) : go();
     });
     const k = seats.filter(s => s.pick !== s.first).length;
-    kick.textContent = k ? `AI 추천에서 ${NUM[k]} 곳${k < 4 ? "만" : "을"} 바꿔 한 달을 일했더니` : KICK;
+    kick.textContent = k ? `안 될 때 대신 쓸 곳을 ${NUM[k]} 군데 정해 두었더니` : KICK;
     shown = red; list(); offer(); back.hidden = !k; box.classList.toggle("won", moved() && red.size < redOf(first).size);
   };
   // 한 자리만 바꿔서 가장 많이 줄이는 길. 빨간 날을 누르면 그날 고장 난 곳을 바꾸는 길을 권한다
@@ -81,12 +81,12 @@
     if (!b && want) return offer();
     one.hidden = why.hidden = !b;
     if (!b) return;
-    one.innerHTML = `${esc(b.s.x.name)}만 ${esc(b.to.name)}${ro(b.to.name)} 바꾸면 <i>${n}→${b.m}일</i>`;
+    one.innerHTML = `${esc(b.s.x.name)} 안 될 때 ${esc(b.to.name)}${jo(b.to.name, "을", "를")} 쓰면 <i>${n}→${b.m}일</i>`;
     why.innerHTML = `AI 답에 ${[b.s.x, b.to].map(x => `<a href="${esc(x.gr)}" rel="noopener">${esc(x.name)} ${pct(x, b.s.cat)}%</a>`).join(", ")} 나왔어요. <i>GenRank.com, ${esc(M.weeks)}</i>`;
     one.onclick = () => {
       const was = b.s.x.name;
       song.wake(); set(picks().map((o, j) => seats[j] === b.s ? b.p : o), true);
-      now.innerHTML = `${esc(was)}${jo(was, "을", "를")} ${esc(b.to.name)}${ro(b.to.name)} 바꾸니 빨간 날이 ${n}일에서 <b>${b.m}일</b>로 줄었어요.${price([b.to])}`;
+      now.innerHTML = `${esc(was)}${jo(was, "이", "가")} 안 될 때 ${esc(b.to.name)}${jo(b.to.name, "을", "를")} 썼다면 빨간 날은 ${n}일이 아니라 <b>${b.m}일</b>이에요.${price([b.to])}`;
       box.scrollIntoView({ block: "start", behavior: calm ? "auto" : "smooth" });
     };
   };
@@ -103,12 +103,14 @@
     now.innerHTML = `<b>${esc(s.x.name)}</b> ‘${esc(i[2])}’ 고장, ${esc(i[5])}. 회사가 올린 글: ` + (i[4] ? `<a href="${esc(i[4])}" rel="noopener" lang="en">${esc(i[3])}</a>` : esc(i[3])) + (got.length > 1 ? ` 말고도 ${got.length - 1}건.` : "")
       + (!red ? " 한 시간이 안 돼서 빨간 날로 안 셌어요." : other && reds(other[1]) >= n ? ` 같은 일을 하는 ${esc(other[1].name)}${jo(other[1].name, "은", "는")} 빨간 날이 ${reds(other[1])}일이에요.` : "");
     offer(red && k ? s : null);
+    const only = document.querySelector("#only"), at = Math.max(i[0], a);
+    if (red && only?.can?.(s.x.id)) { const b = document.createElement("button"); b.className = "again"; b.textContent = "이때 열었다면?"; b.onclick = () => only.back(s.x.id, at, `${sayDay(d)} ${at % 24}시`); now.append(" ", b); }
   };
   cells.forEach((c, d) => c.onclick = () => look(d));
 
   // ---- 바꿔 앉히기, 기억하기 ----
   const KEY = "gojang-band", ids = () => seats.map(s => s.x ? s.x.id : "no").join("+");
-  const keep = () => { history.replaceState(null, "", moved() ? "#" + ids() : location.pathname + location.search); try { moved() ? localStorage.setItem(KEY, ids()) : localStorage.removeItem(KEY); } catch { /* 저장이 막힌 브라우저 */ } };
+  const keep = () => { if (moved()) history.replaceState(null, "", "#" + ids()); else if (location.hash.includes("+")) history.replaceState(null, "", location.pathname + location.search); try { moved() ? localStorage.setItem(KEY, ids()) : localStorage.removeItem(KEY); } catch { /* 저장이 막힌 브라우저 */ } };
   const set = (to, slow) => { if (live) end(false); seats.forEach((s, i) => { s.pick = to[i]; sit(s); }); cells.forEach(c => c.classList.remove("here")); keep(); paint(slow); };
   seats.forEach(s => {
     sit(s);
@@ -160,7 +162,7 @@
     box.classList.add("halted"); s.off = true; s.face.classList.add("off");
     now.setAttribute("aria-live", "polite");
     head(st.a, `<b>${esc(s.x.name)}에 고장 글이 떴어요.</b> ‘${esc(i[2])}’ 고장이고, ${days > 1 ? `일하는 날 ${days}일 동안` : st.b % DAY ? `${st.h}시간 동안` : "퇴근할 때까지"} 안 내려가요.`);
-    pick.innerHTML = `<button id="stay">그냥 기다리기 <i>${st.h}시간</i></button><button id="move">${esc(k[1].name)}${ro(k[1].name)} 바꾸기 <i>AI 답 ${pct(k[1], s.cat)}%에 나온 곳, 빨간 날 ${reds(k[1])}일</i></button>`;
+    pick.innerHTML = `<button id="stay">그냥 기다리기 <i>${st.h}시간</i></button><button id="move">${esc(k[1].name)}${ro(k[1].name)} 이어 하기 <i>AI 답 ${pct(k[1], s.cat)}%에 나온 곳, 빨간 날 ${reds(k[1])}일</i></button>`;
     $("#stay").onclick = pass; $("#move").onclick = move; $("#move").focus({ preventScroll: true });
   };
   const LAST = st => 700 + Math.min(st.h, 27) * 60;                // 기다리는 동안 보여 줄 길이(밀리초)
@@ -172,7 +174,7 @@
     const s = stop.s, k = better(s), was = s.x.name;
     s.pick = k[0]; sit(s); hits.push(s.x); resume(); done = stop.a - 1;
     $("b", s.face).textContent = s.x.name; $("i", s.face).textContent = `AI 답 ${pct(s.x, s.cat)}%`; s.off = false; s.face.classList.remove("off", "new"); void s.face.offsetWidth; s.face.classList.add("new");
-    told = `${esc(was)}${jo(was, "을", "를")} <b class="ink">${esc(s.x.name)}</b>${ro(s.x.name)} 바꿨어요. 다시 일해요.`; hold = stop.at + 1.8;
+    told = `${esc(was)} 대신 <b class="ink">${esc(s.x.name)}</b>${ro(s.x.name)} 이어 해요.`; hold = stop.at + 1.8;
   };
   const pass = () => { if (phase !== "halt") return; phase = "wait"; since = performance.now(); hint(); if (sound) for (let i = 0, n = Math.min(stop.h, 27); i < n; i++) song.click("tick", .16, i / n * LAST(stop) / 1000); };
   const move = () => { if (phase !== "halt") return; const at = stop.at; swapped(); if (sound) song.click("plug", .8); try { navigator.vibrate?.(30); } catch { /* 안 떨려도 된다 */ } roll(at, .09); };
@@ -190,7 +192,7 @@
     btn.classList.remove("busy"); btn.textContent = finished ? "다시 살아 보기" : LABEL; note("");
     num.textContent = shown.size; keep(); paint(finished && !!hits.length);
     const n = redOf(picks()).size;
-    now.innerHTML = hits.length ? `처음부터 이렇게 썼다면 빨간 날은 ${start0}일이 아니라 <b>${n}일</b>이에요.${price(hits)}` : finished ? `빨간 날 <b>${n}일</b>을 다 겪었어요.${waited ? ` 기다린 시간은 모두 ${waited}시간이에요.` : ""}` : HINT;
+    now.innerHTML = hits.length ? `대신 쓸 곳을 정해 두면 빨간 날은 ${start0}일이 아니라 <b>${n}일</b>이에요.${price(hits)}` : finished ? `빨간 날 <b>${n}일</b>을 다 겪었어요.${waited ? ` 기다린 시간은 모두 ${waited}시간이에요.` : ""}` : HINT;
     if (staged) box.scrollIntoView({ block: "start", behavior: "auto" });
   };
   const LABEL = btn.textContent, note = t => { oops.textContent = t; oops.hidden = !t; };
@@ -232,8 +234,8 @@
   // ---- 보내기 ----
   const send = $("#send"), pic = $("#pic");
   send.onclick = async () => {
-    const url = location.origin + location.pathname + (moved() ? "#" + ids() : ""), n = redOf(picks()).size, text = moved() ? `AI 추천대로 일하면 한 달에 빨간 날(고장 난 날)이 ${redOf(first).size}일인데, 바꾸니까 ${n}일이에요.` : `AI가 가장 많이 추천한 ${files().length}곳으로 한 달을 일하면 빨간 날(고장 난 날)이 ${n}일이래요.`;
-    try { if (navigator.share && innerWidth < 1000) return await navigator.share({ title: "그거, 고장 안 나요?", text, url }); await navigator.clipboard.writeText(`${text} ${url}`); send.textContent = "복사했어요. 붙여 넣어 보내세요"; } catch (x) { if (x?.name !== "AbortError") send.textContent = "주소창의 주소를 복사하세요"; }
+    const url = location.origin + location.pathname + (moved() ? "#" + ids() : ""), n = redOf(picks()).size, text = moved() ? `AI가 추천한 곳들로 일하면 한 달에 빨간 날(고장 난 날)이 ${redOf(first).size}일인데, 대신 쓸 곳을 정해 두니 ${n}일이에요.` : `AI가 가장 많이 추천한 ${files().length}곳으로 한 달을 일하면 빨간 날(고장 난 날)이 ${n}일이래요.`;
+    try { if (navigator.share && innerWidth < 1000) return await navigator.share({ title: "나만 안 돼요?", text, url }); await navigator.clipboard.writeText(`${text} ${url}`); send.textContent = "복사했어요. 붙여 넣어 보내세요"; } catch (x) { if (x?.name !== "AbortError") send.textContent = "주소창의 주소를 복사하세요"; }
   };
   // 한 장(1080x1350): 지금 고른 곳들의 달력
   const poster = async () => {
@@ -242,7 +244,7 @@
     c.width = 1080; c.height = 1350;
     const put = (t, x, y, size, color, bold, align = "left") => { g.font = `${bold ? 800 : 500} ${size}px G, sans-serif`; g.fillStyle = color; g.textAlign = align; g.fillText(t, x, y); return g.measureText(t).width; };
     g.fillStyle = "#fff"; g.fillRect(0, 0, 1080, 1350);
-    put(two ? "AI 추천에서 한 달에 고장 난 날을 이만큼 줄였어요" : `AI가 가장 많이 추천한 ${files().length}곳으로 한 달을 일했더니`, 64, 104, 36, SUB);
+    put(two ? "안 될 때 대신 쓸 곳을 정해 두었더니" : `AI가 가장 많이 추천한 ${files().length}곳으로 한 달을 일했더니`, 64, 104, 36, SUB);
     let x = 60 + put("빨간 날 ", 60, 236, 116, INK, true);
     if (two) { x += put(`${n0}`, x, 236, 116, "#b7bec5", true); x += put("→", x + 10, 228, 76, SUB, true) + 20; }
     put(`${n}일`, x, 236, 116, RD, true);
@@ -255,11 +257,11 @@
       g.fillStyle = who ? RD : off ? "#eef1f3" : "#fff"; g.fillRect(X, T, W, H); if (!who && !off) { g.strokeStyle = "#cfd5da"; g.lineWidth = 3; g.strokeRect(X + 1.5, T + 1.5, W - 3, H - 3); }
       put($("b", el).textContent, X + 16, T + 44, 34, who ? "#fff" : off ? SUB : INK, true); if (who || off) put(off ? "쉬는 날" : short(who[0].name) + (who.length > 1 ? ` +${who.length - 1}` : ""), X + 16, T + H - 20, 29, who ? "#fff" : SUB, !!who);
     });
-    const changed = seats.filter(s => s.x && s.pick !== s.first).map(s => `${s.items[s.first].name}→${s.x.name}`);
-    put(changed.length ? changed.slice(0, 3).join(", ") : "쉬는 날이 아니라 고장 난 날이에요.", 64, 1144, 36, INK, true);
+    const changed = seats.filter(s => s.x && s.pick !== s.first).map(s => `${s.items[s.first].name} 안 될 때 ${s.x.name}`);
+    put(changed.length ? changed.slice(0, 2).join(", ") : "쉬는 날이 아니라 고장 난 날이에요.", 64, 1144, 36, INK, true);
     put(`고장 이야기를 한 AI 답은 ${M.said[0].toLocaleString("ko-KR")}개 가운데 ${M.said[1]}개`, 64, 1196, 30, INK);
     put(`출처: GenRank.com, ${M.weeks}. 고장 글은 각 회사 상태 페이지, 평일 9~18시`, 64, 1240, 23, SUB);
-    put("그거, 고장 안 나요?", 64, 1302, 40, INK, true); put(location.host + location.pathname.replace(/\/$/, ""), 1016, 1302, 26, INK, true, "right");
+    put("나만 안 돼요?", 64, 1302, 40, INK, true); put(location.host + location.pathname.replace(/\/$/, ""), 1016, 1302, 26, INK, true, "right");
     return new Promise(ok => c.toBlob(ok, "image/png"));
   };
   pic.onclick = async () => {
@@ -284,5 +286,5 @@
     if (was && was.d < D.start && was.w === ids() && was.n !== n) now.innerHTML = `지난번에 봤을 때보다 빨간 날이 ${Math.abs(n - was.n)}일 ${n > was.n ? "늘었어요" : "줄었어요"}. ` + HINT;
     addEventListener("pagehide", () => { try { localStorage.setItem("gojang-month", JSON.stringify({ d: D.start, n: redOf(picks()).size, w: ids() })); } catch { /* 저장이 막힌 브라우저 */ } });
   } catch { /* 저장이 막힌 브라우저 */ }
-  addEventListener("hashchange", () => { const m = read(); if (m && location.hash.slice(1) !== ids()) set(m, true); });
+  addEventListener("hashchange", () => { const m = location.hash.includes("+") && read(); if (m && location.hash.slice(1) !== ids()) set(m, true); });
 })();
