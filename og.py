@@ -67,21 +67,27 @@ def days(path, small, title, rows, n):
     im.quantize(32).save(path, optimize=True)
 
 
-def only(path, names):
-    """첫 화면: 물음 하나, 답 하나, 안 되는 것을 누르는 칸들."""
+def only(path):
+    """첫 화면: 물음 하나와, 이 휴대폰에서 챗GPT까지의 길 어디가 끊겼는지."""
     im = Image.new("RGB", (1200, 630), "white")
     d = ImageDraw.Draw(im)
-    d.text((60, 58), "나만", font=font(104), fill=INK)
-    d.text((60 + d.textlength("나만 ", font=font(104)), 58), "안 돼요?", font=font(104), fill=RED)
-    d.text((62, 214), "아니요, 다 안 돼요.", font=font(58), fill=INK)
-    for k, t in enumerate(("지금 고장인지 바로 물어보고", "대신 쓸 곳을 열어 드려요")):
-        d.text((62, 318 + k * 48), t, font=font(35, False), fill=SUB)
-    d.text((62, 540), "챗GPT, 노션, 줌이 갑자기 안 될 때", font=font(33), fill=INK)
-    for k, n in enumerate(names[:12]):
-        x, y, down = 706 + k % 2 * 226, 60 + k // 2 * 87, n == "챗GPT"
-        d.rectangle((x, y, x + 214, y + 76), fill=RED if down else "white", outline=RED if down else INK, width=3)
-        d.text((x + 15, y + 11), n, font=font(26), fill="white" if down else INK)
-        d.text((x + 15, y + 44), "고장" if down else "정상", font=font(20, False), fill="white" if down else SUB)
+    x = 58 + d.textlength("나만 ", font=font(132))
+    d.text((58, 44), "나만", font=font(132), fill=INK)
+    d.text((x, 44), "안 돼요?", font=font(132), fill=RED)
+    y = 352
+    d.rounded_rectangle((66, y - 88, 176, y + 88), 22, outline=INK, width=11)
+    d.line((102, y + 62, 140, y + 62), fill=INK, width=8)
+    d.line((206, y, 566, y), fill=INK, width=13)
+    for k in range(626, 850, 34):
+        d.line((k, y, k + 19, y), fill=(183, 190, 197), width=13)
+    for a, b in (((-44, -44), (44, 44)), ((-44, 44), (44, -44))):
+        d.line((588 + a[0], y + a[1], 588 + b[0], y + b[1]), fill=RED, width=22)
+    d.text((588, y - 104), "여기서 막혔어요", font=font(34), fill=RED, anchor="mm")
+    d.rectangle((872, y - 74, 1138, y + 74), outline=INK, width=8)
+    d.text((1005, y - 18), "챗GPT", font=font(54), fill=INK, anchor="mm")
+    d.text((1005, y + 36), "정상", font=font(32, False), fill=SUB, anchor="mm")
+    d.text((62, 500), "회사 고장인지, 내 인터넷인지 바로 가려내고", font=font(42), fill=INK)
+    d.text((62, 556), "지금 되는 곳을 열어 드려요", font=font(42, False), fill=SUB)
     path.parent.mkdir(parents=True, exist_ok=True)
     im.quantize(32).save(path, optimize=True)
 
@@ -105,8 +111,8 @@ def draw(site, out):
     ask = ("30일 720시간", "몇 시간일까?")
     some = next(r["s"]["rec"] for r in c0["rows"] if r["s"]["rec"])
     first, n = site.stack()
-    many, named = len(site.w.workdays), site.named()
-    only(out / "home.png", [s["name"] for s in sorted((r["s"] for _, r in site.services.values()), key=lambda s: (-named[s["id"]], s["name"]))])
+    many = len(site.w.workdays)
+    only(out / "home.png")
     card(out / "facts.png", "AI 답에 나온 횟수와 고장 시간을 나란히", "이번에 알게 된 것", some["cells"], under=ask, known=some["known"])
     card(out / "how.png", "회사가 스스로 올린 고장 글을 시간으로", "이렇게 세요", some["cells"], under=ask, known=some["known"])
     card(out / "said.png", "AI 답에 나온 말과 회사가 올린 기록을 나란히", "‘안정적’이라던 곳, 정말 고장 안 났을까?", some["cells"], under=ask, known=some["known"])

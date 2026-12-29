@@ -212,14 +212,14 @@ class Pages(unittest.TestCase):
             self.assertRegex(x["ping"], r"^https://[^/]+/(favicon\.ico|robots\.txt)$", i)
             self.assertEqual(x["ping"].split("/")[2], x["open"].split("/")[2], i)
             re.compile(x["p"])
-            pct = [a[1] for a in x["alts"]]
-            self.assertEqual(pct, sorted(pct, reverse=True), i)
+            rank = [a[3] if a[3] >= 0 else a[1] for a in x["alts"]]             # AI가 나란히 많이 적은 차례, 아직 모르면 AI 답에 많이 나온 차례
+            self.assertEqual(rank, sorted(rank, reverse=True), i)
             self.assertNotIn(i, [a[0] for a in x["alts"]])
             self.assertTrue(all(a[0] in I and a[2] <= x["h"] for a in x["alts"]), i)
             self.assertTrue(not x["r"] or x["r"] in d["recs"], i)              # 지난 고장 때로 돌아가 물을 때 쓰는 기록
             some += bool(x["alts"])
         self.assertGreater(some, 35)
-        self.assertEqual([a[0] for a in I["chatgpt"]["alts"]][:1], [max(I["chatgpt"]["alts"], key=lambda a: a[1])[0]])
+        self.assertGreaterEqual(len(I["chatgpt"]["alts"]), 3)
 
     def test_drawings_come_last(self):
         for f, t in self.html.items():
@@ -332,10 +332,15 @@ class Pages(unittest.TestCase):
             a, b = re.findall(r'class="who"><b>([^<]+)</b>', li)
             self.assertEqual(a, g["u"][i]["name"])
             k = next(j for j, u in enumerate(g["u"]) if u["name"] == b)
-            rank = lambda j: (g["b"][i][j] < 0, g["b"][i][j], -g["u"][j]["pct"])
+            rank = lambda j: (g["b"][i][j] < 0, g["b"][i][j], -g["t"][i][j])
             self.assertEqual(rank(k), min(rank(j) for j in range(len(g["u"])) if j != i))
             h = g["b"][i][k]
             self.assertIn("공개하지 않는" if h < 0 else f"{h}시간" if h else "난 적 없음", li)
+            R = [d["recs"].get(d["only"]["items"][g["u"][x]["id"]]["r"]) for x in (i, k)]
+            if all(R):                                                          # 며칠 치를 견줬는지 부풀리지 않는다
+                n = round((min(r["z"] for r in R) - max(r["k"] for r in R)) / 24)
+                self.assertIn("지난 30일" if n >= 26 else f"기록이 있는 {n}일", li)
+                self.assertIn('class="lanes"', li)
 
     def test_every_question_has_a_page(self):
         for c in json.loads((ROOT / "data" / FILES[0]).read_text(encoding="utf-8"))["categories"].values():

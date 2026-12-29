@@ -77,11 +77,15 @@
   let cur = null, watch = null, past = null;                       // past: 지난 고장 때로 돌아가 묻기 { h, say }
   const broken = (i, h) => (D.recs[I[i].r]?.h || []).filter(x => x[0] <= h && h < x[1]).sort((a, b) => b[1] - b[0] - (a[1] - a[0]))[0];
   const then_ = (i, h) => { if (!D.recs[I[i].r]) return null; const x = broken(i, h); return { state: x ? "minor" : "none", word: x ? "고장" : "정상", what: x ? [x[3]] : [], range: x && x[5] }; };
-  const card = (i, x) => `<li><a class="alt" href="${esc(I[x.j].open)}" target="_blank" rel="noopener"><b>${esc(I[x.j].name)}</b> <span>${past ? known(x.a) ? "그때 정상" : "기록 없는 곳" : known(x.a) ? "지금 정상" : "지금 닿아요"}, AI 답 ${x.pct}%에 나온 곳${I[i].h >= 5 && x.both >= 0 ? `<br>지난 30일, ${esc(I[i].name)}${jo(I[i].name, "과", "와")} 같이 고장 ${x.both ? `${x.both}시간` : "난 적 없음"}` : ""}</span> <i>열기</i></a></li>`;
+  const card = (i, x) => {
+    const w = I[i].name, both = I[i].h >= 5 && x.both >= 0 ? `, ${x.days >= 26 ? 30 : x.days}일 동안 같이 고장 ${x.both ? `${x.both}시간` : "난 적 없음"}` : "";
+    return `<li><a class="alt" href="${esc(I[x.j].open)}" target="_blank" rel="noopener"><b>${esc(I[x.j].name)}</b> <span>${past ? known(x.a) ? "그때 정상" : "기록 없는 곳" : known(x.a) ? "지금 정상" : "지금 닿아요"}${both}<br>${x.tog >= 0 ? `${esc(w)} 나온 AI 답 ${x.tog}%에 함께 나옴` : `AI 답 ${x.pct}%에 나온 곳`}</span> <i>열기</i></a></li>`;
+  };
   const show = async (i, fresh) => {
     cur = i; const x = I[i], w = x.name, me = {}; ans.turn = me;
     all(".tile").forEach(t => t.classList.toggle("on", t.dataset.i === i)); ans.hidden = false; box.classList.add("asked"); bring();
-    if (!past) $("#big").innerHTML = `${esc(w)}에 묻는 중…`;
+    const line = (kind, say, state) => { const p = $("#path"); p.className = kind; $(".ln em", p).textContent = say; $(".sv b", p).textContent = w; $(".sv i", p).textContent = state; };
+    if (!past) { $("#big").innerHTML = `${esc(w)}에 묻는 중…`; line("wait", "", ""); }
     const [a, m] = past ? [then_(i, past.h), 0] : await Promise.all([ask(i, fresh), reach(i, fresh)]);
     const cut = !past && m === null && !known(a) && !await online();     // 아무 데도 안 닿으면 인터넷이 끊긴 것
     if (ans.turn !== me) return;
@@ -93,19 +97,19 @@
     $("#big").innerHTML = cut ? "<b>인터넷이</b> 끊겼어요." : bad ? a.state === "maintenance" ? "<b>아니요,</b> 지금 점검 중이에요." : `<b>아니요,</b> ${hard ? "다 안 돼요." : "다들 그래요."}` : known(a) ? "<b>네,</b> 나만 안 돼요." : `${topic} ${far ? "안 열려요." : "열려 있어요."}`;
     ans.className = bad || cut ? "bad" : "";
     const page = s => `<a href="${esc(x.url)}" rel="noopener">${s}</a>`, since = a?.since && new Date(a.since), when = since && !isNaN(since) ? `${since.toDateString() === new Date().toDateString() ? "" : `${since.getMonth() + 1}월 ${since.getDate()}일 `}${askedAt(since)}부터 ` : "";
-    // 두 군데에 물은 답을 나란히: 회사 말, 이 기기
-    const two = $("#two"); two.hidden = cut || bad || !!past;
-    two.innerHTML = `<li${known(a) ? "" : ' class="no"'}><span>${esc(w)} 회사</span> <i>${page("상태 페이지")}${known(a) ? `, ${askedAt()}` : ""}</i> <b>${known(a) ? "정상이래요" : a ? "대답이 없어요" : "못 물어봐요"}</b></li><li${far ? ' class="no"' : ""}><span>${HERE}</span> <i>${far ? "" : `${Math.max(.1, m).toFixed(1)}초`}</i> <b>${far ? "안 닿아요" : "잘 닿아요"}</b></li>`;
+    // 어디가 끊겼나: 이 기기에서 그 서비스까지의 길을 그린다. 두 군데에 물은 답이 이 그림 하나에 들어 있다
+    const sec = `${Math.max(.1, m || 0).toFixed(1)}초`;
+    line(cut ? "cut" : bad ? "down" : past ? "ok" : far ? "net" : known(a) ? "app" : "na", cut ? "여기서 끊겼어요" : far ? "여기서 막혔어요" : past ? "" : bad ? "인터넷은 멀쩡해요" : known(a) ? `인터넷은 멀쩡해요 ${sec}` : `${sec} 만에 닿았어요`, cut ? "못 물어봄" : bad ? a.word : known(a) ? "정상" : "모름");
     $("#why").innerHTML = cut ? `${esc(w)} 탓이 아니에요. ${HERE}${jo(HERE, "은", "는")} 지금 아무 데도 닿지 않아요.`
       : bad ? `${esc(w)} ${page("상태 페이지")}에 ${past ? "고장 글이" : `${when}‘${esc(a.word)}’${jo(a.word, "이라고", "라고")}`} ${past ? "걸려 있던 때예요" : "떠 있어요"}.${a.what.length ? ` <span lang="en">${esc(a.what[0].slice(0, 110))}</span>${a.range ? `, ${esc(a.range)}` : ""}` : ""}`
         : past ? `${esc(w)}${jo(w, "은", "는")} 그때 정상이었어요(${page("상태 페이지")}).`
-          : known(a) ? far ? `회사는 멀쩡한데 ${HERE}에서만 안 닿아요. <b>인터넷 쪽</b>이에요.` : "회사도 인터넷도 멀쩡해요. <b>앱이나 로그인 쪽</b>이에요. 회사가 고장 글을 늦게 올리기도 하니, 조금 뒤에 또 눌러 보세요."
-            : far ? `다른 곳은 되는데 ${esc(w)}만 안 닿아요. 그곳이 멈췄거나 이 인터넷에서 막은 거예요.` : `${a ? "상태 페이지가 대답을 안 했어요." : "이 회사는 다른 사이트에서 묻는 것을 막아 두었어요."} 그래도 ${HERE}에서 길은 열려 있어요. 안 되면 상태 페이지를 직접 열어 보세요.`;
+          : known(a) ? far ? `${esc(w)}${jo(w, "은", "는")} ${askedAt()} 지금 정상이래요(${page("상태 페이지")}). 그런데 ${HERE}에서는 안 닿아요. <b>인터넷 쪽</b>이에요.` : `${esc(w)}${jo(w, "은", "는")} ${askedAt()} 지금 정상이래요(${page("상태 페이지")}). 인터넷도 멀쩡하니 <b>앱이나 로그인 쪽</b>이에요. 회사가 고장 글을 늦게 올리기도 하니, 조금 뒤에 또 눌러 보세요.`
+            : far ? `다른 곳은 되는데 ${esc(w)}만 안 닿아요. 그곳이 멈췄거나 이 인터넷에서 막은 거예요. ${page("상태 페이지")}도 열어 보세요.` : `${a ? "회사 상태 페이지가 대답을 안 했어요." : "이 회사는 다른 사이트에서 묻는 것을 막아 두었어요."} 그래도 ${HERE}에서 길은 열려 있어요. 안 되면 ${page("상태 페이지")}를 직접 열어 보세요.`;
     const fix = bad || past ? null : FIX[cut ? "cut" : far ? "net" : "app"]; $("#tips").hidden = !fix; if (fix) $("#tips").innerHTML = fix.map(s => `<li>${s}</li>`).join("");
     // 지금 되는 곳: 같은 일을 하는 곳만, AI 답에 많이 나온 차례. 정상이라고 답한 곳 먼저, 모자라면 상태는 모르지만 닿는 곳으로 채운다
     const near = x.alts.slice(0, 6), res = past || cut ? [] : await Promise.all(near.map(([j]) => Promise.all([ask(j), reach(j)])));
     if (ans.turn !== me) return;
-    const can = cut ? [] : near.map(([j, pct, both], k) => ({ j, pct, both, a: past ? then_(j, past.h) : res[k][0], m: past ? 0 : res[k][1] })).filter(o => !down(o.a) && o.m !== null), up = [...can.filter(o => known(o.a)), ...can.filter(o => !known(o.a))].slice(0, 3);
+    const can = cut ? [] : near.map(([j, pct, both, tog, days], k) => ({ j, pct, both, tog, days, a: past ? then_(j, past.h) : res[k][0], m: past ? 0 : res[k][1] })).filter(o => !down(o.a) && o.m !== null), up = [...can.filter(o => known(o.a)), ...can.filter(o => !known(o.a))].slice(0, 3);
     const list = $("#alts"), h3 = $("#altsay");
     h3.hidden = list.hidden = $("#from").hidden = !up.length; h3.textContent = x.stay ? `자주 이러면 옮겨 볼 ${x.job}` : bad && known(up[0]?.a) ? `${past ? "그때" : "지금"} 되는 ${x.job}` : `${bad ? "" : "급하면 "}대신 쓸 ${x.job}`;
     ans.insertBefore($("#duo"), x.stay ? h3 : $("#keep"));       // 내 자료가 그 안에 있는 곳은 기다렸다 돌아가는 것이 먼저다

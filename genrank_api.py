@@ -4,6 +4,7 @@
   /runs?language=ko                                  끝난 측정 주 찾기
   /questions/results?slugs=...&language=ko           질문 49개를 한 번에: 네 주 답 수와 이름이 불린 횟수(cells_4w)
   /questions/{slug}/results?week=...&language=ko     질문 하나의 한 주 답 원문: '안정적'이라는 말과 고장 이야기 찾기
+  /categories/{key}/graph?language=ko                AI가 같은 답에 나란히 적은 이름들(네 주): 안 될 때 대신 쓸 곳의 차례
 
 키는 환경 변수 GENRANK_API_KEY에서만 읽는다. 화면, 파일, 기록에 남기지 않는다.
 """
@@ -63,6 +64,11 @@ def questions(slugs):
     for i in range(0, len(slugs), 50):
         got |= {r["question"]["slug"]: r for r in get("/questions/results", slugs=",".join(slugs[i:i + 50]))["results"]}
     return got
+
+
+def graph(key):
+    """품목 하나의 '함께 나온 이름' 그래프. 한 번이라도 함께 나왔으면 받는다."""
+    return get(f"/categories/{urllib.parse.quote(key)}/graph", nodes=100, min_answers=1, domains=1)
 
 
 def question(slug, week):

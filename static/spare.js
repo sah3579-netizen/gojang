@@ -3,19 +3,32 @@
 (() => {
   const box = document.querySelector("#spare");
   if (!box) return;
-  const $ = (s, r = box) => r.querySelector(s), G = JSON.parse(document.querySelector("#d").textContent).spare, rows = [...box.querySelectorAll("#duos > li")];
+  const $ = (s, r = box) => r.querySelector(s), D = JSON.parse(document.querySelector("#d").textContent), G = D.spare, rows = [...box.querySelectorAll("#duos > li")];
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  // 같이 고장 난 시간을 아는 곳 먼저, 그 시간이 적은 차례, 같으면 AI 답에 많이 나온 차례 (build.py의 spare_of와 같은 셈)
-  const best = (g, i) => g.u.map((_, j) => j).filter(j => j !== i).sort((a, b) => (g.b[i][a] < 0) - (g.b[i][b] < 0) || g.b[i][a] - g.b[i][b] || g.u[b].pct - g.u[a].pct)[0];
+  // 같이 고장 난 시간을 아는 곳 먼저, 그 시간이 적은 차례, 같으면 AI가 같은 답에 나란히 많이 적은 차례 (build.py의 spare_of와 같은 셈)
+  const best = (g, i) => g.u.map((_, j) => j).filter(j => j !== i).sort((a, b) => (g.b[i][a] < 0) - (g.b[i][b] < 0) || g.b[i][a] - g.b[i][b] || g.t[i][b] - g.t[i][a] || a - b)[0];
   const KEY = "gojang-spare", now = G.map(g => ({ i: g.i, j: best(g, g.i) }));      // 줄마다 쓰는 것(i, 안 쓰면 -1)과 예비(j)
   try { const was = JSON.parse(localStorage.getItem(KEY) || "null"); if (was) G.forEach((g, k) => { const [a, b] = was[g.job] || []; const i = a === "" ? -1 : g.u.findIndex(x => x.id === a), j = g.u.findIndex(x => x.id === b); if (a === "") now[k].i = -1; else if (i >= 0 && j >= 0 && i !== j) now[k] = { i, j }; }); } catch { /* 저장이 막힌 브라우저 */ }
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(G.map((g, k) => [g.job, [g.u[now[k].i]?.id || "", g.u[now[k].j].id]])))); } catch { /* 저장이 막힌 브라우저 */ } };
-  const both = (g, n) => { const h = g.b[n.i][n.j]; return h < 0 ? "고장 기록을 공개하지 않는 곳" : h ? `지난 30일 같이 고장 ${h}시간` : "지난 30일 같이 고장 난 적 없음"; };
-  const draw = () => rows.forEach((r, k) => {
+  const both = (g, n) => { const h = g.b[n.i][n.j], d = g.d[n.i][n.j], when = d >= 26 ? "지난 30일" : `기록이 있는 ${d}일`; return h < 0 ? "고장 기록을 공개하지 않는 곳" : h ? `${when} 같이 고장 ${h}시간` : `${when} 같이 고장 난 적 없음`; };
+  // 두 곳의 30일을 두 줄로 포갠 띠와, 둘 가운데 하나는 괜찮았던 시간 (build.py의 lanes, always와 같은 셈)
+  const rec = (g, i) => D.recs[D.only.items[g.u[i].id]?.r], run = r => r.h.map(([a, b]) => `M${a} 0h${b - a}v7h-${b - a}z`).join("");
+  const bed = (r, y) => `<rect x="${r.k}" y="${y}" width="${r.z - r.k}" height="7"/>`;      // 기록을 모르는 날은 비워 둔다
+  const lanes = (a, b) => `<svg class="lanes" viewBox="0 0 720 15" preserveAspectRatio="none" aria-hidden="true">${bed(a, 0)}${bed(b, 8)}<path d="${run(a)}"/><path transform="translate(0 8)" d="${run(b)}"/></svg>`;
+  const code = w => w.charCodeAt(w.length - 1) - 0xAC00, wa = w => (code(w) >= 0 && code(w) < 11172 ? code(w) % 28 : "lmnr136780".includes(w.slice(-1).toLowerCase())) ? "과" : "와";
+  const sure = () => {
+    const span = ({ g, n }) => { const p = rec(g, n.i), q = rec(g, n.j); return p && q ? Math.min(p.z, q.z) - Math.max(p.k, q.k) : 0; };
+    const x = G.map((g, k) => ({ g, n: now[k] })).find(o => o.n.i >= 0 && span(o) >= 624);
+    if (!x) return "";
+    const H = span(x), h = x.g.b[x.n.i][x.n.j], a = x.g.u[x.n.i].name; return `${H === 720 ? "지난 30일" : "기록이 있는"} ${H}시간 ${h ? `가운데 ${H - h}시간은` : "내내"} ${a}${wa(a)} ${x.g.u[x.n.j].name} 가운데 하나는 고장 글이 없었어요.`;
+  };
+  const draw = () => { $("#sure").textContent = sure(); rows.forEach(row); };
+  const row = (r, k) => {
     const g = G[k], n = now[k], off = n.i < 0, [a, b] = r.querySelectorAll(".who");
     r.classList.toggle("none", off); $("b", a).textContent = off ? "안 써요" : g.u[n.i].name; $("b", b).textContent = g.u[n.j].name; b.hidden = $(".to", r).hidden = off;
     $(".t", r).textContent = off ? "" : both(g, n); $("select", a).value = n.i; $("select", b).value = n.j; [...$("select", b).options].forEach(o => { o.disabled = +o.value === n.i; });
-  });
+    $(".lanes", r)?.remove(); const p = off ? null : rec(g, n.i), q = rec(g, n.j); if (p && q) r.insertAdjacentHTML("beforeend", lanes(p, q));
+  };
   rows.forEach((r, k) => {
     const g = G[k], [a, b] = r.querySelectorAll(".who"), make = (w, label, more, f) => { const s = document.createElement("select"); s.setAttribute("aria-label", label); s.innerHTML = g.u.map((x, i) => `<option value="${i}">${esc(x.name)}</option>`).join("") + more; w.append(s); s.onchange = () => { f(+s.value); keep(); draw(); }; };
     make(a, `${g.job}: 지금 쓰는 것`, '<option value="-1">안 써요</option>', v => { now[k] = { i: v, j: v < 0 ? now[k].j : best(g, v) }; });

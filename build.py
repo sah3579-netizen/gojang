@@ -148,8 +148,8 @@ def job(c, s):
 
 
 def spare_of(g, i):
-    """예비 하나: 같이 고장 난 시간을 아는 곳 먼저, 그 시간이 적은 차례, 같으면 AI 답에 많이 나온 차례."""
-    return min((j for j in range(len(g["u"])) if j != i), key=lambda j: (g["b"][i][j] < 0, g["b"][i][j], -g["u"][j]["pct"]))
+    """예비 하나: 같이 고장 난 시간을 아는 곳 먼저, 그 시간이 적은 차례, 같으면 AI가 나란히 많이 적은 차례(아직 모르면 AI 답에 많이 나온 차례)."""
+    return min((j for j in range(len(g["u"])) if j != i), key=lambda j: (g["b"][i][j] < 0, g["b"][i][j], -g["t"][i][j], j))
 
 
 def order(r):
@@ -380,6 +380,25 @@ def strip(rec, label):
     return f'<svg class="strip" viewBox="0 0 120 6" role="img" aria-label="{e(label)}"><rect x="{k}" width="{math.ceil(rec["last"] / 6) - k}" height="6" fill="url(#s)"/><path d="{d}"/></svg>'
 
 
+def lanes(a, b, label=""):
+    """두 곳의 30일을 두 줄로 포갠 띠. 위가 쓰는 것, 아래가 예비. 빨간 곳이 고장 글이 걸려 있던 시간이라, 위아래가 겹치지 않으면 둘 가운데 하나는 늘 괜찮았다는 뜻이다."""
+    run = lambda r: "".join(f"M{h['a']} 0h{h['b'] - h['a']}v7h-{h['b'] - h['a']}z" for h in r["hits"])
+    bed = lambda r, y: f'<rect x="{r["known"]}" y="{y}" width="{r["last"] - r["known"]}" height="7"/>'      # 기록을 모르는 날은 비워 둔다
+    say = f' role="img" aria-label="{e(label)}"' if label else ' aria-hidden="true"'
+    return f'<svg class="lanes" viewBox="0 0 {HOURS} 15" preserveAspectRatio="none"{say}>{bed(a, 0)}{bed(b, 8)}<path d="{run(a)}"/><path transform="translate(0 8)" d="{run(b)}"/></svg>'
+
+
+def shared(a, b):
+    """두 기록이 함께 있는 시간의 수. 한쪽이라도 모르는 때는 견주지 않는다."""
+    return max(0, min(a["last"], b["last"]) - max(a["known"], b["known"]))
+
+
+def always(a, b, both):
+    """둘을 함께 두면 하나는 괜찮았던 시간. static/spare.js와 같은 글."""
+    n, H = a["name"], shared(a["rec"], b["rec"])
+    return (f"지난 30일 {H}시간 " if H == HOURS else f"기록이 있는 {H}시간 ") + ("내내" if not both else f"가운데 {H - both}시간은") + f' {n}{jo(n, "과", "와")} {b["name"]} 가운데 하나는 고장 글이 없었어요.'
+
+
 DEFS = '<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs><pattern id="s" width="1" height="1" patternUnits="userSpaceOnUse"><circle cx=".5" cy=".5" r=".19" fill="#aab2ba"/></pattern></defs></svg>'
 
 
@@ -400,7 +419,8 @@ def head(title, desc, path, og, origin, base=""):
 
 
 class Site:
-    def __init__(self, week, data, w, origin, base, said=None):
+    def __init__(self, week, data, w, origin, base, said=None, pairs=None):
+        self.beside = (pairs or {}).get("categories", {})      # AI가 같은 답에 나란히 적은 이름들 (fetch_pairs.py)
         self.week, self.data, self.w, self.origin, self.base = week, data, w, origin.rstrip("/"), base.rstrip("/")
         self.said = said or read_said({}, [])
         self.pages = []
@@ -520,15 +540,30 @@ class Site:
                 f'<div id="said" class="said" hidden></div></div></div></section>')
 
     # ---------- 화면 ----------
+    def together(self, c, a, b):
+        """a를 적은 AI 답 가운데 b도 나란히 적은 답의 비율(백분율). 아직 못 받았으면 None."""
+        n = both = 0
+        for k in c["genrank"]:
+            g = self.beside.get(k, {"n": {}, "e": []})
+            if a in g["n"]:
+                n += g["n"][a]
+                both += sum(x for p, q, x in g["e"] if {p, q} == {a, b})
+        return month.pct(both, n) if n else None
+
+    def near(self, c, a, r):
+        """대신 쓸 곳을 놓는 차례. 나란히 적힌 비율이 높은 곳부터, 아직 모르면 AI 답에 나온 비율로."""
+        t = self.together(c, a["id"], r["s"]["id"])
+        return (t is None, -(t if t is not None else month.pct(r["n"], c["answers"])), -r["n"])
+
     def asking(self):
         """'나만 안 돼요?'가 묻는 곳: 상태 페이지, 여는 주소, 같은 일을 하는 곳들(AI가 많이 추천한 차례, 같이 고장 난 시간)."""
         out, spare = {}, {}
         for sid, (c, r) in self.services.items():
             s, rec = r["s"], r["s"]["rec"]
-            others = [x for x in sorted(c["all"], key=lambda x: -x["n"]) if x["s"] is not s and x["s"]["open"] and job(c, x["s"]) == job(c, s) and x["s"]["key"] != s["key"]]
+            others = [x for x in sorted(c["all"], key=lambda x: self.near(c, s, x)) if x["s"] is not s and x["s"]["open"] and job(c, x["s"]) == job(c, s) and x["s"]["key"] != s["key"]]
             spare.update({x["s"]["id"]: x["s"] for x in others})
             out[sid] = {"name": s["name"], "url": self.stat(s), "l": live(s["src"]), "p": s["parts"], "open": s["open"], "ping": self.ping(s), "gr": f'{GR}/c/{c["genrank"][0]}', "r": s["key"], "h": rec["hours"], "job": (lambda j: NOUN.get(j, j) if j else NOUN.get(c["key"], c["name"]))(job(c, s)), "write": int(c["key"] in ("ai-chat", "ai-coding")), "stay": int(c["key"] in STAY or job(c, s) in STAY),
-                        "alts": [[x["s"]["id"], month.pct(x["n"], c["answers"]), len(rec["cells"] & x["s"]["rec"]["cells"]) if x["s"]["rec"] else -1] for x in others[:7]]}
+                        "alts": [[x["s"]["id"], month.pct(x["n"], c["answers"]), len(rec["cells"] & x["s"]["rec"]["cells"]) if x["s"]["rec"] else -1, (lambda t: -1 if t is None else t)(self.together(c, sid, x["s"]["id"])), round(shared(rec, x["s"]["rec"]) / 24) if x["s"]["rec"] else 0] for x in others[:7]]}
         for sid, s in spare.items():                      # 고장 기록은 없지만 대신 쓸 수는 있는 곳
             out.setdefault(sid, {"name": s["name"], "url": s["page"] or s["open"], "l": "", "p": "", "open": s["open"], "ping": self.ping(s), "r": "", "h": 0, "job": "", "write": 0, "stay": 0, "alts": []})
         return out
@@ -558,7 +593,8 @@ class Site:
                 rec = [r["s"]["rec"] for r in l]
                 out.append({"job": j or c["name"], "gr": f'{GR}/c/{c["genrank"][0]}', "i": next((k for k, x in enumerate(rec) if x), 0),
                             "u": [{"id": r["s"]["id"], "name": r["s"]["name"], "open": r["s"]["open"], "pct": month.pct(r["n"], c["answers"])} for r in l],
-                            "b": [[len(x["cells"] & y["cells"]) if x and y else -1 for y in rec] for x in rec]})
+                            "t": [[(lambda t: month.pct(y["n"], c["answers"]) if t is None else t)(self.together(c, x["s"]["id"], y["s"]["id"])) for y in l] for x in l],
+                            "b": [[len(x["cells"] & y["cells"]) if x and y else -1 for y in rec] for x in rec], "d": [[round(shared(x, y) / 24) if x and y else 0 for y in rec] for x in rec]})
         return out
 
     def named(self):
@@ -609,21 +645,27 @@ class Site:
 
     def spare_card(self):
         """안 되기 전에 정해 두는 한 장. static/spare.js가 바꾸고 보내고 저장하는 일을 맡는다."""
-        G, li = self.spares(), ""
+        G, li, sure = self.spares(), "", ""
         for k, g in enumerate(G):
             i = g["i"]
             j = spare_of(g, i)
             h = g["b"][i][j]
-            li += (f'<li><span class="k">{e(g["job"])}</span> <i class="t">{"고장 기록을 공개하지 않는 곳" if h < 0 else f"지난 30일 같이 고장 {h}시간" if h else "지난 30일 같이 고장 난 적 없음"}</i> '
-                   f'<span class="who"><b>{e(g["u"][i]["name"])}</b></span> <span class="to" aria-label="안 되면">→</span> <span class="who"><b>{e(g["u"][j]["name"])}</b></span></li>')
+            a, b = (self.services[g["u"][x]["id"]][1]["s"] if g["u"][x]["id"] in self.services else None for x in (i, j))
+            day_ = "지난 30일" if g["d"][i][j] >= 26 else f'기록이 있는 {g["d"][i][j]}일'
+            if a and b and h >= 0 and not sure and shared(a["rec"], b["rec"]) >= FULL:
+                sure = always(a, b, h)
+            li += (f'<li><span class="k">{e(g["job"])}</span> <i class="t">{"고장 기록을 공개하지 않는 곳" if h < 0 else f"{day_} 같이 고장 {h}시간" if h else f"{day_} 같이 고장 난 적 없음"}</i> '
+                   f'<span class="who"><b>{e(g["u"][i]["name"])}</b></span> <span class="to" aria-label="안 되면">→</span> <span class="who"><b>{e(g["u"][j]["name"])}</b></span>{lanes(a["rec"], b["rec"]) if a and b and h >= 0 else ""}</li>')
         return (f'<section class="spare" id="spare" data-weeks="{self.weeks()}"><div class="front"><h2>안 되면 <b>여기로</b></h2><p class="lead">안 되기 전에 예비를 하나씩 정해 두세요. 같은 일을 하면서 같이 고장 난 시간이 가장 적은 곳이에요. 이름을 누르면 바꿀 수 있어요.</p></div>'
-                f'<ol class="duos" id="duos">{li}</ol><div class="panel"><p class="src1">AI 답에 많이 나온 곳에서 골랐어요. 출처: <a href="{GR}" rel="noopener">GenRank.com</a>, {self.weeks()}. 고장 글은 각 회사 상태 페이지, {self.w.label}</p>'
+                f'<ol class="duos" id="duos">{li}</ol><div class="panel"><p class="sure" id="sure">{e(sure)}</p><p class="src1">띠의 위 칸은 쓰는 것, 아래 칸은 예비예요. 빨간 곳이 고장 글이 걸려 있던 시간이에요. 이름 출처: <a href="{GR}" rel="noopener">GenRank.com</a>, {self.weeks()}. 고장 글은 각 회사 상태 페이지, {self.w.label}</p>'
                 f'<button class="go" id="pass">단톡방에 보내기</button><button class="line" id="card">그림 한 장으로 저장하기</button>'
                 f'<p class="small">노션, 피그마처럼 내 자료가 그 안에 있는 곳은 다른 곳을 열어도 일이 이어지지 않아요. 자주 쓰는 문서는 미리 내려받아 두세요.</p></div></section>')
 
     def answer(self):
         """답이 놓이는 자리. static/only.js가 채운다."""
-        return ('<div id="ans" hidden aria-live="polite"><p id="when" hidden></p><p id="big"></p><ul id="two" hidden></ul><p id="why"></p>'
+        return ('<div id="ans" hidden aria-live="polite"><p id="when" hidden></p>'
+                '<div id="path" aria-hidden="true"><span class="ph"><svg viewBox="0 0 30 48"><rect x="2" y="2" width="26" height="44" rx="5"/><path d="M11 39h8"/></svg><i>!</i></span><span class="ln"><b></b><u></u><i></i><em></em></span><span class="sv"><b></b> <i></i></span></div>'
+                '<p id="big"></p><p id="why"></p>'
                 '<ol id="tips" hidden>' + "".join(f"<li>{t}</li>" for t in TIPS) + '</ol>'
                 '<h3 id="altsay" hidden></h3><ol id="alts" hidden></ol>' + f'<p id="from" class="src1" hidden>놓은 차례와 AI 답 비율: <a href="{GR}" rel="noopener">GenRank.com</a>, {self.weeks()}</p>' + '<p id="none" class="small" hidden></p>'
                 '<div id="carry" hidden><label for="words">쓰던 글이 있으면 여기 붙여 넣으세요. 위에서 여는 순간 복사해 드려요.</label><textarea id="words" rows="2"></textarea><p id="copied" class="small" role="status"></p></div>'
@@ -833,6 +875,11 @@ class Site:
         if a:
             body += (f'<section><h2>같은 품목에서 덜 고장 난 곳을 고르면?</h2><p class="answer">품목마다 AI 답에 가장 많이 나온 곳(고장 기록을 공개한 곳 가운데) {len(now)}개를 함께 쓰면 일하는 {len(self.w.workdays)}일 가운데 {n}일이 고장 난 날이었어요. 한 자리만 바꾼다면 {e(a["name"])}{jo(a["name"], "을", "를")} {e(b["name"])}{ro(b["name"])} 바꾸는 것이 가장 커서 {k}일로 줄어요.{f" 줄일 수 있는 곳을 모두 바꾸면 {best}일이에요." if best < k else ""}</p>'
                      f'<p class="more"><a href="{self.u("/")}">달력에서 보기</a></p></section>')
+        t = self.turns()
+        if t:
+            x, y, both, chance, H, hx, hy = t
+            body += (f'<section class="turns"><h2>{e(x["name"])}{jo(x["name"], "과", "와")} {e(y["name"])}{jo(y["name"], "은", "는")} 번갈아 고장 났어요</h2><p class="answer">두 곳의 기록이 함께 있는 {round(H / 24)}일에 {e(x["name"])}{jo(x["name"], "은", "는")} {hx}시간, {e(y["name"])}{jo(y["name"], "은", "는")} {hy}시간 고장 글이 걸려 있었어요. 아무렇게나 고장 났다면 {chance}시간쯤 겹쳤을 텐데 실제로는 {both}시간만 겹쳤어요. {H}시간 가운데 {H - both}시간은 둘 중 하나가 괜찮았던 셈이에요. 한 달 치라 우연일 수도 있어요.</p>'
+                     f'<figure><p class="k">{e(x["name"])}</p>{lanes(x["rec"], y["rec"], f"위는 {x['name']}, 아래는 {y['name']}의 30일. 빨간 곳이 고장 글이 걸려 있던 시간, 빈 곳은 기록을 모르는 때")}<p class="k">{e(y["name"])}</p></figure><p class="more">{self.gr(next(r for r in self.data[0]["all"] if r["s"] is x)) if any(r["s"] is x for r in self.data[0]["all"]) else ""} <a href="{self.u("/")}#spare">예비 정해 두기</a></p></section>')
         if self.all:
             body += (f'<section class="first"><h2>AI 답에 많이 나온 만큼 고장도 적을까?</h2><p class="answer">{e(self.all["text"])}</p>'
                      f'<figure class="map"><p class="ylab">30일 고장 시간</p>{scatter(self.all["pts"], self.link)}<figcaption>점 하나가 서비스 하나예요. 오른쪽일수록 AI 답에 많이 나오고, 위일수록 고장 글이 오래 걸려 있었어요. 누르면 그 서비스로 가요.</figcaption></figure></section>')
@@ -841,6 +888,24 @@ class Site:
             if f:
                 body += f'<section><h2>{e(c["name"])}</h2><ul class="facts">' + "".join(f"<li>{e(x['t'])} {self.gr(x['r'])}</li>" for x in sorted(f, key=lambda x: ("less", "moved", "one", "night", "worst", "best", "top").index(x["k"]))[:3]) + f'</ul><p class="more"><a href="{self.u("/" + c["key"] + "/")}">{e(c["name"])} 모두 보기</a></p></section>'
         self.page("/facts/", f"이번에 알게 된 것 | {NAME}", (self.all["text"] if self.all else "AI가 많이 추천한 서비스와 지난 30일 고장 시간을 나란히 놓으니 보인 것들이에요.")[:150], body, "facts", cls="cat")
+
+    def turns(self):
+        """같은 일을 하는 둘 가운데, 고장 시간이 우연보다 훨씬 덜 겹친 둘. 두 기록이 함께 있는 때만 센다. (a, b, 겹친 시간, 우연이라면, 함께 있는 시간, a의 고장, b의 고장)"""
+        out, named = [], self.named()
+        for c in self.data:
+            l = [r["s"] for r in sorted(c["all"], key=order) if r["s"]["rec"] and r["n"] * 10 >= c["answers"]]
+            for i, x in enumerate(l):
+                for y in l[i + 1:]:
+                    X, Y = x["rec"], y["rec"]
+                    H = shared(X, Y)
+                    if H < FULL or x["key"] == y["key"] or job(c, x) != job(c, y):
+                        continue
+                    k = max(X["known"], Y["known"])
+                    p, q = ({h for h in R["cells"] if k <= h < k + H} for R in (X, Y))
+                    chance = len(p) * len(q) / H
+                    if chance >= 8 and len(p & q) <= chance / 3:
+                        out.append((named[x["id"]] + named[y["id"]], x, y, len(p & q), round(chance), H, len(p), len(q)))
+        return max(out, key=lambda t: t[0])[1:] if out else None
 
     def said_page(self):
         """AI가 '안정적'이라고 콕 집은 곳을 모두, 그 말과 진짜 고장 시간을 나란히."""
@@ -892,7 +957,7 @@ class Site:
         body = ('<h1 class="sm">이렇게 묻고,<br>이렇게 세요</h1><h2>지금 안 되는지 묻는 법</h2><ol class="steps">'
                 f'<li><b>회사에 묻기</b> 누르면 보는 분의 브라우저가 그 회사의 상태 페이지에 바로 물어요. 여러 제품을 한곳에 올리는 회사({", ".join(e(x) for x in shared)})는 그 제품의 부품만 봐요. ‘일부 고장’이면 “다들 그래요”, ‘큰 고장’이나 ‘전체 고장’이면 “다 안 돼요”라고 답해요.</li>'
                 '<li><b>이 기기에서 보기</b> 같은 순간에 그 서비스의 작은 아이콘 하나를 불러 봐요. 오면 길은 열려 있는 것이고, 안 오면 인터넷이나 회사 망 쪽이에요. 이 사이트까지 안 닿으면 인터넷이 끊긴 거예요.</li>'
-                '<li><b>대신 쓸 곳 고르기</b> 같은 일을 하는 곳 가운데 지금 정상이고 이 기기에서 닿는 곳만 골라요. 놓는 차례는 AI 여섯 곳의 답에 많이 나온 차례예요(GenRank.com). 상태를 못 묻는 곳은 “지금 닿아요”라고만 적어요. 같이 고장 난 시간은 지난 30일의 고장 글을 겹쳐 센 거예요.</li>'
+                '<li><b>대신 쓸 곳 고르기</b> 같은 일을 하는 곳 가운데 지금 정상이고 이 기기에서 닿는 곳만 골라요. 놓는 차례는 ' + ('AI가 그 이름과 같은 답에 나란히 많이 적은 차례' if self.beside else 'AI 여섯 곳의 답에 많이 나온 차례') + '예요(GenRank.com). 상태를 못 묻는 곳은 “지금 닿아요”라고만 적어요. 같이 고장 난 시간은 지난 30일의 고장 글을 겹쳐 센 거예요.</li>'
                 '<li><b>지켜보기</b> 이 화면을 열어 둔 동안 1분마다 다시 묻고, 바뀌면 소리가 나요.</li>'
                 '<li><b>남기지 않기</b> 우리 서버가 없어요. 무엇을 눌렀는지, 무엇을 붙여 넣었는지 우리는 몰라요.</li></ol>'
                 '<p>회사가 고장 글을 늦게 올리면 우리 답도 늦어요. 그래서 이 기기에서 닿는지를 함께 봐요. 닿는다고 다 되는 것은 아니에요. 로그인이나 답이 안 되는 고장은 닿아도 안 돼요.</p>'
@@ -903,7 +968,7 @@ class Site:
                 '<li><b>빼기</b> 미리 알린 점검과 공지는 빼요. 한 회사가 여러 제품의 글을 한곳에 올리면, 다른 제품 이야기라고 적힌 글도 빼요. 크기가 작은 고장은 빼지 않아요. 크기를 안 적는 곳이 많아서, 모두 같은 자로 재려고요.</li>'
                 f'<li><b>빨간 날</b> 그 시간이 평일 9~18시와 한 시간 넘게 겹친 날이 고장 난 날, 곧 빨간 날이에요. 주말과 공휴일은 빼요. 지난 30일에 일하는 날은 {len(self.w.workdays)}일이었어요.</li>'
                 '<li><b>바꿔 앉히기</b> 같은 일을 하는 곳 가운데 빨간 날이 가장 적은 곳을 권해요. 같으면 고장 글이 덜 걸려 있던 쪽, 그다음은 AI가 더 많이 추천한 쪽이에요. 30일 치 기록이 있는 곳만 견주고, 값과 기능은 보지 않아요.</li>'
-                '<li><b>안 되면 여기로</b> 둘의 고장 글이 같은 시간에 걸려 있던 시간을 세요. 0시간인 곳을 먼저, 같으면 AI 답에 많이 나온 곳을 예비로 놓아요. 고장 기록을 공개하지 않는 곳은 시간을 모른다고 적어요.</li></ol>'
+                '<li><b>안 되면 여기로</b> 둘의 고장 글이 같은 시간에 걸려 있던 시간을 세요. 0시간인 곳을 먼저, 같으면 ' + ('AI가 같은 답에 나란히 많이 적은 곳' if self.beside else 'AI 답에 많이 나온 곳') + '을 예비로 놓아요. 두 기록이 함께 있는 날만 견주고, 26일이 안 되면 며칠 치인지 적어요. 고장 기록을 공개하지 않는 곳은 그렇게 적어요.</li></ol>'
                 '<h2>AI 답은 이렇게 뒤졌어요</h2><p>AI 여섯 곳의 답 원문에서 두 가지만 찾아요. 하나는 ‘안정적’, ‘안정성’이라는 말이고, 하나는 고장 이야기(장애, 먹통, 접속 불가, 서비스 중단, 가동률 같은 말)예요. ‘장애 접수 기능’이나 ‘선택 장애’처럼 고장이 아닌 말은 빼요. 걸린 문장은 모두 저장소에 남겨서 누구나 다시 셀 수 있어요.</p>' + self.sources() +
                 '<h2>이 숫자가 말하지 않는 것</h2><ul class="facts"><li>서비스 전체가 멈춘 시간이 아니에요. 한 나라, 한 기능만 고장 난 글도 들어 있어요.</li><li>작은 고장까지 솔직하게 올리는 회사가 더 길게 나와요. 글이 없다고 고장이 없었다는 뜻도 아니에요.</li>'
                 '<li>글을 늦게 닫으면 길어져요. 원문을 눌러 무슨 일이었는지 함께 보세요.</li><li>AI 답에 많이 나온다고 좋은 서비스라는 뜻도 아니에요.</li></ul>'
@@ -974,7 +1039,8 @@ def main(argv):
     week, inc, w, data = load(opt("--week", "week.json"), opt("--incidents", "incidents.json"))
     f = ROOT / "data" / "said.json"
     said = read_said(json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}, week)
-    s = Site(week, data, w, origin, opt("--base", urllib.parse.urlparse(origin).path), said)
+    f = ROOT / "data" / "pairs.json"
+    s = Site(week, data, w, origin, opt("--base", urllib.parse.urlparse(origin).path), said, json.loads(f.read_text(encoding="utf-8")) if f.exists() else None)
     s.write(inc)
     if "--no-og" not in argv:
         import og
