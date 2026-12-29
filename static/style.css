@@ -27,7 +27,7 @@ section{margin-top:52px}.play{margin-top:0}
 .pick:after{content:"";position:absolute;right:6px;top:15px;width:9px;height:9px;border:solid var(--ink);border-width:0 2.5px 2.5px 0;transform:rotate(45deg);pointer-events:none}
 .ai{display:flex;align-items:center;gap:9px;font-size:14px;color:var(--sub);line-height:1.4;min-height:22px}
 .ai b{color:var(--ink)}
-.ticks{display:inline-flex;gap:2px;flex:none}.ticks i{width:3px;height:12px;background:var(--line)}.ticks i.on{background:var(--ink)}
+.ticks{display:inline-flex;gap:2px;flex:none}.ticks i{width:2.5px;height:12px;background:var(--line)}.ticks i.on{background:var(--ink)}
 /* 30일 x 24시간 */
 .field{margin:10px 0 12px}
 .grid{display:block;width:100%;height:auto;touch-action:manipulation}
@@ -91,7 +91,7 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;bac
 .care-in{display:grid;grid-template-columns:1.4fr 1fr;gap:12px;margin-top:12px}.care label{font-size:14px;color:var(--sub)}
 .care input,.care select{display:block;width:100%;font:inherit;font-size:17px;color:var(--ink);background:#fff;border:0;border-bottom:2px solid var(--ink);border-radius:0;min-height:46px;margin-top:2px}
 table{width:100%;border-collapse:collapse;font-size:16px}th{font-weight:400;color:var(--sub);text-align:left}td{text-align:right;font-variant-numeric:tabular-nums}th,td{padding:9px 0;border-top:1px solid var(--line);vertical-align:top}
-.scroll{overflow-x:auto;margin:0 -20px;padding:0 20px}.all{font-size:14px;min-width:560px}.all td:first-child,.all th:first-child{text-align:left;padding-right:14px;min-width:170px}.all th{text-align:right;white-space:nowrap}.all td,.all th{padding:9px 6px 9px 0}
+.scroll{overflow-x:auto;margin:0 -20px;padding:0 20px}.all{font-size:14px;min-width:560px}.all td:first-child,.all th:first-child{text-align:left;padding-right:14px;min-width:170px}.all th{text-align:right;white-space:nowrap}.all td,.all th{padding:9px 6px 9px 0}.all td+td{white-space:nowrap}
 .steps{padding-left:22px}.steps li{padding:9px 0}.steps b{display:block}
 .src{font-size:14px;color:var(--sub);line-height:1.65;margin-top:14px}
 .empty{padding:18px 0;font-weight:700}

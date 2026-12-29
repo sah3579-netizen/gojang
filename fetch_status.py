@@ -24,7 +24,8 @@ ROOT = pathlib.Path(__file__).parent
 OUT = ROOT / "data" / "incidents.json"
 AGENT = "gojang"
 UA = f"{AGENT}/1.0 (+https://github.com/sah3579-netizen/gojang)"
-KEEP = 100          # 며칠 치를 남길지
+KEEP = 62           # 며칠 치를 남길지: 지난 30일과 그 앞 30일
+REST = 6            # 읽은 지 이 시간이 안 된 곳은 다시 읽지 않는다
 UTC, KST = dt.timezone.utc, dt.timezone(dt.timedelta(hours=9))
 CARE = {"scheduled", "in progress", "verifying", "completed", "예정됨", "진행 중", "확인 중", "완료됨", "완료"}   # 미리 알린 점검
 DONE = {"resolved", "해결됨", "해결"}
@@ -289,6 +290,10 @@ def main(only):
     recs = list(csv.DictReader((ROOT / "data/records.csv").read_text(encoding="utf-8").splitlines()))
     data = json.loads(OUT.read_text(encoding="utf-8")) if OUT.exists() else {"records": {}}
 
+    def due(r):
+        old = data["records"].get(r["id"])
+        return r["id"] in only or not (old and old["ok"] and old["read"] and now - iso(old["read"]) < dt.timedelta(hours=REST))
+
     def one(r):
         old = data["records"].get(r["id"])
         try:
@@ -302,8 +307,12 @@ def main(only):
         except Exception as e:                       # 한 곳이 안 열려도 나머지는 계속
             why = str(e) if isinstance(e, Closed) else type(e).__name__
             return r["id"], {**(old or {"since": None, "read": None, "items": []}), "ok": False, "why": why[:200]}
+    todo = [r for r in recs if (not only or r["id"] in only) and due(r)]
+    if not todo:
+        print(f"읽은 지 {REST}시간이 안 됐어요:", data.get("at"))
+        return
     with cf.ThreadPoolExecutor(8) as ex:
-        for k, v in ex.map(one, [r for r in recs if not only or r["id"] in only]):
+        for k, v in ex.map(one, todo):
             data["records"][k] = v
             print(k, "읽음" if v["ok"] else "못 읽음: " + v["why"], len(v["items"]), "건", v["since"])
     data["records"] = {r["id"]: data["records"][r["id"]] for r in recs if r["id"] in data["records"]}

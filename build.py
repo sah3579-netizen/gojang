@@ -111,10 +111,15 @@ def read_record(raw, w):
             hits.append({"a": s[0], "b": s[1], "k": kind(title), "t": title, "u": url, "from": when(a), "to": when(b) if b else None})
             cells |= set(range(*s))
     hits.sort(key=lambda h: h["a"])
+    before = None                                    # 그 앞 30일. 빠짐없이 아는 곳만
+    if when(raw["since"]) <= w.start - dt.timedelta(days=DAYS - 4):
+        z = w.start - dt.timedelta(days=DAYS)
+        hour = lambda t: (t - z).total_seconds() / 3600
+        before = len({h for _, a, b, *_ in raw["items"] for h in range(max(0, math.floor(hour(when(a)))), min(HOURS, max(math.floor(hour(when(a))) + 1, math.ceil(hour(when(b) if b else when(raw["read"]))))))})
     big = max(hits, key=lambda h: h["b"] - h["a"], default=None)
     top = big["b"] - big["a"] if big else 0
     rest = len({c for h in hits if h is not big for c in range(h["a"], h["b"])})
-    return {"hits": hits, "cells": cells, "hours": len(cells), "top": top, "rest": rest, "full": last - known >= FULL, "span": round((last - known) / 24), "work": sum(w.work(h) for h in cells), "known": known, "last": last, "how": raw["how"], "from": raw["from"], "read": when(raw["read"]), "ok": raw["ok"], "newest": (raw.get("list") or [0, ""])[1]}
+    return {"hits": hits, "cells": cells, "hours": len(cells), "top": top, "rest": rest, "full": last - known >= FULL, "before": before, "span": round((last - known) / 24), "work": sum(w.work(h) for h in cells), "known": known, "last": last, "how": raw["how"], "from": raw["from"], "read": when(raw["read"]), "ok": raw["ok"], "listed": (raw.get("list") or [0, ""])[0], "newest": (raw.get("list") or [0, ""])[1]}
 
 
 def merge(cats, week, services, records, incidents, w):
@@ -149,43 +154,47 @@ def merge(cats, week, services, records, incidents, w):
 
 # ---------- 글 ----------
 def facts(c):
-    """이 품목에서 두 자료를 이어야 보이는 것. [(종류, 문장)]"""
+    """이 품목에서 두 자료를 이어야 보이는 것. [{k: 종류, t: 문장, s: 서비스, w: 얼마나 눈에 띄나}]"""
     rows = c["rows"]
     have = [r for r in rows if r["s"]["rec"] and r["s"]["rec"]["full"]]
     if not have:
         return []
     out, a, t = [], rows[0], have[0]
-    H = lambda r: r["s"]["rec"]["hours"]
+    R = lambda r: r["s"]["rec"]
+    H = lambda r: R(r)["hours"]
     nm = lambda r: r["s"]["name"]
     eun = lambda r: nm(r) + jo(nm(r), "은", "는")
     wide = lambda r: f" {r['s']['scope']} 기록이에요." if r["s"].get("scope") else ""
+    say = lambda k, r, text, size: out.append({"k": k, "s": nm(r), "t": nice(text + wide(r)), "w": size * r["n"] / c["answers"]})
     lead = f"AI가 가장 많이 부른 {nm(a)}(답 {c['answers']}개 중 {a['n']}개)"
     if a is t:
-        out.append(("top", f"{lead}{jo(nm(a), '은', '는')} 30일 동안 고장 글이 " + (f"{H(a)}시간 걸려 있었어요." if H(a) else "하나도 없었어요.") + wide(a)))
+        say("top", a, f"{lead}{jo(nm(a), '은', '는')} 30일 동안 고장 글이 " + (f"{H(a)}시간 걸려 있었어요." if H(a) else "하나도 없었어요."), H(a))
     else:
-        out.append(("top", f"{lead}의 고장 기록은 아직 {'며칠 치뿐이에요' if a['s']['rec'] else '못 붙였어요'}. 30일 치가 있는 것 가운데 가장 많이 불린 {eun(t)} {H(t)}시간이었어요.{wide(t)}"))
+        say("top", t, f"{lead}의 고장 기록은 아직 {'며칠 치뿐이에요' if a['s']['rec'] else '못 붙였어요'}. 30일 치가 있는 것 가운데 가장 많이 불린 {eun(t)} {H(t)}시간이었어요.", 0)
     own = [r for r in have if not wide(r)]                      # 회사 전체 기록을 함께 쓰는 것은 견주지 않는다
+    lone = lambda r: H(r) >= 24 and R(r)["top"] / H(r) >= .6    # 글 한 건이 거의 다
     less = sorted((r for r in own if r is not t and H(r) < H(t)), key=lambda r: (H(r), -r["n"])) if t in own else []
     if less:
         zero = [r for r in less if H(r) == 0]
-        out.append(("less", f"{nm(t)}보다 덜 불렸는데 고장 시간은 더 짧은 서비스가 {len(less)}개 있어요. " + (
-            f"{', '.join(nm(r) for r in zero[:3])}{jo(nm(zero[:3][-1]), '은', '는')} 30일 동안 고장 글이 하나도 없었어요." if zero else f"가장 짧은 것은 {nm(less[0])}({H(less[0])}시간)예요.")))
+        say("less", t, f"{nm(t)}보다 덜 불렸는데 고장 시간은 더 짧은 서비스가 {len(less)}개 있어요. " + (
+            f"{', '.join(nm(r) for r in zero[:3])}{jo(nm(zero[:3][-1]), '은', '는')} 30일 동안 고장 글이 하나도 없었어요." if zero else f"가장 짧은 것은 {nm(less[0])}({H(less[0])}시간)예요."), H(t))
     elif t in own and len(own) > 2 and H(t) < min(H(r) for r in own if r is not t):
-        out.append(("best", f"30일 치가 있는 {len(own)}개 가운데 가장 많이 불린 {nm(t)}의 고장 시간이 가장 짧았어요."))
-    long = [r for r in own if H(r) >= 24 and r["s"]["rec"]["top"] / H(r) >= .6]
-    if long:
-        r = max(long, key=lambda r: r["s"]["rec"]["top"])
-        rec = r["s"]["rec"]
-        out.append(("one", f"{eun(r)} {H(r)}시간 가운데 {rec['top']}시간이 글 한 건에서 나왔어요. 그 글을 빼면 {rec['rest']}시간이에요."))
-    night = [r for r in have if H(r) >= 10 and r["s"]["rec"]["work"] / H(r) < .16]
-    if night:
-        r = max(night, key=lambda r: (not wide(r), H(r)))
-        x = r["s"]["rec"]["work"]
-        out.append(("night", f"{eun(r)} {H(r)}시간 가운데 우리 평일 낮(9~18시)에 걸린 것이 " + (f"{x}시간뿐이에요." if x else "하나도 없어요.") + " 나머지는 밤과 쉬는 날이에요." + wide(r)))
-    worst = max(own, key=H, default=None)
-    if worst and worst is not t and H(worst) >= 12:
-        out.append(("worst", f"고장 시간이 가장 긴 것은 {nm(worst)}({H(worst)}시간)인데, 이것도 AI 답 {worst['n']}개에 나왔어요."))
-    return [(k, nice(x)) for k, x in out]
+        say("best", t, f"30일 치가 있는 {len(own)}개 가운데 가장 많이 불린 {nm(t)}의 고장 시간이 가장 짧았어요.", 1)
+    pick = lambda rs, size: max(rs, key=lambda r: size(r) * r["n"], default=None)
+    r = pick([r for r in own if lone(r)], lambda r: R(r)["top"])
+    if r:
+        say("one", r, f"{eun(r)} {H(r)}시간 가운데 {R(r)['top']}시간이 글 한 건에서 나왔어요. 그 글을 빼면 {R(r)['rest']}시간이에요.", R(r)["top"])
+    r = pick([r for r in have if H(r) >= 10 and R(r)["work"] / H(r) < .16], lambda r: H(r) * (.2 if wide(r) else 1))
+    if r:
+        say("night", r, f"{eun(r)} {H(r)}시간 가운데 우리 평일 낮(9~18시)에 걸린 것이 " + (f"{R(r)['work']}시간뿐이에요." if R(r)["work"] else "하나도 없어요.") + " 나머지는 밤과 쉬는 날이에요.", H(r))
+    gap = lambda r: abs(H(r) - R(r)["before"])
+    r = pick([r for r in own if R(r)["before"] is not None and gap(r) >= 12 and max(H(r), R(r)["before"]) > 2 * min(H(r), R(r)["before"]) and not lone(r)], gap)
+    if r:
+        say("moved", r, f"{eun(r)} 그 앞 30일에 {R(r)['before']}시간이었는데 이번에는 {H(r)}시간이에요. {'길어졌어요.' if H(r) > R(r)['before'] else '짧아졌어요.'}", gap(r))
+    r = max(own, key=H, default=None)
+    if r and r is not t and H(r) >= 12 and r["s"]["name"] not in {o["s"] for o in out if o["k"] == "one"}:
+        say("worst", r, f"고장 시간이 가장 긴 것은 {nm(r)}({H(r)}시간)인데, 이것도 AI 답 {r['n']}개에 나왔어요.", H(r))
+    return out
 
 
 def nice(x):
@@ -210,8 +219,11 @@ def overall(data):
     h = len(pts) // 2
     up, down = mid([p[1] for p in pts[:h]]), mid([p[1] for p in pts[-h:]])
     num = lambda v: f"{v:.0f}" if v == int(v) else f"{v:.1f}"
+    head = pts[:h]
+    far, near = max(head, key=lambda p: p[1]), min(head, key=lambda p: (p[1], -p[0]))
     end = "많이 부른다고 덜 고장 나는 것은 아니었어요." if up > down else "많이 부른 쪽이 조금 더 짧았어요." if up < down else "둘이 같았어요."
-    return {"pts": pts, "text": f"기록이 있는 {len(pts)}개를 AI가 많이 부른 절반과 덜 부른 절반으로 나누면, 고장 시간의 가운데값은 {num(up)}시간과 {num(down)}시간이에요. {end}"}
+    more = f" 하지만 많이 부른 절반 안에서도 {near[2]['name']} {near[1]}시간부터 {far[2]['name']} {far[1]}시간까지 갈려요." if far[1] - near[1] >= 24 else ""
+    return {"pts": pts, "text": f"기록이 있는 {len(pts)}개를 AI가 많이 부른 절반과 덜 부른 절반으로 나누면, 고장 시간의 가운데값은 {num(up)}시간과 {num(down)}시간이에요. {end}{more}"}
 
 
 def range_text(h, w):
@@ -352,7 +364,7 @@ class Site:
                 rec = s["rec"]
                 if not rec:
                     continue
-                recs[s["record"]] = {"k": rec["known"], "z": rec["last"], "url": "https://" + s["src"]["host"] + ("/appsstatus/dashboard/" if s["src"]["kind"].startswith("google") else "/"), "c": s["src"]["covers"],
+                recs[s["record"]] = {"k": rec["known"], "z": rec["last"], "b": rec["before"], "url": "https://" + s["src"]["host"] + ("/appsstatus/dashboard/" if s["src"]["kind"].startswith("google") else "/"), "c": s["src"]["covers"],
                                      "h": [[h["a"], h["b"], h["k"], h["t"], h["u"], range_text(h, self.w)] for h in rec["hits"]]}
                 items.append({"name": s["name"], "en": s["en"], "n": r["n"], "r": s["record"], "gr": f'{GR}/e/{urllib.parse.quote(r["slug"])}', "side": beside(c, r), "page": self.link(s)})
             cats.append({"name": c["name"], "total": c["answers"], "url": self.u(f'/{c["key"]}/'), "items": items})
@@ -385,16 +397,14 @@ class Site:
                   f"AI 여섯 곳이 많이 추천한 서비스 {len(self.services)}개가 지난 30일에 몇 시간 고장 났는지, 회사가 스스로 올린 기록으로 셌어요. 먼저 맞혀 보고 확인하세요.", body, "home", self.pack([(c, have(c)) for c in cats]), "home")
 
     def best(self, cats, k):
-        """종류도 품목도 겹치지 않게."""
-        out, seen = [], set()
-        for want in ("night", "less", "one", "worst", "top", "best"):
-            for c in cats:
-                f = dict(facts(c)).get(want)
-                if f and c["key"] not in seen:
-                    seen.add(c["key"])
-                    out.append((c, f))
-                    break
-        return out[:k]
+        """첫 화면에 둘 것: 종류도 품목도 서비스도 겹치지 않게, 눈에 띄는 것부터."""
+        every = [(c, f) for c in cats for f in facts(c)]
+        out = []
+        for want in ("less", "moved", "night", "one", "worst", "top"):
+            left = [(c, f) for c, f in every if f["k"] == want and all(c is not o[0] and f["s"] != o[1]["s"] for o in out)]
+            if left:
+                out.append(max(left, key=lambda x: x[1]["w"]))
+        return [(c, f["t"]) for c, f in out[:k]]
 
     def rows(self, c, limit=None):
         out = '<ol class="rows">'
@@ -440,9 +450,9 @@ class Site:
         if not c["rows"]:
             body += '<p class="empty">이 품목은 이번 주 AI 답을 아직 못 받았어요. 다음 주에 다시 볼게요.</p>'
         else:
-            body += '<ul class="facts">' + "".join(f"<li>{e(f)}</li>" for _, f in facts(c)) + "</ul>"
+            body += '<ul class="facts">' + "".join(f"<li>{e(f['t'])}</li>" for f in facts(c)) + "</ul>"
             body += '<p class="legend"><i class="sq"></i>AI가 이름을 부른 답 <i class="rd"></i>고장 글이 걸려 있던 한 시간</p>' + self.rows(c) + self.src(c)
-        self.page(f'/{c["key"]}/', f'{c["name"]} 고장 기록, AI가 추천한 서비스끼리 세어 봤어요', (dict(facts(c)).get("less") or dict(facts(c)).get("top") or f'AI가 많이 추천한 {c["name"]} 서비스 {len(have)}개의 지난 30일 고장 기록을 셌어요.')[:120], body, c["key"], cls="cat")
+        self.page(f'/{c["key"]}/', f'{c["name"]} 고장 기록, AI가 추천한 서비스끼리 세어 봤어요', next((f["t"] for k in ("less", "moved", "top") for f in facts(c) if f["k"] == k), f'AI가 많이 추천한 {c["name"]} 서비스 {len(have)}개의 지난 30일 고장 기록을 셌어요.')[:120], body, c["key"], cls="cat")
 
     def service(self, c, r):
         s, w = r["s"], self.w
@@ -466,7 +476,7 @@ class Site:
         body += "</section></div>"
         since = f'{md(w.days[rec["known"] // 24])}부터 (그 앞은 목록에서 밀려나 몰라요)' if rec["known"] >= 24 else w.label
         body += (f'<section><h2>이 숫자는 어떻게 나왔나</h2><table><tr><th>상태 페이지</th><td><a href="{e(stat)}" rel="noopener">{e(s["src"]["host"])}</a></td></tr><tr><th>기록의 범위</th><td>{e(s["src"]["covers"])}</td></tr>'
-                 f'<tr><th>읽은 곳</th><td>{e(rec["how"])}</td></tr><tr><th>기간</th><td>{since}</td></tr><tr><th>고장 글</th><td>{n}건</td></tr><tr><th>걸려 있던 시간</th><td>{rec["hours"]}시간</td></tr>'
+                 f'<tr><th>읽은 곳</th><td>{e(rec["how"])}{f", 글 {rec["listed"]}건" if rec["listed"] else ""}{f"<br>마지막 글 {md(day(rec["newest"]))}" if rec["newest"] else ""}</td></tr><tr><th>기간</th><td>{since}</td></tr><tr><th>고장 글</th><td>{n}건</td></tr><tr><th>걸려 있던 시간</th><td>{rec["hours"]}시간</td></tr><tr><th>그 앞 30일</th><td>{"아직 몰라요" if rec["before"] is None else f'{rec["before"]}시간'}</td></tr>'
                  f'<tr><th>마지막으로 읽은 때</th><td>{md(rec["read"])} {rec["read"].hour}:{rec["read"].minute:02d}</td></tr></table>'
                  f'<p class="small">여러 글이 겹친 시간은 한 번만 세요. <a href="{self.u("/how/")}">세는 법</a></p><p class="src"><a href="{GR}/e/{urllib.parse.quote(r["slug"])}" rel="noopener">GenRank.com에서 {e(nm)} 보기</a><br>{self.period()}, 답 {c["answers"]}개 중 {r["n"]}개</p></section>')
         self.page(f'/s/{s["id"]}/', f'{nm} 고장 기록, 지난 30일 {rec["hours"]}시간', f'{nm}({s["en"]}) 상태 페이지에 고장 글이 걸려 있던 시간은 지난 30일 {rec["hours"]}시간, 우리 평일 낮에는 {rec["work"]}시간이에요. 언제 무슨 일이었는지와 지금 상태를 보는 곳까지.', body, s["id"], self.pack([(c, [r])], True), "prod")
@@ -479,7 +489,7 @@ class Site:
         for c in self.data:
             f = facts(c)
             if f:
-                body += f'<section><h2>{e(c["name"])}</h2><ul class="facts">' + "".join(f"<li>{e(x)}</li>" for _, x in f[:3]) + f'</ul><p class="more"><a href="{self.u("/" + c["key"] + "/")}">{e(c["name"])} 모두 보기</a></p></section>'
+                body += f'<section><h2>{e(c["name"])}</h2><ul class="facts">' + "".join(f"<li>{e(x['t'])}</li>" for x in sorted(f, key=lambda x: ("less", "moved", "one", "night", "worst", "best", "top").index(x["k"]))[:3]) + f'</ul><p class="more"><a href="{self.u("/" + c["key"] + "/")}">{e(c["name"])} 모두 보기</a></p></section>'
         self.page("/facts/", f"이번에 알게 된 것 | {NAME}", (self.all["text"] if self.all else "AI가 많이 추천한 서비스와 지난 30일 고장 시간을 나란히 놓으니 보인 것들이에요.")[:150], body, "facts", cls="cat")
 
     def how(self, incidents):

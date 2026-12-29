@@ -65,7 +65,7 @@
     const longest = [...r.h].sort((a, b) => (b[1] - b[0]) - (a[1] - a[0])).slice(0, 3);
     box.innerHTML =
       `<div class="res"><strong><span id="n">0</span><i>시간</i></strong><p>${r.z - r.k < 624 ? `기록이 있는 ${Math.round((r.z - r.k) / 24)}일 가운데` : "30일 720시간 가운데"}<br><span id="what">고장 글이 걸려 있던 시간</span></p></div>
-       <p class="say">${esc(verdict(me, H))}${x.side ? " " + esc(x.side) : ""}</p>` +
+       <p class="say">${esc(verdict(me, H))}${r.b != null && r.z - r.k >= 624 ? ` 그 앞 30일에는 ${r.b}시간이었어요.` : ""}${x.side ? " " + esc(x.side) : ""}</p>` +
       (H ? `<div class="mine"><button id="mine" aria-pressed="false">내가 일하는 시간만 세기</button>${r.h.some(i => i[1] - i[0] > 24) ? '<button id="brief" aria-pressed="false">하루 넘게 걸린 글은 빼기</button>' : ""}
         <p id="hrs" hidden>${hourSel("hf", from, 0, 23)}부터 ${hourSel("ht", to, 1, 24)}까지 <label><input type="checkbox" id="hw"${rest ? " checked" : ""}>쉬는 날도</label></p></div>` : "") +
       (kinds.length > 1 ? `<div class="kinds" role="group" aria-label="고장 종류"><button aria-pressed="true" data-k="">모두</button>${kinds.slice(0, 6).map(([k, n]) => `<button aria-pressed="false" data-k="${esc(k)}">${esc(k)} <i>${n}</i></button>`).join("")}</div>` : "") +
@@ -78,6 +78,7 @@
     paint(true, () => { if (H) tip.textContent = "빨간 점을 누르면 무슨 일이었는지 보여요."; });
 
     const label = () => {
+      if (svg.getBoundingClientRect().top < 0) $(".field").scrollIntoView({ block: "start" });
       $("#what").textContent = `${mine ? `${rest ? "날마다" : "평일"} ${from}시~${to}시에 ` : ""}${brief ? "하루 안에 끝난 " : ""}${kind ? `‘${kind}’ ` : ""}고장 글이 걸려 있던 시간`;
       band.classList.toggle("on", mine);
       band.setAttribute("y", Y0 + (mine && from < to ? from : mine ? 0 : 9) * DY); band.setAttribute("height", (mine ? (from < to ? to - from : 24) : 9) * DY);
@@ -96,11 +97,10 @@
 
     const said = $("#said");
     const copy = async (btn, text, more = "") => {
-      let ok = true;
-      try { await navigator.clipboard.writeText(text); } catch { ok = false; }
+      const note = btn.querySelector("span");
       all(".next button span", box).forEach(s => s.textContent = "");
-      btn.querySelector("span").textContent = ok ? "복사했어요" : "아래 글을 복사하세요";
       said.hidden = false; said.innerHTML = esc(text) + more;
+      try { await navigator.clipboard.writeText(text); note.textContent = "복사했어요"; } catch { note.textContent = "아래 글을 복사하세요"; }
     };
     const count = () => [...cells("")].filter(inMine).length, span = `${dayOf(0)}~${dayOf(719)}`, days = rest ? "날마다" : "평일";
     const en = () => `Hi, I'm a paying ${x.en} customer. Your status page (${r.url}) had incidents open for ${H} of the last 720 hours, ${count()} of them during my working hours (${from}:00-${to}:00 KST${rest ? "" : ", weekdays"}). Do you offer service credits or refunds for this, and how do I request one?`;

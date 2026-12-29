@@ -32,7 +32,7 @@ def count_question(res):
     return {
         "from": res["cells_4w"]["from_week"], "to": res["cells_4w"]["to_week"],
         "text": res["question"]["text"], "answers": sum(trials.values()),
-        "names": [{"slug": names[i]["slug"], "name": names[i]["name"], "n": n} for i, n in sorted(by.items(), key=lambda x: -x[1]) if n >= 2][:30],
+        "names": [{"slug": names[i]["slug"], "name": names[i]["name"], "n": n} for i, n in sorted(by.items(), key=lambda x: -x[1]) if n >= 3][:20],
     }
 
 
@@ -55,7 +55,7 @@ def main():
             out["from"] = r["from"]
         out["categories"][c["key"]] = {"questions": q}
         print(c["name"], sum(x["answers"] for x in q), "답")
-    OUT.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+    OUT.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")).replace('{"from"', '\n{"from"') + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

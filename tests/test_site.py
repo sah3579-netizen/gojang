@@ -58,6 +58,11 @@ class Hours(unittest.TestCase):
     def test_open_incident_ends_where_reading_ended(self):
         self.assertEqual(self.hours(("2026-12-27T03:00Z", None), read="2026-12-27T06:00Z")["hours"], 3)
 
+    def test_the_30_days_before(self):
+        r = self.hours(("2026-11-10T00:00Z", "2026-11-10T05:00Z"), ("2026-11-28T14:00Z", "2026-11-28T16:00Z"), since="2026-10-01T00:00Z")
+        self.assertEqual((r["hours"], r["before"]), (1, 6))
+        self.assertIsNone(self.hours(since="2026-11-20T00:00Z")["before"])
+
     def test_without_the_longest(self):
         r = self.hours(("2026-12-01T00:00Z", "2026-12-04T00:00Z"), ("2026-12-03T23:00Z", "2026-12-04T02:00Z"))
         self.assertEqual((r["hours"], r["top"], r["rest"]), (74, 72, 3))
@@ -78,7 +83,7 @@ class Merge(unittest.TestCase):
     def test_no_record_is_never_zero_hours(self):
         c = self.make([("n", "None", 9), ("t", "Two (둘)", 3)], {"r2": rec()})
         self.assertIsNone(c["rows"][0]["s"]["rec"])
-        self.assertIn("아직 못 붙였어요", build.facts(c)[0][1])
+        self.assertIn("아직 못 붙였어요", build.facts(c)[0]["t"])
 
     def test_same_answer_not_counted_twice(self):
         # 한 답이 'One'과 'One Pro'를 함께 불러도 한 번으로 친다

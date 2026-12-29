@@ -44,9 +44,9 @@ def card(path, small, title, cells, big="", under=(), known=0):
 
 def draw(site, out):
     c0 = next(c for c in site.data if any(r["s"]["rec"] for r in c["rows"]))
-    lead = lambda c: next((r["s"]["rec"] for r in c["rows"] if r["s"]["rec"]), None)
+    lead = lambda c: max((r["s"]["rec"] for r in c["rows"] if r["s"]["rec"] and r["s"]["rec"]["full"]), key=lambda x: x["hours"], default=None)
     ask = ("30일 720시간", "몇 시간일까?")
-    some = lead(c0)
+    some = next(r["s"]["rec"] for r in c0["rows"] if r["s"]["rec"])
     card(out / "home.png", "AI가 골라 준 서비스, 구독하기 전에 1분만요", "그거, 고장 안 나요?", some["cells"], under=ask, known=some["known"])
     card(out / "facts.png", "AI가 부른 횟수와 고장 시간을 나란히", "이번에 알게 된 것", some["cells"], under=ask, known=some["known"])
     card(out / "how.png", "회사가 스스로 올린 고장 글을 시간으로", "이렇게 세요", some["cells"], under=ask, known=some["known"])
@@ -55,4 +55,4 @@ def draw(site, out):
         card(out / f"{c['key']}.png", "AI가 많이 추천한 서비스끼리", f"{c['name']} 고장 시간", r["cells"] if r else set(), under=ask, known=r["known"] if r else 0)
     for c, r in site.services.values():
         rec = r["s"]["rec"]
-        card(out / f"{r['s']['id']}.png", f"{c['name']}, {site.w.label}", r["s"]["name"], rec["cells"], str(rec["hours"]), ("30일 720시간 가운데", "고장 글이 걸려 있던 시간"), rec["known"])
+        card(out / f"{r['s']['id']}.png", f"{c['name']}, {site.w.label}", r["s"]["name"], rec["cells"], str(rec["hours"]), ("30일 720시간 가운데" if rec["full"] else f"기록이 있는 {rec['span']}일 가운데", "고장 글이 걸려 있던 시간"), rec["known"])
