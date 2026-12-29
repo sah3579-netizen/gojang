@@ -1,0 +1,687 @@
+{
+ "framer": [
+  {
+   "q": "https://www.framerstatus.com/index.json",
+   "rule": "",
+   "url": "https://www.framerstatus.com/index.json",
+   "len": 19841,
+   "look": [
+    {
+     "status_page_section": 3,
+     "status_page_resource": 5,
+     "status_update": 6,
+     "status_report": 3
+    },
+    [
+     [
+      "1156863",
+      {
+       "title": "Degraded AI features",
+       "report_type": "manual",
+       "starts_at": "2026-12-15T15:13:36.089Z",
+       "ends_at": null,
+       "affected_resources": "[{'status_page_resource_id': '8530143', 'status': 'resolved'}]",
+       "aggregate_state": "resolved"
+      },
+      "{'status_updates': {'data': [{'id': '6262975', 'type': 'status_update'}, {'id': '6263176', 'type': 'status_update'}]}}"
+     ],
+     [
+      "1145747",
+      {
+       "title": "Not all projects are currently loading",
+       "report_type": "manual",
+       "starts_at": "2026-12-04T21:59:13.997Z",
+       "ends_at": null,
+       "affected_resources": "[{'status_page_resource_id': '8530143', 'status': 'resolved'}]",
+       "aggregate_state": "resolved"
+      },
+      "{'status_updates': {'data': [{'id': '6200026', 'type': 'status_update'}, {'id': '6200303', 'type': 'status_update'}]}}"
+     ],
+     [
+      "1090207",
+      {
+       "title": "Editor is unavailable",
+       "report_type": "manual",
+       "starts_at": "2026-10-14T15:05:27.253Z",
+       "ends_at": null,
+       "affected_resources": "[{'status_page_resource_id': '8530143', 'status': 'resolved'}]",
+       "aggregate_state": "resolved"
+      },
+      "{'status_updates': {'data': [{'id': '5916019', 'type': 'status_update'}, {'id': '5916096', 'type': 'status_update'}]}}"
+     ]
+    ],
+    [
+     [
+      "6262975",
+      {
+       "message": "Some AI features are degraded due to issues with a downstream provider",
+       "published_at": "2026-12-15T15:13:36.089Z",
+       "published_at_timezone": "Berlin",
+       "notify_subscribers": true,
+       "affected_resources": "[{'status_page_resource_id': '8530143', 'status': 'degraded'}]"
+      },
+      "None"
+     ],
+     [
+      "6263176",
+      {
+       "message": "The issue has been fixed at our downstream provider and all AI feature",
+       "published_at": "2026-12-15T15:54:59.764Z",
+       "published_at_timezone": "Berlin",
+       "notify_subscribers": true,
+       "affected_resources": "[{'status_page_resource_id': '8530143', 'status': 'resolved'}]"
+      },
+      "None"
+     ],
+     [
+      "6200026",
+      {
+       "message": " We're investigating the issue and working on the fix.",
+       "published_at": "2026-12-04T21:59:13.997Z",
+       "published_at_timezone": "Amsterdam",
+       "notify_subscribers": true,
+       "affected_resources": "[{'status_page_resource_id': '8530143', 'status': 'degraded'}]"
+      },
+      "None"
+     ],
+     [
+      "6200303",
+      {
+       "message": "Projects are loading again. We're monitoring and investigating further",
+       "published_at": "2026-12-04T23:22:40.873Z",
+       "published_at_timezone": "Amsterdam",
+       "notify_subscribers": true,
+       "affected_resources": "[{'status_page_resource_id': '8530143', 'status': 'resolved'}]"
+      },
+      "None"
+     ],
+     [
+      "5916019",
+      {
+       "message": "Editor is currently unavailable. We're investigating the issue and wor",
+       "published_at": "2026-10-14T15:05:27.253Z",
+       "published_at_timezone": "Brussels",
+       "notify_subscribers": true,
+       "affected_resources": "[{'status_page_resource_id': '8530143', 'status': 'downtime'}]"
+      },
+      "None"
+     ],
+     [
+      "5916096",
+      {
+       "message": "The incident is resolved and editor is available again. We're monitori",
+       "published_at": "2026-10-14T15:29:52.151Z",
+       "published_at_timezone": null,
+       "notify_subscribers": true,
+       "affected_resources": "[{'status_page_resource_id': '8530143', 'status': 'resolved'}]"
+      },
+      "None"
+     ]
+    ]
+   ]
+  }
+ ],
+ "dooray": [
+  {
+   "q": "https://status.dooray.com/history/1",
+   "rule": "/history/1$",
+   "code": 404
+  }
+ ],
+ "xai": [
+  {
+   "q": "https://status.x.ai/feed.xml",
+   "rule": "",
+   "url": "https://status.x.ai/feed.xml",
+   "len": 178851,
+   "look": [
+    0,
+    154,
+    "<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n<rss version=\"2.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\">\n  <channel>\n    <title>SpaceXAI System Status</title>\n    <link>https://status.x.ai</link>\n    <atom:link href=\"https://status.x.ai/feed.xml\" rel=\"self\" type=\"application/rss+xml\" />\n    <description",
+    [
+     "<item>\n      <title>[Grok Build: Automations] Degraded agent performance requests on Default and Grok models</title>\n      <link>https://status.x.ai/automations"
+    ]
+   ]
+  }
+ ],
+ "status.clickup.com": [
+  {
+   "q": "https://status.clickup.com/history.atom",
+   "rule": "",
+   "url": "https://status.clickup.com/history.atom",
+   "len": 524,
+   "look": [
+    0,
+    0,
+    "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<feed xmlns=\"http://www.w3.org/2005/Atom\">\n    <id>https://status.clickup.com/</id>\n    <title>ClickUp Worldwide status</title>\n    <updated>2026-12-29T02:31:35.520Z</updated>\n    <generator>incident.io</generator>\n    <link rel=\"alternate\" href=\"https://status",
+    []
+   ]
+  },
+  {
+   "q": "https://status.clickup.com/history.rss",
+   "rule": "",
+   "url": "https://status.clickup.com/history.rss",
+   "len": 442,
+   "look": [
+    0,
+    0,
+    "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<rss version=\"2.0\">\n    <channel>\n        <title>ClickUp Worldwide status</title>\n        <link>https://status.clickup.com/</link>\n        <description>ClickUp Worldwide status page updates</description>\n        <lastBuildDate>Tue, 29 Dec 2026 02:33:49 GMT</las",
+    []
+   ]
+  },
+  {
+   "q": "https://status.clickup.com/feed.atom",
+   "rule": "",
+   "url": "https://status.clickup.com/feed.atom",
+   "len": 524,
+   "look": [
+    0,
+    0,
+    "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<feed xmlns=\"http://www.w3.org/2005/Atom\">\n    <id>https://status.clickup.com/</id>\n    <title>ClickUp Worldwide status</title>\n    <updated>2026-12-29T02:19:04.043Z</updated>\n    <generator>incident.io</generator>\n    <link rel=\"alternate\" href=\"https://status",
+    []
+   ]
+  },
+  {
+   "q": "https://status.clickup.com/feed.xml",
+   "rule": "",
+   "code": 404
+  },
+  {
+   "q": "https://status.clickup.com/rss",
+   "rule": "",
+   "code": 404
+  },
+  {
+   "q": "https://status.clickup.com/api/v2/incidents.json",
+   "rule": "",
+   "url": "https://status.clickup.com/api/v2/incidents.json",
+   "len": 20883,
+   "look": [
+    25,
+    [
+     [
+      "2026-09-01",
+      "Degraded Search Performance"
+     ],
+     [
+      "2026-07-20",
+      "Partial service disruption"
+     ],
+     [
+      "2026-07-20",
+      "Partial service disruption"
+     ]
+    ]
+   ]
+  }
+ ],
+ "status.synthesia.io": [
+  {
+   "q": "https://status.synthesia.io/history.atom",
+   "rule": "",
+   "url": "https://status.synthesia.io/history.atom",
+   "len": 38356,
+   "look": [
+    25,
+    0,
+    "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<feed xml:lang=\"en-US\" xmlns=\"http://www.w3.org/2005/Atom\">\n  <id>tag:status.synthesia.io,2005:/history</id>\n  <link rel=\"alternate\" type=\"text/html\" href=\"https://status.synthesia.io\"/>\n  <link rel=\"self\" type=\"application/atom+xml\" href=\"https://status.synthe",
+    [
+     "<entry>\n    <id>tag:status.synthesia.io,2005:Incident/31335958</id>\n    <published>2026-09-02T16:22:57Z</published>\n    <updated>2026-09-02T16:22:58Z</updated>\n"
+    ]
+   ]
+  },
+  {
+   "q": "https://status.synthesia.io/history.rss",
+   "rule": "",
+   "url": "https://status.synthesia.io/history.rss",
+   "len": 38897,
+   "look": [
+    0,
+    25,
+    "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\">\n  <channel>\n    <title>Synthesia Status - Incident History</title>\n    <link>https://status.synthesia.io</link>\n    <description>Statuspage</description>\n    <pubDate>Tue, 29 Dec 2026 02:34:49 +000",
+    [
+     "<item>\n      <title>Synthesia Loading Issues</title>\n      <description>\n&lt;p&gt; &lt;small&gt;Sep &lt;var data-var=&apos;date&apos;&gt; 2&lt;/var&gt;, &lt;var"
+    ]
+   ]
+  },
+  {
+   "q": "https://status.synthesia.io/feed.atom",
+   "rule": "",
+   "url": "https://status.synthesia.io/history.atom",
+   "len": 38356,
+   "look": [
+    25,
+    0,
+    "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<feed xml:lang=\"en-US\" xmlns=\"http://www.w3.org/2005/Atom\">\n  <id>tag:status.synthesia.io,2005:/history</id>\n  <link rel=\"alternate\" type=\"text/html\" href=\"https://status.synthesia.io\"/>\n  <link rel=\"self\" type=\"application/atom+xml\" href=\"https://status.synthe",
+    [
+     "<entry>\n    <id>tag:status.synthesia.io,2005:Incident/31335958</id>\n    <published>2026-09-02T16:22:57Z</published>\n    <updated>2026-09-02T16:22:58Z</updated>\n"
+    ]
+   ]
+  },
+  {
+   "q": "https://status.synthesia.io/feed.xml",
+   "rule": "",
+   "code": 404
+  },
+  {
+   "q": "https://status.synthesia.io/rss",
+   "rule": "",
+   "code": 404
+  },
+  {
+   "q": "https://status.synthesia.io/api/v2/incidents.json",
+   "closed": "/api/"
+  }
+ ],
+ "status.character.ai": [
+  {
+   "q": "https://status.character.ai/history.atom",
+   "closed": "/"
+  },
+  {
+   "q": "https://status.character.ai/history.rss",
+   "closed": "/"
+  },
+  {
+   "q": "https://status.character.ai/feed.atom",
+   "closed": "/"
+  },
+  {
+   "q": "https://status.character.ai/feed.xml",
+   "closed": "/"
+  },
+  {
+   "q": "https://status.character.ai/rss",
+   "closed": "/"
+  },
+  {
+   "q": "https://status.character.ai/api/v2/incidents.json",
+   "closed": "/"
+  }
+ ],
+ "status.glideapps.com": [
+  {
+   "q": "https://status.glideapps.com/history.atom",
+   "rule": "",
+   "url": "https://status.glideapps.com/history.atom",
+   "len": 3319,
+   "look": [
+    2,
+    0,
+    "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<feed xml:lang=\"en-US\" xmlns=\"http://www.w3.org/2005/Atom\">\n  <id>tag:status.glideapps.com,2005:/history</id>\n  <link rel=\"alternate\" type=\"text/html\" href=\"https://status.glideapps.com\"/>\n  <link rel=\"self\" type=\"application/atom+xml\" href=\"https://status.glid",
+    [
+     "<entry>\n    <id>tag:status.glideapps.com,2005:/Incident/413097</id>\n    <published>2026-11-20T19:22:00Z</published>\n    <category term=\"event:end\" label=\"2026-1"
+    ]
+   ]
+  },
+  {
+   "q": "https://status.glideapps.com/history.rss",
+   "rule": "",
+   "url": "https://status.glideapps.com/history.rss",
+   "len": 3362,
+   "look": [
+    0,
+    2,
+    "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\">\n  <channel>\n    <title>Glide Apps Status - Incident History</title>\n    <link>https://status.glideapps.com</link>\n    <atom:link rel=\"self\" href=\"https://status.glideapps.com/history.rss\" type=\"applic",
+    [
+     "<item>\n      <title>Glide player outage</title>\n      <pubDate>Fri, 20 Nov 2026 19:47:53 +0000</pubDate>\n      <category domain=\"event:start\">Fri, 20 Nov 2026 1"
+    ]
+   ]
+  },
+  {
+   "q": "https://status.glideapps.com/feed.atom",
+   "rule": "",
+   "code": 404
+  },
+  {
+   "q": "https://status.glideapps.com/feed.xml",
+   "rule": "",
+   "code": 404
+  },
+  {
+   "q": "https://status.glideapps.com/rss",
+   "rule": "",
+   "code": 404
+  },
+  {
+   "q": "https://status.glideapps.com/api/v2/incidents.json",
+   "rule": "",
+   "code": 404
+  }
+ ],
+ "status.miro.com": [
+  {
+   "q": "https://status.miro.com/history.atom",
+   "rule": "",
+   "code": 404
+  },
+  {
+   "q": "https://status.miro.com/history.rss",
+   "rule": "",
+   "code": 404
+  },
+  {
+   "q": "https://status.miro.com/feed.atom",
+   "rule": "",
+   "code": 404
+  },
+  {
+   "q": "https://status.miro.com/feed.xml",
+   "rule": "",
+   "code": 404
+  },
+  {
+   "q": "https://status.miro.com/rss",
+   "rule": "",
+   "code": 404
+  },
+  {
+   "q": "https://status.miro.com/api/v2/incidents.json",
+   "rule": "",
+   "url": "https://status.miro.com/api/v2/incidents.json",
+   "len": 45704,
+   "look": [
+    25,
+    [
+     [
+      "2026-09-08",
+      "Sign-in with username and password is unavailable"
+     ],
+     [
+      "2026-08-31",
+      "Intermittent Issues with User Registration and Login"
+     ],
+     [
+      "2026-05-21",
+      "Functionality degradation in Miro AI"
+     ]
+    ]
+   ]
+  }
+ ],
+ "status.airtable.com": [
+  {
+   "q": "https://status.airtable.com/history.atom",
+   "rule": "",
+   "code": 404
+  },
+  {
+   "q": "https://status.airtable.com/history.rss",
+   "rule": "",
+   "code": 404
+  },
+  {
+   "q": "https://status.airtable.com/feed.atom",
+   "rule": "",
+   "code": 404
+  },
+  {
+   "q": "https://status.airtable.com/feed.xml",
+   "rule": "",
+   "code": 404
+  },
+  {
+   "q": "https://status.airtable.com/rss",
+   "rule": "",
+   "code": 404
+  },
+  {
+   "q": "https://status.airtable.com/api/v2/incidents.json",
+   "closed": "/api/"
+  }
+ ],
+ "www.shopifystatus.com": [
+  {
+   "q": "https://www.shopifystatus.com/history.atom",
+   "rule": "",
+   "code": 404
+  },
+  {
+   "q": "https://www.shopifystatus.com/history.rss",
+   "rule": "",
+   "code": 404
+  },
+  {
+   "q": "https://www.shopifystatus.com/feed.atom",
+   "rule": "",
+   "code": 404
+  },
+  {
+   "q": "https://www.shopifystatus.com/feed.xml",
+   "rule": "",
+   "code": 404
+  },
+  {
+   "q": "https://www.shopifystatus.com/rss",
+   "rule": "",
+   "code": 404
+  },
+  {
+   "q": "https://www.shopifystatus.com/api/v2/incidents.json",
+   "closed": "/api/"
+  }
+ ],
+ "updates.freshdesk.com": [
+  {
+   "q": "https://updates.freshdesk.com/history.atom",
+   "rule": "",
+   "code": 404
+  },
+  {
+   "q": "https://updates.freshdesk.com/history.rss",
+   "rule": "",
+   "code": 404
+  },
+  {
+   "q": "https://updates.freshdesk.com/feed.atom",
+   "rule": "",
+   "code": 404
+  },
+  {
+   "q": "https://updates.freshdesk.com/feed.xml",
+   "rule": "",
+   "code": 404
+  },
+  {
+   "q": "https://updates.freshdesk.com/rss",
+   "rule": "",
+   "url": "https://updates.freshdesk.com/rss/",
+   "len": 5385,
+   "look": [
+    0,
+    10,
+    "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<rss version=\"2.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\"><channel><title>FRESHDESK</title><link>http://updates.freshdesk.com</link><description></description><atom:link href=\"http://updates.freshdesk.com/rss/\" rel=\"self\"></atom:link><language>en-us</language",
+    [
+     "<item><title>Performance Degraded in Freshdesk</title><link>http://updates.freshdesk.com/incident/1610297</link><description>We identified an issue causing some"
+    ]
+   ]
+  },
+  {
+   "q": "https://updates.freshdesk.com/api/v2/incidents.json",
+   "rule": "",
+   "code": 404
+  }
+ ],
+ "status.n8n.cloud": [
+  {
+   "q": "https://status.n8n.cloud/history.atom",
+   "rule": "",
+   "code": 404
+  },
+  {
+   "q": "https://status.n8n.cloud/history.rss",
+   "rule": "",
+   "code": 404
+  },
+  {
+   "q": "https://status.n8n.cloud/feed.atom",
+   "rule": "",
+   "code": 404
+  },
+  {
+   "q": "https://status.n8n.cloud/feed.xml",
+   "rule": "",
+   "code": 404
+  },
+  {
+   "q": "https://status.n8n.cloud/rss",
+   "rule": "",
+   "code": 404
+  },
+  {
+   "q": "https://status.n8n.cloud/api/v2/incidents.json",
+   "closed": "/api/"
+  }
+ ],
+ "status.flutterflow.io": [
+  {
+   "q": "https://status.flutterflow.io/history.atom",
+   "rule": "",
+   "code": 404
+  },
+  {
+   "q": "https://status.flutterflow.io/history.rss",
+   "rule": "",
+   "code": 404
+  },
+  {
+   "q": "https://status.flutterflow.io/feed.atom",
+   "rule": "",
+   "code": 404
+  },
+  {
+   "q": "https://status.flutterflow.io/feed.xml",
+   "rule": "",
+   "code": 404
+  },
+  {
+   "q": "https://status.flutterflow.io/rss",
+   "rule": "",
+   "code": 404
+  },
+  {
+   "q": "https://status.flutterflow.io/api/v2/incidents.json",
+   "closed": "/api/"
+  }
+ ],
+ "status.zendesk.com": [
+  {
+   "q": "https://status.zendesk.com/history.atom",
+   "rule": "",
+   "code": 404
+  },
+  {
+   "q": "https://status.zendesk.com/history.rss",
+   "rule": "",
+   "code": 404
+  },
+  {
+   "q": "https://status.zendesk.com/feed.atom",
+   "rule": "",
+   "code": 404
+  },
+  {
+   "q": "https://status.zendesk.com/feed.xml",
+   "rule": "",
+   "code": 404
+  },
+  {
+   "q": "https://status.zendesk.com/rss",
+   "rule": "",
+   "code": 404
+  },
+  {
+   "q": "https://status.zendesk.com/api/v2/incidents.json",
+   "rule": "",
+   "code": 404
+  }
+ ],
+ "status.dooray.com": [
+  {
+   "q": "https://status.dooray.com/history.atom",
+   "rule": "",
+   "code": 404
+  },
+  {
+   "q": "https://status.dooray.com/history.rss",
+   "rule": "",
+   "code": 404
+  },
+  {
+   "q": "https://status.dooray.com/feed.atom",
+   "rule": "",
+   "code": 404
+  },
+  {
+   "q": "https://status.dooray.com/feed.xml",
+   "rule": "",
+   "code": 404
+  },
+  {
+   "q": "https://status.dooray.com/rss",
+   "rule": "",
+   "code": 404
+  },
+  {
+   "q": "https://status.dooray.com/api/v2/incidents.json",
+   "rule": "",
+   "code": 404
+  }
+ ],
+ "google": [
+  {
+   "q": "https://www.google.com/appsstatus/dashboard/incidents.json",
+   "rule": "",
+   "url": "https://www.google.com/appsstatus/dashboard/incidents.json",
+   "len": 267427,
+   "look": [
+    [
+     "ChromeOS",
+     1
+    ],
+    [
+     "Google Workspace Studio",
+     1
+    ]
+   ]
+  }
+ ],
+ "adobe": [
+  {
+   "q": "https://status.adobe.com/",
+   "rule": "",
+   "url": "https://status.adobe.com/",
+   "len": 7292,
+   "look": "Adobe Status You need to enable JavaScript to run this app."
+  },
+  {
+   "q": "https://data.status.adobe.com/adobestatus/StatusEvents",
+   "closed": "/"
+  }
+ ],
+ "cafe24": [
+  {
+   "q": "https://status.cafe24.com/",
+   "rule": "",
+   "url": "https://status.cafe24.com/",
+   "len": 2503,
+   "look": "카페24 :: 대한민국 No.1 카페24 호스팅 컨텐츠 바로가기 카페24입니다. 접속하신 도메인이 연결된 웹사이트가 없는경우에 본 페이지가 보여질 수 있습니다. 또한 도메인을 삭제하고 다른 계정에 다시 연결하신 경우에는 연결 후 30분 ~ 1시간 경과하면 정상적인 접속이 가능합니다. 보다 자세한 사항은 고객센터 로 문의해 주십시오. This page is basic information for Cafe24 customers. If this page shows up, the service referred to on this URL does not yet exist or has not yet been set up. If you would like to have more details, please refer to the information below. 호스팅 고객센터 바로가기 쇼핑몰 고객센터 바로가기 Copyright (c) Cafe24 Corp. All Rights Reserved."
+  }
+ ],
+ "webex": [
+  {
+   "q": "https://status.webex.com/index.json",
+   "rule": "",
+   "url": "https://status.webex.com/index.json",
+   "len": 102791,
+   "look": "{\"incidents\":[],\"components\":[{\"commercial\":true,\"components\":[\"950b94d02ab711eeb9af59a866740b45\",\"5aa5377041f911e98ec43b19f72383ab\",\"322d6750c28711e89d57a3ee9cb4ab11\",\"15e0aee0c28711e8b87a2b7de57ea3ca\",\"03f45d80c28711e8b87a2b7de57ea3ca\",\"9a468da06f9511efbcb755048f0f38fb\",\"26a5e560c28711e8b87a2b7de57ea3ca\",\"0c7ca930c28711e89c9187904dec2bc6\",\"fc5ed640c28611e89f7a893fb1236b0a\"],\"link\":null,\"created_at\":\"2018-09-27T18:55:50.320Z\",\"description\":null,\"externalId\":null,\"fedRAMP\":false,\"helpLink\":\"https://help.webex.com/en-us/article/xcwws1/What-s-New-for-the-Latest-Channel-of-Webex-Meetings\",\"update"
+  },
+  {
+   "q": "https://status.webex.com/history.json",
+   "rule": "",
+   "url": "https://status.webex.com/history.json",
+   "len": 463,
+   "look": "<!doctype html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.ico\" />\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />\n    <title>Global Service Status</title>\n    <script type=\"module\" crossorigin src=\"/assets/index-b3fa7e7a.js\"></script>\n    <link rel=\"stylesheet\" href=\"/assets/index-fdc4ab9e.css\">\n  </head>\n  <body>\n    <div id=\"app\"></div>\n    \n  </body>\n</html>\n"
+  }
+ ]
+}
