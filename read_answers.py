@@ -18,7 +18,7 @@ ROOT = pathlib.Path(__file__).parent
 OUT = ROOT / "data" / "said.json"
 RULE = 1
 # 장애인, 장애 학생 같은 말은 고장이 아니다
-OUTAGE = re.compile(r"장애(?!인|우|학생|아동|물|를 가진|가 있는 사람)|먹통|다운 ?타임|서버 ?다운|접속 ?불가|서비스 ?중단|가동률|업타임|상태 ?페이지|\buptime\b|\bdowntime\b|\boutage|\bSLA\b", re.I)
+OUTAGE = re.compile(r"장애(?!인|우|물| ?(?:학생|아동|를 가진|가 있는 (?:사람|분)))|먹통|다운 ?타임|서버 ?다운|접속 ?불가|서비스 ?중단|가동률|업타임|상태 ?페이지|\buptime\b|\bdowntime\b|\boutage|\bSLA\b", re.I)
 STABLE = re.compile(r"안정적|안정성|안정된|끊김 ?없")
 SAFE_KO = set("챗GPT 클로드 제미나이 퍼플렉시티 코파일럿 뤼튼 노션 슬랙 트렐로 아사나 클릭업 지라 컨플루언스 피그마 캔바 채널톡 재피어 젠데스크 프레시데스크 네이버웍스 카카오워크 다우오피스 하이웍스 아임웹 웹플로우 스퀘어스페이스 쇼피파이 프레이머 호스팅어 헤이젠 디스크립트 일레븐랩스 신세시아 허브스팟 인터콤 두레이".split())
 
