@@ -157,8 +157,9 @@
   const ids = () => seats.map(s => s.x ? s.x.id : "no").join("+");
   const keep = () => { if (B.fixed) return; const same = seats.every((s, i) => s.pick === first[i]); history.replaceState(null, "", same ? location.pathname + location.search : "#" + ids()); try { same ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, ids()); } catch { /* 저장이 막힌 브라우저 */ } };
   const set = picks => { end(false); picks.forEach((p, i) => { seats[i].pick = p; sit(seats[i]); show(seats[i]); }); now.innerHTML = rest(); keep(); calmBest(); };
+  const sum = picks => { const on = new Uint8Array(HOURS); picks.forEach((p, i) => { const x = seats[i].items[p]; if (x) spans(D.recs[x.r]).forEach(([a, b]) => on.fill(1, a, b)); }); return on.reduce((n, v) => n + v, 0); };
   const best = () => seats.map(s => s.items.map((x, i) => [i, D.recs[x.r]]).filter(([, r]) => r.z - r.k >= 624).map(([i, r]) => [i, spans(r).reduce((n, [a, b]) => n + b - a, 0)]).sort((a, b) => a[1] - b[1] || a[0] - b[0])[0]?.[0] ?? s.pick);
-  const calmBest = () => { if (!least) return; const b = best(), same = seats.every((s, i) => s.pick === b[i]); least.textContent = same ? "AI가 많이 부른 곳으로 되돌리기" : "가장 덜 빠지는 곳으로 바꿔 듣기"; least.dataset.to = same ? "first" : "best"; };
+  const calmBest = () => { if (!least) return; const b = best(), same = seats.every((s, i) => s.pick === b[i]); const n = union(), m = sum(same ? first : b); least.innerHTML = `${same ? "AI가 많이 부른 곳으로 되돌리기" : "덜 빠지는 곳으로 바꿔 듣기"} <i>${n === m ? n : `${n}→${m}`}시간</i>`; least.dataset.to = same ? "first" : "best"; };
   seats.forEach(s => { sit(s); const sel = $("select", s.el); if (sel) sel.onchange = () => set(seats.map(o => o === s ? +sel.value : o.pick)); });
   if (least) least.onclick = () => { const was = union(); set(least.dataset.to === "first" ? first : best()); now.innerHTML = `${was}시간에서 <b>${union()}시간</b>으로 ${union() < was ? "줄었어요. 들어 보세요." : "돌아왔어요."}`; btn.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" }); };
   if (send) send.onclick = async () => {

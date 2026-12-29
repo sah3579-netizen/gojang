@@ -163,6 +163,16 @@ class Pages(unittest.TestCase):
             if on:
                 self.assertEqual(len(on), int(re.search(r"720시간 가운데 <b>(\d+)시간", t).group(1)))
 
+    def test_calmer_choice_is_really_calmer(self):
+        t = (DIST / "index.html").read_text(encoding="utf-8")
+        n, m = map(int, re.search(r'id="least">.*?<i>(\d+)→(\d+)시간', t).groups())
+        d = json.loads(re.search(r'id="d">(.*?)</script>', t, re.S).group(1))
+        size = lambda x: len({h for a, b, *_ in d["recs"][x["r"]]["h"] for h in range(a, b)})
+        whole = lambda x: d["recs"][x["r"]]["z"] - d["recs"][x["r"]]["k"] >= 624
+        pick = [min([x for x in c["items"] if whole(x)] or c["items"][:1], key=size) for c in d["cats"]]
+        self.assertEqual(len({h for x in pick for a, b, *_ in d["recs"][x["r"]]["h"] for h in range(a, b)}), m)
+        self.assertLess(m, n)
+
     def test_song(self):
         notes = json.loads((ROOT / "data/score.json").read_text(encoding="utf-8"))
         self.assertEqual(len(notes), 10)

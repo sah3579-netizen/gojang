@@ -205,7 +205,7 @@ def facts(c):
     pick = lambda rs, size: max(rs, key=lambda r: size(r) * r["n"], default=None)
     r = pick([r for r in own if lone(r)], lambda r: R(r)["top"])
     if r:
-        say("one", r, f"{eun(r)} {H(r)}시간 가운데 {R(r)['top']}시간이 글 한 건에서 나왔어요. 그 글을 빼면 {R(r)['rest']}시간이에요.", R(r)["top"])
+        say("one", r, f"{eun(r)} {H(r)}시간 가운데 {R(r)['top']}시간이 글 한 건에서 나왔어요. 그 글을 빼면 {R(r)['rest']}시간이에요." if R(r)["rest"] else f"{nm(r)}의 {H(r)}시간은 모두 글 한 건에서 나왔어요.", R(r)["top"])
     r = pick([r for r in have if H(r) >= 10 and R(r)["work"] / H(r) < .16], H)
     if r:
         say("night", r, f"{eun(r)} {H(r)}시간 가운데 우리 평일 낮(9~18시)에 걸린 것이 " + (f"{R(r)['work']}시간뿐이에요." if R(r)["work"] else "하나도 없어요.") + " 나머지는 밤과 쉬는 날이에요.", H(r))
@@ -477,7 +477,7 @@ class Site:
                 f'<p class="lead">AI가 많이 추천한 서비스 {len(first)}곳이 지난 30일을 30초로 연주해요. 고장 난 시간에는 그 악기가 빠져요. 1년 치 결제하기 전날 밤에 들어 보세요.</p>'
                 f'<button class="go" id="bp">{self.LABEL}</button><p class="now" id="now" aria-live="polite">30일 720시간 가운데 <b>{n}시간</b>은 누군가 빠져 있었어요. 가장 오래 빠진 건 {ins}, {e(top["name"])} {top["rec"]["hours"]}시간.</p><p class="oops" id="oops" role="status" hidden></p></div>'
                 f'<div class="stage">{score}</div><div class="after"><p class="tell">빨간 칸이 고장 글이 걸려 있던 시간이에요. 누르면 무슨 일이었는지 보여요. 이름을 누르면 내가 쓰는 것으로 바뀌어요.</p>'
-                f'<div class="acts"><button class="line" id="least">가장 덜 빠지는 곳으로 바꿔 듣기</button><button class="again" id="send">이 밴드 보내기</button><a class="again" href="{self.u("/mine/")}">한 품목에서 둘 넘게 쓴다면</a></div>'
+                f'<div class="acts"><button class="line" id="least">덜 빠지는 곳으로 바꿔 듣기 <i>{n}→{self.calm()[1]}시간</i></button><button class="again" id="send">이 밴드 보내기</button><a class="again" href="{self.u("/mine/")}">한 품목에서 둘 넘게 쓴다면</a></div>'
                 f'<p class="small">품목마다 고장 기록이 있는 곳 가운데 AI가 가장 많이 부른 곳을 앉혔어요. AI {a0["n"]}/{cats[0]["answers"]}는 답 {cats[0]["answers"]}개 중 {a0["n"]}개에 그 이름이 나왔다는 뜻이에요(<a href="{GR}" rel="noopener">GenRank.com</a>, {self.period()}). 흐린 칸은 기록을 못 읽은 날이라 작게 연주해요. 곡과 소리는 직접 만들었어요.</p></div></section>')
         body += self.pairs()
         body += '<section class="guess"><h2>하나만 골라 맞혀 보기</h2>' + self.play(cats[0], have(cats[0])[0], tabs, pick) + "</section>"
@@ -626,6 +626,12 @@ class Site:
         first = [r["s"] for r in first if r]
         return first, len(set().union(*[s["rec"]["cells"] for s in first])) if first else 0
 
+    def calm(self):
+        """품목마다 30일 치 기록이 있는 것 가운데 고장 시간이 가장 짧은 것으로 앉힌다면."""
+        out = [min((r["s"] for r in c["rows"] if r["s"]["rec"] and r["s"]["rec"]["full"]), key=lambda s: s["rec"]["hours"], default=next((r["s"] for r in c["rows"] if r["s"]["rec"]), None)) for c in self.data]
+        out = [s for s in out if s]
+        return out, len(set().union(*[s["rec"]["cells"] for s in out])) if out else 0
+
     def mine(self):
         first, n = self.stack()
         items, recs, picks = [], {}, ""
@@ -649,13 +655,19 @@ class Site:
 
     def facts_page(self):
         body = '<h1 class="sm">이번에<br>알게 된 것</h1><p class="lead">AI가 부른 횟수와 고장 시간을 나란히 놓아야 보이는 것만 적어요.</p>'
+        body += self.pairs(6)
+        first, n = self.stack()
+        calm, m = self.calm()
+        if m < n:
+            body += (f'<section><h2>같은 품목에서 덜 고장 난 곳을 고르면?</h2><p class="answer">품목마다 AI가 가장 많이 부른 곳(고장 기록이 있는 곳 가운데) {len(first)}개를 함께 쓰면 720시간 가운데 {n}시간은 하나라도 고장이었어요. 고장 시간이 가장 짧은 곳들({", ".join(e(s["name"]) for s in calm)})로 바꾸면 <b class="hot">{m}시간</b>이에요.</p>'
+                     f'<p class="more"><a href="{self.u("/")}">30초 노래로 견줘 듣기</a></p></section>')
         if self.all:
             body += (f'<section class="first"><h2>AI가 많이 부른 만큼 고장도 적을까?</h2><p class="answer">{e(self.all["text"])}</p>'
                      f'<figure class="map"><p class="ylab">30일 고장 시간</p>{scatter(self.all["pts"], self.link)}<figcaption>점 하나가 서비스 하나예요. 오른쪽일수록 AI가 많이 부르고, 위일수록 고장 글이 오래 걸려 있었어요. 누르면 그 서비스로 가요.</figcaption></figure></section>')
         for c in self.data:
             f = facts(c)
             if f:
-                body += f'<section><h2>{e(c["name"])}</h2><ul class="facts">' + "".join(f"<li>{e(x['t'])}</li>" for x in sorted(f, key=lambda x: ("less", "moved", "one", "night", "worst", "best", "top").index(x["k"]))[:3]) + f'</ul><p class="more"><a href="{self.u("/" + c["key"] + "/")}">{e(c["name"])} 모두 보기</a></p></section>'
+                body += f'<section><h2>{e(c["name"])}</h2><ul class="facts">' + "".join(f"<li>{e(x['t'])} {self.gr(x['r'])}</li>" for x in sorted(f, key=lambda x: ("less", "moved", "one", "night", "worst", "best", "top").index(x["k"]))[:3]) + f'</ul><p class="more"><a href="{self.u("/" + c["key"] + "/")}">{e(c["name"])} 모두 보기</a></p></section>'
         self.page("/facts/", f"이번에 알게 된 것 | {NAME}", (self.all["text"] if self.all else "AI가 많이 추천한 서비스와 지난 30일 고장 시간을 나란히 놓으니 보인 것들이에요.")[:150], body, "facts", cls="cat")
 
     def how(self, incidents):
