@@ -22,11 +22,13 @@ const L = await Notice.watch(oops, async () => { await names(); return Paste.fin
 if (L.length) show(L);      // 찾은 이름으로 며칠 참을지 다시 셈한다(see.js의 best)
 ```
 
-순위를 다시 보여 주는 곳이 아닙니다. 순위는 하나를 고르는 근거로만 쓰고, 답은 언제나 "며칠"입니다. 날짜는 세일 42가지의 공지와 기사를 하나씩 열어 모은 191개이고(`data/dates.csv`), 어림한 날은 "쯤", "무렵"이라고 다르게 적습니다.
+무엇을 살지는 GenRank.com 순위가, 언제 살지는 세일 날짜가 정합니다. 순위를 다시 보여 주는 곳이 아니라서 답은 언제나 "며칠"입니다. 날짜는 세일 42가지의 공지와 기사를 하나씩 열어 모은 191개이고(`data/dates.csv`), 어림한 날은 "쯤", "무렵"이라고 다르게 적습니다.
+
+답 아래에서 바로 이어 합니다: 그날 아침 알림 받기, 가격표 그림을 단톡방에 보내기, 지금이 세일이면 [세일하는 곳 열기], 걸어 두기, AI에게 맡기기.
 
 ## 처음 보는 것 셋
 
-1. **실을 당기면 날이 지나갑니다**(`app/thread.js`). 가격표를 손가락으로 당기면 실이 감기고, 세일 날이 된 것부터 이름에 닿으며 빨개집니다. 큰 답도 "13일만 참아요"에서 "지금이 세일이에요"로 뒤집힙니다. 하루가 지날 때마다 휴대폰이 톡 울려 손끝으로도 셉니다(안드로이드).
+1. **실을 당기면 날이 지나갑니다**(`app/thread.js`). 가격표를 손가락으로 당기면 실이 감기고, 세일 날이 된 것부터 이름에 닿으며 빨개집니다. 큰 답도 "13일만 참아요"에서 "지금이 세일이에요"로 뒤집힙니다. 하루가 지날 때마다 휴대폰이 톡 울리고, 휴대폰을 기울이면 가격표가 기운 쪽으로 흔들립니다(안드로이드).
 2. **못 참겠으면 가위로 실을 끊습니다**(`app/cut.js`). 기다려야 하는 가격표는 뚝 떨어지고 지금 세일 중인 것만 남습니다. "대신 이건 지금 세일: 삼성 비스포크 AI 스팀 울트라."
 3. **그날 아침, AI가 먼저 말을 겁니다**(`app/see.js`의 `ask`). "1월 14일 아침 9시에 나한테 먼저 알려 줘. 그날 리안 세일이 시작해"가 채워진 채로 챗GPT가 열립니다. 예약 알림이 되는 다른 AI에는 복사해 붙입니다.
 
@@ -67,7 +69,7 @@ GenRank.com이 12월 27일 주에 AI 여섯에게 받은 답 4,283개의 원문�
 | 삼성 | **310** | 닷새 뒤인 1월 1일 시작 | **0** |
 | LG | 200 | 하는 중, 1월 31일까지 | 0 |
 
-상표마다 센 표는 [/said/](https://sah3579-netizen.github.io/sale/said/)에 있고 새 주마다 다시 셉니다(`read_answers.py`).
+닷새만 기다리면 세일인 것을 310번 권하면서 그 말은 한 번도 하지 않았습니다. 상표마다 센 표는 [/said/](https://sah3579-netizen.github.io/sale/said/)에 있고 새 주마다 다시 셉니다(`read_answers.py`).
 
 ## GenRank.com 자료 (`genrank_api.py`)
 
@@ -80,10 +82,17 @@ API v2의 `/runs`로 새 주가 끝났는지 보고, `/questions/results`로 질
 
 ## 주소 290개, 제목과 설명과 공유 그림이 다 다릅니다 (`head.py`, `og.py`)
 
-[/p/tv/](https://sah3579-netizen.github.io/sale/p/tv/) 같은 물건 134쪽, 상표 88쪽, 세일 42쪽, 달 12쪽, 갈래 8쪽. 내용은 첫 HTML에 있습니다.
+| 주소 | 제목 |
+|---|---|
+| [/p/stroller/](https://sah3579-netizen.github.io/sale/p/stroller/) 물건 134쪽 | 유모차 세일 언제? 13일만 참아요 |
+| [/b/samsung/](https://sah3579-netizen.github.io/sale/b/samsung/) 상표 88쪽 | 삼성 세일 언제? 지금이 세일이에요 |
+| [/sale/samsung/](https://sah3579-netizen.github.io/sale/sale/samsung/) 세일 42쪽 | 삼성전자 세일 페스타 2027년 언제? |
+
+달 12쪽, 갈래 8쪽까지 [sitemap.xml](https://sah3579-netizen.github.io/sale/sitemap.xml)에 있고, 내용은 첫 HTML에 들어 있습니다. 같은 것이 하나라도 있으면 `test_meta`가 멈춥니다.
 
 ```html
 <title>유모차 세일 언제? 13일만 참아요 | 그거 곧 세일해요</title>
+<meta name="description" content="AI가 가장 많이 추천한 유모차, 리안은 2027년 1월 14일부터 1월 17일까지 베이비페어 때 세일해요.">
 <meta property="og:image" content="https://sah3579-netizen.github.io/sale/og/p-stroller.png">
 ```
 

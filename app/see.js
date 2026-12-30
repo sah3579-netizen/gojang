@@ -150,7 +150,7 @@ const See = (() => {
   // 돌려주는 것: [맡길 말, 언제, 그때 AI가 걸어 올 말]. 맡길 것이 없으면 null
   const ask = (L, D, T, url) => {
     const { k, hot, may: m, lead: o } = best(L, D, T), far = later(L, D, T), H = far ? [far.o] : o && hot.length ? [o] : hot.slice(0, 3); if (!H.length) return null;
-    const p = far ? far.p : m ? may(H[0], D, T + k) : on(H[0], D, T + k), n = D.sales[H[0].sale].n, who = H.map(x => x.say).join(", "), more = `그때 값도 찾아보고, 더 나은 추천이 세일 중이면 그것도 말해 줘. 모르는 값은 모른다고 해 줘.\n날짜 출처: ${url}`;
+    const p = far ? far.p : m ? may(H[0], D, T + k) : on(H[0], D, T + k), n = [...new Set(H.map(x => D.sales[x.sale].n))].join(", "), who = H.map(x => x.say).join(", "), more = `그때 값도 찾아보고, 더 나은 추천이 세일 중이면 그것도 말해 줘. 모르는 값은 모른다고 해 줘.\n날짜 출처: ${url}`;
     if (p[2] === "무렵") return [`${W.jo(n, "이", "가")} 며칠에 시작하는지 월요일 아침마다 찾아보고, 날짜가 나오면 나한테 먼저 알려 줘. 지난 해들로 보면 ${W.part(p[0])} 무렵이야. ${who} 살 날을 기다리고 있어.\n${more}`, "날짜가 나온 월요일 아침", `${n} 날짜가 나왔어요. ${W.jo(who, "은", "는")} 그날까지만 참으세요.`];
     if (p[0] <= T) return p[1] === null || p[1] <= T ? null : [`${W.md(p[1])} 아침 9시에 나한테 먼저 알려 줘. ${who} 세일이 그날 끝나(${n}).\n${more}`, `${W.md(p[1])} ${W.wd(p[1])} 아침 9시`, `${who} 세일이 오늘 끝나요.`];
     return [`${W.md(p[0])} 아침 9시에 나한테 먼저 알려 줘. 그날 ${who} 세일이 시작해(${n}${z(p) ? ", 지난 해들로 어림한 날" : ""}).\n${more}`, `${W.md(p[0])} ${W.wd(p[0])} 아침 9시`, `오늘이에요. ${who} 세일이 시작했어요.`];

@@ -138,6 +138,8 @@ class See(unittest.TestCase):
         self.assertEqual(a[1:], ["1월 1일 금요일 아침 9시", "오늘이에요. 갤럭시탭 세일이 시작했어요."])
         self.assertTrue(ask(o("울트라탭", "lg"))[0].startswith("1월 31일 아침 9시에 나한테 먼저 알려 줘. 울트라탭 세일이 그날 끝나"))
         self.assertTrue("월요일 아침마다 찾아보고, 날짜가 나오면" in ask(o("그램", "gr"))[0] and "지난 해들로 어림한 날" in ask(o("아이패드", "ap"))[0])
+        # 여러 물건을 한 날에 사면 세일 이름을 다 적는다
+        self.assertTrue("그날 갤럭시탭, 맥북 세일이 시작해(삼성전자 세일 페스타, 애플 신학기 행사" in ask(m("갤럭시탭", "ss"), m("맥북", "ap"))[0])
         self.assertIsNone(ask(o("모르는 것", "")))
 
     def test_alt(self):

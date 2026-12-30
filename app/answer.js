@@ -41,7 +41,7 @@ const hook = () => {
   const L = goal(), s = L.length ? Again.story(L[0], D, T) : "", has = waits.has(L); $("story").innerHTML = s; $("story").hidden = $("hwho").hidden = $("hang").hidden = !s || has;
   const n = waits.all().length; if (s) $("hwho").innerHTML = `<b>${E(L[0].say)}</b>${L.length > 1 ? ` 말고도 ${L.length - 1}가지` : ""}${n ? (L.length > 1 ? "를 더 걸어 두면" : "도 걸어 두면") : ""}`; $("hook").hidden = !s && !n;
 };
-$("hang").onclick = () => { waits.add(goal()); hook(); $("hookt").scrollIntoView({ block: "nearest" }) };
+$("hang").onclick = () => { waits.add(goal()); if (!waits.has(goal())) return $("hang").textContent = Notice.nosave; hook(); $("hookt").scrollIntoView({ block: "nearest" }) };
 // AI에게 맡기기: 세일 날을 말해 주지 않던 AI에게, 그날 아침 먼저 알려 달라고 시킨다. 챗GPT는 글이 채워진 채로 열리고, 다른 AI에는 복사해서 붙여 넣는다
 const askai = () => {
   const a = See.ask(mine, D, T, D.home); $("askai").hidden = !a; $("back").textContent = a ? "AI에게 맡기기" : "AI에게 되묻기"; $("said").textContent = ""; if (!a) return;
