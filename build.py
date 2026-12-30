@@ -307,12 +307,13 @@ class Site:
         return L if len(L) == 3 else i["names"][:3]
 
     def sample(self):
-        """첫 화면의 보기: 물건 하나와 AI가 많이 추천한 셋, 1위를 며칠 참을지. 1위의 날짜를 알고, 셋의 가격표가 서로 다르고, 이름이 짧은 것 가운데 이번에 1위가 바뀐 물건, 없으면 가장 많이 찾는 물건"""
+        """첫 화면의 보기: 물건 하나와 AI가 많이 추천한 셋, 1위를 며칠 참을지. 며칠 참으라고 하는 곳이니 무엇보다 1위가 아직 세일 전이고 3주 안에 세일하는 것.
+        그 가운데 셋의 가격표가 서로 다르고(곧, 지금, 멀리), 누구나 되는 세일이고, 날짜를 정확히 알고, 이름이 짧고, 이번에 1위가 바뀐 물건. 같으면 많이 찾는 것부터"""
         best = None
         for n, i in enumerate(self.items[:40]):
             L = self.three(i)
             w, p, c = self.wait(L[0]["sale"]), self.nxt(L[0]["sale"]), [when.hang(self.nxt(x["sale"]), self.x)[0] for x in L]
-            key = (w < 22 and p[2] != "무렵", "no" not in c, len(set(c)) > 1, not any(x["sale"] and self.sales[x["sale"]]["who"] for x in L), max(len(x["name"]) for x in L) < 16, 1 < w < 22, bool(i["was"]), -n)
+            key = (0 < w < 22, "no" not in c, len(set(c)) > 1, not any(x["sale"] and self.sales[x["sale"]]["who"] for x in L), w < 22 and p[2] != "무렵", max(len(x["name"]) for x in L) < 16, bool(i["was"]), -n)
             if not best or key > best[0]:
                 best = (key, i, L, w if w <= LIM else 0)      # see.js의 best와 같은 날
         return best[1:]

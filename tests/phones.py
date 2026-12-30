@@ -151,7 +151,7 @@ async def main():
         await pg.goto(base + "/?snip")
         await pg.evaluate(paste, "TV 추천해 줘\n1. 삼성 QLED 75Q7F\n2. TCL C755")
         await pg.wait_for_timeout(2400)
-        tags = "[...document.querySelectorAll('#rows .hg')].filter(h => h.querySelector('.st')).every(h => getComputedStyle(h.querySelector('.tg')).visibility === 'hidden')"
+        tags = "[...document.querySelectorAll('#rows .hg')].filter(h => h.querySelector('.st') && !h.querySelector('.tg.on')).every(h => getComputedStyle(h.querySelector('.tg')).visibility === 'hidden')"
         say = [await pg.evaluate("document.querySelector('#tag .big').innerText")]
         if await pg.evaluate("!document.getElementById('cut').hidden"):
             await pg.evaluate("document.getElementById('cut').click()")

@@ -1,5 +1,5 @@
 // 못 참겠어요: 가위를 누르면 실이 끊기고 가격표가 뚝 떨어진다
-//   실은 참을 날이니, 실을 끊는 것은 "안 기다릴래요"라는 말이다. 그래서 답도 바뀐다(말은 see.js의 quit)
+//   실은 참을 날이니, 실을 끊는 것은 "안 기다릴래요"라는 말이다. 기다리던 것은 다 떨어지고 지금 세일 중인 것만 남는다. 답도 바뀐다(말은 see.js의 quit)
 //     같은 물건의 AI 추천(GenRank.com 순위) 가운데 지금 세일 중이고 가장 앞선 것
 //     그런 것이 없으면 없다고, 가장 빠른 것이 며칠 뒤인지
 //   "다시 묶기"를 누르면 기다리던 답으로 돌아온다
@@ -35,7 +35,7 @@ const Cut = ({ rows: R, btn: B, stop, answer }) => {
   const wink = () => { const s = B.querySelector("svg"); if (still || document.hidden || B.hidden) return; s.classList.add("snip"); setTimeout(() => s.classList.remove("snip"), 400) };
   setTimeout(wink, 6200);
   B.onclick = async () => {
-    if (R.classList.contains("snapped")) return; stop(); R.classList.add("snapped"); const H = [...R.querySelectorAll(".hg")].filter(h => h.querySelector(".st"));
+    if (R.classList.contains("snapped")) return; stop(); R.classList.add("snapped"); const H = [...R.querySelectorAll(".hg")].filter(h => h.querySelector(".st") && !h.querySelector(".tg.on"));      // 지금 세일 중인 가격표는 떨어지지 않고 남는다
     if (!still && H.length) { await fly(H[0].querySelector(".st")); navigator.vibrate?.(14); H.forEach((h, n) => setTimeout(() => drop(h, n), n * 90)); await wait(260 + H.length * 90) }
     answer();
   };
