@@ -1,4 +1,8 @@
-/* 휴대폰이 먼저다: 여기 적힌 크기는 320px부터 559px까지의 화면이고, 글자와 가격표는 화면 너비(vw)를 따라 커진다.
+/* 가게에서 보는 것으로만 그린다: 모서리를 자른 종이 가격표(.tg .big .t .vt), 거기 맨 실(.st), 노란 줄자(.pull).
+   번지는 색, 그림자, 이모지, 둥근 카드의 격자는 쓰지 않는다. 빛깔이 곧 답이다: 노랑은 곧 세일, 빨강은 지금 세일, 먹색은 그냥 사도 됨.
+   휴대폰이 먼저다: 여기 적힌 크기는 320px부터 559px까지의 화면이고, 글자와 가격표는 화면 너비(vw)를 따라 커진다.
+     390×844에서  옆 여백 18px · 제목 48px · 설명 17px · 이름 19.5px · 가격표 17px · 큰 답 56px · 누르는 칸 44px 넘게
+     위에서부터   물음 67px → 붙여 넣는 칸과 가격표 셋 315px → 큰 답 823px → 걸이 → AI에게 맡기기 → 줄자
    더 넓거나 좁은 화면에서 달라지는 것은 screens.css에 모았다. 아홉 가지 너비에서 재 본 결과는 data/phones.json */
 @font-face{font-family:G;src:url(g500.woff2) format("woff2");font-weight:400 600;font-display:swap}
 @font-face{font-family:G;src:url(g800.woff2) format("woff2");font-weight:700 900;font-display:swap}
