@@ -105,11 +105,23 @@ class See(unittest.TestCase):
     def test_row(self):
         """줄마다 GenRank.com 이름 쪽으로 가는 링크와 추천한 AI 수가 있다. 이름에 든 기호는 글자로만 나온다"""
         h = self.run_("S.row(L[0],D,T)", [o("<b>갤럭시탭", "ss", 2, 4)])
-        self.assertTrue('class="tg soon">2일 뒤 세일</em>' in h and "&lt;b&gt;" in h and "https://www.genrank.com/ko-kr/e/" in h and "AI 4곳 추천, 태블릿 2위</a>" in h, h)
-        self.assertTrue("AI 6곳 추천, 태블릿 1위" in self.run_("S.row(L[0],D,T)", [o("갤럭시탭", "ss")]))
+        self.assertTrue('class="tg soon">2일 뒤 세일</em>' in h and "&lt;b&gt;" in h and "https://www.genrank.com/ko-kr/e/" in h and "GenRank 태블릿 2위</a><span>AI 4곳 추천</span>" in h, h)
+        # 태블릿끼리 견주는 목록이면 줄마다 "태블릿"을 되풀이하지 않는다
+        self.assertEqual(self.run_("S.rows(L,D,T)", [o("갤럭시탭", "ss"), o("아이패드", "ap", 2)]).count("태블릿"), 0)
+        self.assertEqual(self.run_("S.rows(L,D,T)", [m("갤럭시탭", "ss"), m("아이패드", "ap", 2)]).count("GenRank "), 2)
         # 지금 세일이면 빨간 가격표에 언제까지인지, 세일을 못 찾은 것에는 가격표 대신 그렇다고만
         self.assertTrue('class="tg on">세일 중 ~1/31</em>' in self.run_("S.row(L[0],D,T)", [o("울트라탭", "lg")]))
         self.assertTrue('class="tg no">날짜 못 찾음</em>' in self.run_("S.row(L[0],D,T)", [o("모르는 것", "")]))
+
+    def test_thread(self):
+        """실 길이가 참을 날이다. 감으면 짧아지고, 세일 날에 이름에 닿아 빨개지고, 끝난 뒤에는 끝났다고 적힌다"""
+        h = lambda k, x=o("갤럭시탭", "ss"): self.run_(f"S.hang(L[0],D,T,{k})", [x])
+        self.assertEqual([h(k)["t"] for k in (0, 1, 1.9, 2, 3, 47, 48)], ["2일 뒤 세일", "내일 세일", "내일 세일", "세일 시작!", "세일 중 ~2/15", "오늘까지", "세일 끝"])
+        self.assertEqual([h(k)["c"] for k in (0, 2, 48)], ["soon", "on", ""])
+        x = [h(k)["x"] for k in (0, .5, 1, 1.5, 2, 9)]
+        self.assertTrue(x == sorted(x, reverse=True) and x[0] == .1 and x[4] == x[5] == 0, x)      # 이틀이면 10분의 1
+        self.assertEqual(h(3, o("모르는 것", "")), {"c": "no", "t": "날짜 못 찾음", "x": 0})
+        self.assertEqual(h(2, o("그램", "gr"))["t"], "1월 초 무렵")      # 날을 모르는 세일은 "시작"이라고 하지 않는다
 
     def test_alt(self):
         """급하면: 같은 물건 가운데 지금 세일 중이고 등수가 가장 앞선 것. 지금이 세일이면 권하지 않는다"""

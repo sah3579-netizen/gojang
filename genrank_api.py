@@ -2,8 +2,9 @@
 
 부르는 주소 (모두 GET, https://www.genrank.com/api/v2)
   /runs?language=ko                                  끝난 측정 주 찾기
-  /questions/results?slugs=...&language=ko           질문 50개까지 한 번에: 네 주 답 수, 이름이 불린 횟수(cells_4w), 가장 새 주의 답 원문
-  /questions/{slug}/results?week=...&language=ko     질문 하나의 지난 주 답 원문: 세일 날짜를 말해 준 답이 있었나 세기
+  /questions/results?slugs=...&language=ko           질문 50개까지 한 번에: 네 주 답 수, 이름마다의 언급과 평균 자리(cells_4w), AI의 무게(models),
+                                                     가장 새 주의 답 원문과 거기 추천된 이름(responses)
+이 둘뿐이다.
 
 키는 환경 변수 GENRANK_API_KEY에서만 읽는다. 화면, 파일, 기록에 남기지 않는다.
 """
@@ -63,8 +64,3 @@ def questions(slugs):
     for i in range(0, len(slugs), 50):
         got |= {r["question"]["slug"]: r for r in get("/questions/results", slugs=",".join(slugs[i:i + 50]))["results"]}
     return got
-
-
-def question(slug, week):
-    """질문 하나의 한 주 결과. responses에 AI마다의 답 원문이 있다."""
-    return get(f"/questions/{urllib.parse.quote(slug)}/results", week=week)

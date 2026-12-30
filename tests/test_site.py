@@ -111,7 +111,7 @@ class Pages(unittest.TestCase):
         i, L, k = self.site.sample()
         self.assertTrue(h.index('id="ans"') < h.index('id="rows"') < h.index('id="put"') < h.index('id="tag"') < h.index('id="tape"') < h.index('id="shelf"'))
         self.assertTrue(all(html.escape(n["name"]) in h.split('id="shelf"')[0] for n in L))
-        self.assertTrue(f'“{html.escape(i["ask"])}”' in h and f'{i["name"]} {"새 " if i["was"] else ""}1위' in h.split('id="put"')[0])      # 첫 화면에서 말하는 물건은 하나뿐이다
+        self.assertTrue(f'“{html.escape(i["ask"])}”' in h and f'GenRank {"새 " if i["was"] else ""}1위' in h.split('id="put"')[0])      # 첫 화면에서 말하는 물건은 하나뿐이다
         if shutil.which("node"):      # 보기를 그대로 붙여 넣으면 같은 셋이 나온다
             js = "const P=require(process.argv[1]);let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const [t,D]=JSON.parse(s);console.log(JSON.stringify(P.find(t,D).map(o=>o.say)))})"
             text = i["ask"] + "\n이런 제품이 좋아요.\n" + "\n".join(f"{n}. {x['name']}" for n, x in enumerate(L, 1))
@@ -124,7 +124,28 @@ class Pages(unittest.TestCase):
         if shutil.which("node"):
             top = h.split('id="put"')[0]
             self.assertTrue('class="big ' in h.split('id="tape"')[0] and top.count('class="gr"') == len(L) and top.count('class="tg ') == len(L))
-            self.assertEqual(top.count(build.STRING), top.count('class="tg ') - top.count('class="tg no"'))      # 이름과 가격표를 잇는 실: see.js와 build.py가 같은 것을 그린다
+            self.assertEqual(top.count('class="st"'), top.count('class="tg ') - top.count('class="tg no"'))      # 이름과 가격표를 잇는 실
+
+    def test_scoop(self):
+        """첫 화면의 한 줄: 그 상표 것을 골라 준 답 수와, 세일 날을 말해 준 답 수가 원자료(said.json)와 같다"""
+        z = self.site.scoop()
+        if not z:
+            return
+        r, h = self.site.said["rec"][z["b"]], self.html["/"]
+        self.assertEqual((z["n"], len(z["at"])), (r["n"], r["n"]))
+        self.assertTrue(f'AI 답 {r["n"]:,}개' in h.split('id="put"')[0] and f'<b>{z["told"]:,}개</b>' in h.split('id="put"')[0])
+        self.assertTrue(z["told"] <= z["n"] <= self.site.said["sum"]["answers"] and max(z["at"]) < self.site.said["sum"]["answers"])
+        self.assertTrue("검은 점" in h and "상표마다 세 봤어요" in self.html["/said/"])
+
+    def test_genrank_links(self):
+        """등수를 적은 곳마다 그 자료가 나온 GenRank.com 쪽으로 가는 링크가 있다: 첫 화면의 이름 셋, 가격표 134장, 새 1위 셋, 물건 쪽"""
+        h, q = self.html["/"], "https://www.genrank.com/ko-kr/"
+        self.assertEqual(h.count('class="gk" href="' + q), len(self.site.items))
+        self.assertEqual(h.count('class="gr" href="' + q + "e/"), (3 if shutil.which("node") else 0) + len(self.site.news()))
+        for i in self.site.items:
+            p = self.html[f"/p/{i['id']}/"]
+            self.assertTrue(p.count(q + "e/") >= min(5, len(i["names"])) and (f'{q}q/{i["slug"]}' if i["slug"] else f'{q}c/{i["category"]}') in p, i["id"])
+            self.assertTrue(self.site.span() in p)      # 잰 주도 그 옆에
 
     def test_new_first(self):
         """첫 화면 아래의 새 1위 셋: 이름에 가격표가 달리고, 무엇이 바뀌었는지와 GenRank.com의 그 이름으로 가는 링크가 있다"""

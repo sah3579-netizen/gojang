@@ -27,6 +27,11 @@ const When = {
   },
   // AI 답에 다는 가격표에 들어갈 말: 곧 오는 것에는 "세일"까지 적는다
   hang(p, x) { const [c, t] = When.chip(p, x); return [c, c === "soon" && p[2] !== "무렵" ? `${t} 세일` : t] },
+  // 실 길이가 곧 참을 날수다. 이틀과 반년이 한 줄에 들어오게 제곱근으로 줄인다: 이틀이면 10분의 1, 200일이면 끝까지
+  far: n => Math.min(1, Math.sqrt(Math.max(0, n) / 200)),
+  days: x => 200 * x * x,      // 거꾸로: 실 길이에서 남은 날
+  // 이름에서 늘어져 가격표 구멍까지 가는 실
+  cord(x) { const r = n => Math.floor(n + .5), a = r(30 - 28 * Math.min(1, x * 3)), s = r(24 + 12 * Math.min(1, x * 2)); return `<svg class="st" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d="M${a} 0C${a} ${s} ${r(55 + 10 * Math.min(1, x * 2))} ${s} 100 18" vector-effect="non-scaling-stroke"/></svg>` },
   // 줄자 옆의 가격표들: 줄자를 어디로 당기든 헷갈리지 않게 "며칠 뒤"가 아니라 날짜로 적는다. x는 오늘, d는 줄자가 가리키는 날수. [세일 중인가, 말]
   label(P, x, d) {
     const p = When.next(P, x), now = When.on(P, x + d), z = p && p[2] === "쯤" ? "쯤" : "";

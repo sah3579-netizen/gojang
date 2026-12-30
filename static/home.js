@@ -73,7 +73,7 @@ if (self.IntersectionObserver) new IntersectionObserver(([e]) => { near = e.isIn
 // ---------- 살 것 목록 ----------
 // 이름표 천여 개는 처음 화면을 그린 뒤에 받는다
 let got = null;
-const names = () => got ||= new Promise((ok, no) => { if (self.NAMES) return ok(); const s = document.createElement("script"); s.src = D.names; s.onload = ok; s.onerror = () => { got = null; s.remove(); no() }; document.head.append(s) });
+const names = () => got ||= new Promise((ok, no) => { if (self.NAMES) return ok(); const s = document.createElement("script"), fail = () => { got = null; s.remove(); no() }, slow = setTimeout(fail, 15e3); s.src = D.names; s.onload = () => { clearTimeout(slow); ok() }; s.onerror = () => { clearTimeout(slow); fail() }; document.head.append(s) });
 const book = () => Paste.ready(NAMES).N;
 const hero = $("see"), note = { try: n => `<b>보기로 넣은 ${n}가지</b>예요.`, sent: n => `<b>받은 ${n}가지</b>예요.`, wait: n => `<b>기다리는 ${n}가지</b>예요.`, pick: n => `<b>고른 ${n}가지</b>예요.`, paste: n => `<b>${n}가지</b>를 찾았어요.`,
   kept: n => { const away = T - (JSON.parse(box.get("mine") || "{}").t ?? T); return `<b>${away ? `${day(away)} 전에` : "아까"} 넣은 ${n}가지</b>예요.` } };
@@ -95,7 +95,7 @@ const show = (L, how) => {
   if (document.activeElement !== $("ans")) $("ans").hidden = true;
   $("put").textContent = how === "sample" ? "내 AI 답 붙여 넣기" : "다른 답 붙여 넣기";
   if (how === "paste" || how === "pick") box.set("mine", JSON.stringify({ t: T, L }));
-  if (how !== "sample" || !drawn) fill("tag", See.big(See.tag(L, D, T)) + See.one(L, D, T)), fill("rows", L.map(o => See.row(o, D, T)).join(""));
+  if (how !== "sample" || !drawn) fill("tag", See.big(See.tag(L, D, T)) + See.one(L, D, T)), unwind(), fill("rows", See.rows(L, D, T));
   src(); drawn = how === "sample"; $("msg").textContent = "";
   const b = See.best(L, D, T), now = b.top && !b.k ? [...new Set(b.hot.map(o => o.sale))].filter(s => S[s].u).slice(0, 2) : [];
   // 지금이 세일이면 바로 가서 살 수 있게 세일하는 곳을 열어 주고, 알림은 끝나는 날에
@@ -115,7 +115,9 @@ const look = () => { const a = $("box").getBoundingClientRect(), z = ($("out").h
 const line = o => ({ say: o.say, sale: o.sale || "", tie: o.tie || "", ...(o.hit ? { no: o.hit.no, item: o.hit.item, slug: o.hit.slug, ai: o.hit.ai } : {}), ...(o.top ? { top: 1 } : {}) });
 const read = async (text, how = "paste") => {
   if (!text.trim()) return;
-  try { await names() } catch { return oops("<b>물건 이름표를 못 받았어요.</b> 인터넷이 되는지 보고 다시 눌러 주세요.", () => read(text, how)) }
+  // 느린 인터넷: 1초 넘게 걸리면 기다리고 있다고 적고, 15초가 넘으면 못 받은 것으로 본다
+  const late = setTimeout(() => { $("oops").hidden = false; $("oops").innerHTML = "<span>물건 이름표를 받고 있어요. 인터넷이 느린 것 같아요.</span>" }, 1000);
+  try { await names(); clearTimeout(late) } catch { clearTimeout(late); return oops("<b>물건 이름표를 못 받았어요.</b> 인터넷이 되는지 보고 다시 눌러 주세요.", () => read(text, how)) }
   const L = Paste.find(text, NAMES).map(line);
   L.length ? show(L, how) : oops("<b>아는 물건 이름을 못 찾았어요.</b> 제품이나 상표 이름이 들어 있는 답을 붙여 넣어 주세요.");
 };
@@ -136,6 +138,37 @@ $("cal").onclick = () => {
   else Send.cal(k ? T + k : See.on(hot[0], D, T)[1] ?? T, `${k ? "" : "마지막 날: "}${L.map(o => o.say).slice(0, 3).join(", ")} 세일${k && z ? " (어림)" : ""}`, $("msg"));
   if (k || may || far) hold(L);
 };
+// ---------- 실 감기 ----------
+// 실 길이가 참을 날이다. 가격표를 왼쪽으로 당기면 실이 감기면서 날이 지나가고, 세일 날이 되면 가격표가 이름에 닿으며 빨개진다. 놓으면 오늘로 도로 풀린다
+const R = $("rows"), NOW = $("now");
+let w = 0, grab = null, spin = 0, loose = 0, moved = false;
+const until = i => { const p = mine[i] && See.next(mine[i], D, T); return p ? Math.max(0, p[0] - T) : 0 };      // 그 이름의 세일까지 남은 날
+const wind = k => {
+  w = Math.max(0, Math.min(MAX, k)); const k0 = Math.floor(w + 1e-6); R.classList.toggle("wind", w > 0 || !!grab); R.classList.add("still");
+  [...R.children].forEach((li, i) => {
+    const h = mine[i] && See.hang(mine[i], D, T, w), g = li.lastElementChild, t = g.querySelector(".tg"); if (!h || h.c === "no") return;
+    g.style.setProperty("--x", h.x.toFixed(4)); g.classList.toggle("long", h.x > .45); g.firstElementChild.firstElementChild.setAttribute("d", / d="([^"]+)/.exec(W.cord(h.x))[1]);
+    const hit = h.t === "세일 시작!", c = `tg ${h.c}${hit ? " hit" : ""}`; if (t.textContent !== h.t) { t.textContent = h.t; if (hit && grab && navigator.vibrate) navigator.vibrate(18) } if (t.className !== c) t.className = c;
+  });
+  NOW.hidden = w < .02; NOW.innerHTML = `${G(W.md(T + k0))} ${W.wd(T + k0)}<small>${k0 ? `${day(k0)} 뒤` : "오늘"}</small>`;
+};
+const roll = (to, ms, then) => { cancelAnimationFrame(spin); const a = w, t0 = performance.now(), f = t => { const u = Math.min(1, Math.max(0, (t - t0) / ms)); wind(a + (to - a) * (u < .5 ? 2 * u * u : 1 - 2 * (1 - u) ** 2)); if (u < 1) spin = requestAnimationFrame(f); else then?.() }; spin = requestAnimationFrame(f) };
+const unwind = () => { cancelAnimationFrame(spin); clearTimeout(loose); clearTimeout(demo); grab = null; if (w) w = 0, R.h = "", NOW.hidden = true; R.classList.remove("wind", "still") };
+R.addEventListener("pointerdown", e => {
+  if (e.button || !e.isPrimary) return; let i = [...R.children].indexOf(e.target.closest("li")); if (!until(i)) i = mine.findIndex((_, n) => until(n)); if (i < 0) return;
+  cancelAnimationFrame(spin); clearTimeout(loose); clearTimeout(demo); moved = false; const g = R.children[i].lastElementChild, x = W.far(until(i) - w);
+  grab = { x: e.clientX, y: e.clientY, i, x0: x, all: g.clientWidth - g.querySelector(".tg").offsetWidth };      // all: 실이 가장 길 때의 길이
+});
+R.addEventListener("pointermove", e => {
+  if (!grab) return; const dx = e.clientX - grab.x; if (!moved) { if (Math.abs(dx) < 7 || Math.abs(dx) < Math.abs(e.clientY - grab.y)) return; moved = true; R.setPointerCapture(e.pointerId) }
+  wind(until(grab.i) - W.days(Math.max(0, Math.min(1, grab.x0 + dx / grab.all))));      // 잡은 가격표가 손가락을 따라오도록, 실 길이에서 남은 날을 거꾸로 셈한다
+});
+for (const ev of ["pointerup", "pointercancel"]) R.addEventListener(ev, () => { if (!grab) return; grab = null; if (w) loose = setTimeout(() => roll(0, 520), 1100) });
+R.addEventListener("click", e => { if (moved) e.preventDefault(), e.stopPropagation(), moved = false }, true);
+R.addEventListener("dragstart", e => e.preventDefault());
+// 처음 열면 한 번 저절로 감아 보인다: 오늘에서 1위의 세일 날까지 갔다가 돌아온다
+let demo = 0;
+const show_off = () => { const k = until(0); if (still || from !== "sample" || !k || k > 30 || document.hidden) return; demo = setTimeout(() => roll(k, 420 + k * 70, () => loose = setTimeout(() => roll(0, 520), 1300)), 1900) };
 // ---------- 맨 위 한 줄 ----------
 // 알림을 받은 것은 "기다리는 중"에 모인다. 사고 나서도 다음 물건이 쌓이고, 며칠 남았는지는 열 때마다 줄어든다
 const waits = () => { try { return (JSON.parse(box.get("wait")) || []).filter(o => o.say && S[o.sale]) } catch { return [] } };
@@ -143,7 +176,8 @@ const hold = L => { box.set("wait", JSON.stringify([...L.map(({ top, ...o }) => 
 const bar = () => {
   const L = waits().map(o => [o, W.next(S[o.sale].p, T)]).filter(x => x[1]).sort((a, b) => a[1][0] - b[1][0]), B = $("bar");
   if (B.hidden = !L.length) return;
-  const [k, t] = W.hang(L[0][1], T); B.innerHTML = `<span><small>기다리는 중${L.length > 1 ? ` ${L.length}가지` : ""}</small>${E(L[0][0].say)}</span><em class="tg ${k}">${t}</em>`;
+  // 여기서도 실 길이가 남은 날이라, 열 때마다 짧아져 있다
+  const [k, t] = W.hang(L[0][1], T), x = W.far(W.left(L[0][1], T)); B.innerHTML = `<span><small>기다리는 중${L.length > 1 ? ` ${L.length}가지` : ""}</small>${E(L[0][0].say)}</span><span class="hg" style="--x:${x.toFixed(3)}">${W.cord(x)}<em class="tg ${k}">${t}</em></span>`;
 };
 $("bar").onclick = e => { const L = waits(); if (!L.length) return; e.preventDefault(); show(L, "wait"); look() };
 bar();
@@ -213,10 +247,10 @@ const open = async () => {
     return names().then(() => {
       const N = book(); let moved = false;
       for (const o of mine) { const n = o.slug && N.find(x => x.slug === o.slug && x.item === o.item), s = n ? n.sale : NAMES.go[o.tie] || o.tie || o.sale; if (n) o.no = n.no, o.ai = n.ai; if (s !== o.sale) o.sale = s, moved = true }
-      moved ? show(mine, "kept") : fill("rows", mine.map(o => See.row(o, D, T)).join(""));
+      moved ? show(mine, "kept") : fill("rows", See.rows(mine, D, T));
     }).catch(() => {});
   }
-  show(D.sample, "sample"); paint();
+  show(D.sample, "sample"); paint(); show_off();
 };
 open();
 addEventListener("pageshow", e => { if (e.persisted) { tape.scrollLeft = d * CELL; if (W.today() !== T) location.reload() } });

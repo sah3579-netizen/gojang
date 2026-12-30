@@ -2,7 +2,7 @@
 {
 const W = When, T = W.today(), P = el => JSON.parse(el.dataset.p).map(p => [W.num(p[0]), W.num(p[1]), p[2], p[3]]), $ = i => document.getElementById(i);
 for (const el of document.querySelectorAll(".chip[data-p]")) { const [c, t] = W.chip(W.next(P(el), T), T); el.className = "chip " + c; el.textContent = t }
-for (const el of document.querySelectorAll(".rows .tg[data-p]")) { const [c, t] = W.hang(W.next(P(el), T), T); el.className = "tg " + c; el.textContent = t }
+for (const el of document.querySelectorAll(".rows .tg[data-p]")) { const [c, t] = W.hang(W.next(P(el), T), T); el.className = "tg " + c; el.textContent = t; el.parentElement.style.setProperty("--x", W.far(W.next(P(el), T) ? W.left(W.next(P(el), T), T) : 0)) }
 for (const el of document.querySelectorAll(".big[data-p]")) { const p = W.next(P(el), T), s = el.classList.contains("sale"), [c, a, b, t] = s ? W.sale(p, T, el.dataset.n) : W.big(p, T, el.dataset.n, el.dataset.w); el.className = `big ${c}${s ? " sale" : ""}`; el.firstElementChild.replaceChildren(a, document.createElement("br"), b); el.lastElementChild.textContent = t.replace(/(\d월) (?=\d)/g, "$1\u00a0") }
 // 인터넷이 끊겼거나 며칠째 새로 만들지 못한 화면이면 맨 위에 띠로 알린다
 const band = () => {

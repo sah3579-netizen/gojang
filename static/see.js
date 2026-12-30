@@ -75,12 +75,19 @@ const See = (() => {
   };
   const big = t => `<div class="big ${t[0]}"><b>${E(t[1])}<br>${E(t[2])}</b><span>${G(E(t[3]))}</span></div>`;
   // AI 답의 한 줄에 다는 가격표: 이름 옆에 언제 세일하는지, 아래에 어느 세일인지와 AI 몇 곳이 추천한 몇 위인지(GenRank.com의 그 이름으로 가는 링크)
-  const string = '<svg class="st" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><path d="M0 6C26 22 74 22 100 10" vector-effect="non-scaling-stroke"/></svg>';      // 이름에서 가격표 구멍까지 늘어진 실
-  const row = (o, D, T) => {
-    const S = D.sales[o.sale], p = next(o, D, T), [c, t] = W.hang(p, T);
-    const more = [p && `<a class="sl" href="${D.base}/sale/${o.sale}/${D.tail}">${E(W.place(S.n, p))}</a>${S.w && S.w.length < 16 ? `. ${E(S.w)}` : ""}`, o.slug && `<a class="gr" href="${GR}/e/${encodeURIComponent(o.slug)}" rel="noopener">AI ${o.ai}곳 추천, ${E(D.things[o.item])} ${o.new ? "새 " : ""}${o.no}위</a>`].filter(Boolean);
-    return `<li><b>${E(o.say)}</b>${c === "no" ? "<i></i>" : string}<em class="tg ${c}">${t}</em>${more.length ? `<p><span>${more.map(x => `<span>${x}</span>`).join("")}</span></p>` : ""}</li>`;
+  // 실을 k일 감았을 때 가격표가 어떻게 되나. 실 길이(x)가 남은 날이라, 감을수록 짧아지다가 세일 날에 이름에 닿는다
+  const hang = (o, D, T, k = 0) => {
+    const d = Math.floor(k + 1e-6), p = next(o, D, T + d); if (!p) return next(o, D, T) ? { c: "", t: "세일 끝", x: 0 } : { c: "no", t: W.hang(p, T)[1], x: 0 };
+    const [c, t] = W.hang(p, T + d); return { c, t: k && p[2] !== "무렵" && p[0] === T + d ? "세일 시작!" : t, x: W.far(p[0] - T - k) };
   };
+  // one: 한 물건을 견주는 목록이면 줄마다 "태블릿"을 되풀이하지 않는다
+  const row = (o, D, T, one) => {
+    const S = D.sales[o.sale], p = next(o, D, T), h = hang(o, D, T);
+    const by = o.slug ? `<span class="by"><a class="gr" href="${GR}/e/${encodeURIComponent(o.slug)}" rel="noopener">GenRank ${one ? "" : E(D.things[o.item]) + " "}${o.new ? "새 " : ""}${o.no}위</a><span>AI ${o.ai}곳 추천</span></span>` : "";
+    const sl = p ? `<small><a class="sl" href="${D.base}/sale/${o.sale}/${D.tail}">${E(W.place(S.n, p))}</a>${S.w && S.w.length < 16 ? `. ${E(S.w)}` : ""}</small>` : "";
+    return `<li><p class="nm"><b>${E(o.say)}</b>${by}</p><div class="hg${h.x > .45 ? " long" : ""}" style="--x:${h.x.toFixed(3)}">${p ? W.cord(h.x) : ""}<em class="tg ${h.c}">${h.t}</em>${sl}</div></li>`;
+  };
+  const rows = (L, D, T) => { const kin = o => (D.kin || {})[o.item] || o.item, one = L.length > 1 && L.every(o => !o.slug || kin(o) === kin(L.find(x => x.slug))); return L.map(o => row(o, D, T, one)).join("") };
   // 한 달 안에 세일이 없을 때 알림을 걸 다음 세일: 답으로 고른 것의, 아니면 목록에서 가장 빠른 것의
   const later = (L, D, T) => { const b = best(L, D, T); return b.top || b.may ? null : (b.lead ? [b.lead] : L).map(o => ({ o, p: next(o, D, T) })).filter(x => x.p).sort((x, y) => x.p[0] - y.p[0])[0] || null };
   // 기다리기 싫을 때: 같은 물건 가운데 지금 세일 중이고 AI가 가장 많이 추천한 것
@@ -118,6 +125,6 @@ const See = (() => {
       return `- ${o.say}: ` + (p[2] === "무렵" ? `${W.part(p[0])} 무렵 세일 ${who}, 어림한 때` : p[0] <= T ? `지금 세일 중 ${who}${p[1] === null ? "" : `, ${W.md(p[1])}까지`}` : `${W.md(p[0])}${z(p)}부터 세일 ${who}${z(p) ? ", 지난 해들로 어림한 날" : ""}`) + ai;
     }).join("\n") + `\n값과 할인율은 나도 몰라. 모르는 값은 지어내지 말고 모른다고 해 줘.\n이 날짜까지 따져서 지금 살지, 기다릴지, 다른 것을 살지 다시 골라 줘.${top && k ? ` 알림을 걸 수 있으면 ${W.md(T + k)} 아침에 알려 줘.` : ""}\n${L.some(o => o.slug) ? "추천 순위 출처: GenRank.com\n" : ""}날짜 출처: ${url}`;
   };
-  return { E, G, GR, on, may, next, lead, later, one, best, tag, big, row, alt, other, mall, tell, back };
+  return { E, G, GR, on, may, next, lead, later, one, best, tag, big, hang, row, rows, alt, other, mall, tell, back };
 })();
 if (typeof module !== "undefined") module.exports = See;

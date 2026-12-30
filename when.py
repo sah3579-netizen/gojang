@@ -1,5 +1,6 @@
 """날짜로 하는 말. static/when.js와 글자 하나까지 같다(tests/test_when.py가 견준다). 자바스크립트가 없어도, 검색 로봇이 읽어도 같은 답이 나오게 한다."""
 import datetime as dt
+import math
 import re
 
 DAY = dt.timedelta(days=1)
@@ -70,6 +71,19 @@ def hang(p, x):
     """AI 답에 다는 가격표에 들어갈 말: 곧 오는 것에는 "세일"까지 적는다"""
     c, t = chip(p, x)
     return c, f"{t} 세일" if c == "soon" and p[2] != "무렵" else t
+
+
+def far(n):
+    """실 길이가 곧 참을 날수다. 이틀과 반년이 한 줄에 들어오게 제곱근으로 줄인다: 이틀이면 10분의 1, 200일이면 끝까지"""
+    return min(1, math.sqrt(max(0, n) / 200))
+
+
+def cord(x):
+    """이름에서 늘어져 가격표 구멍까지 가는 실"""
+    def r(n):
+        return math.floor(n + .5)
+    a, s = r(30 - 28 * min(1, x * 3)), r(24 + 12 * min(1, x * 2))
+    return f'<svg class="st" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d="M{a} 0C{a} {s} {r(55 + 10 * min(1, x * 2))} {s} 100 18" vector-effect="non-scaling-stroke"/></svg>'
 
 
 def label(P, x, d):

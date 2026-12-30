@@ -7,6 +7,7 @@
 AI 답 전문은 저장하지 않는다.
 """
 import csv
+import datetime
 import json
 import math
 import pathlib
@@ -143,7 +144,9 @@ def save(got, week):
         raise api.GenRankError(f"질문 {len(slugs)}개 가운데 {len(out['questions'])}개만 왔어요")
     OUT.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")).replace('{"slug":"', '\n{"slug":"') + "\n", encoding="utf-8")
     print(week, len(out["questions"]), "질문", sum(q["answers"] for q in out["questions"].values()), "답. 없는 질문:", out["gone"])
-    read_answers.save(got, week, set(slugs))
+    import build      # 이름을 상표로 바꾸는 일은 화면을 만드는 것과 같은 것을 쓴다
+    site = build.Site(datetime.date.fromisoformat(week), "https://example.org", "")
+    read_answers.save(got, week, set(slugs), lambda name: site.tie({"sale": ""}, name))
     try_paste.save(got, week)
 
 

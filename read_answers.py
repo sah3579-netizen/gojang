@@ -6,6 +6,9 @@
   start  "1월 1일부터"처럼 며칠에 하는지 말한 답
   end    "1월 1일까지"처럼 지금 하는 할인이 며칠까지인지만 말한 답
 답 전문은 저장하지 않고, when에 든 문장만 사람이 읽어 확인할 수 있게 짧게 남긴다.
+
+상표마다도 센다(rec). "삼성 것을 골라 준 답 310개 가운데 1월 1일에 시작하는 삼성 세일을 말해 준 답은 0개"가 여기서 나온다.
+어느 답이 어느 상표를 골랐는지는 GenRank.com이 답마다 붙여 주는 추천 이름(entities)으로 안다.
 """
 import json
 import pathlib
@@ -14,6 +17,7 @@ import re
 ROOT = pathlib.Path(__file__).parent
 OUT = ROOT / "data" / "said.json"
 KEYS = ("answers", "word", "when", "start", "end")
+MANY = 40            # 골라 준 답이 이만큼은 되는 상표만 남긴다
 SALE = re.compile(r"세일(?!즈)|할인|특가|블랙 ?프라이데이|(?<![가-힣])블프|삼세페|감사제|빅스마일데이|십일절|쓱데이|기획전|프로모션")
 # 언제인지: 달, 철, 명절, 이름 있는 세일
 WHEN = re.compile(r"(?<!\d)(?:1[0-2]|[1-9]) ?월|연말|연초|새해|신년|설 ?(?:날|연휴|명절)|추석|명절|신학기|블랙 ?프라이데이|(?<![가-힣])블프|사이버 ?먼데이|크리스마스|(?:봄|여름|가을|겨울)(?:철)? ?(?:정기 ?)?세일|시즌 ?오프|올영세일|감사제|삼세페|빅스마일데이|십일절|쓱데이|코리아 ?세일 ?페스타")
@@ -61,17 +65,29 @@ def read(res):
     return c, by, kept
 
 
-def save(got, week, items=()):
-    """items에 든 질문은 하나씩 센 수도 남긴다"""
+def picked(answer, tie):
+    """이 답이 골라 준 상표들. tie는 이름을 우리가 세일을 아는 상표로 바꿔 주는 함수(build.py)"""
+    return {tie(x["name"]) for x in answer.get("entities") or [] if x.get("role", "answer") == "answer"} - {""}
+
+
+def save(got, week, items=(), tie=None):
+    """items에 든 질문은 하나씩 센 수도 남긴다. tie를 주면 상표마다도 센다"""
     old = json.loads(OUT.read_text(encoding="utf-8")) if OUT.exists() else {}
     before = [b for b in old.get("before", []) + ([dict(week=old["week"], **old["sum"])] if old.get("sum") else []) if b["week"] != week][-12:]
-    out = {"week": week, "asked": 0, "sum": dict.fromkeys(KEYS, 0), "ai": {}, "q": {}, "before": before, "lines": []}
+    out = {"week": week, "asked": 0, "sum": dict.fromkeys(KEYS, 0), "ai": {}, "q": {}, "before": before, "rec": {}, "lines": []}
     for s, r in got.items():
         c, by, kept = read(r)
         if not c["answers"]:
             continue
         out["asked"] += 1
-        kept = [dict(k, n=k["n"] + out["sum"]["answers"]) for k in kept]      # 모든 답 가운데 몇째 답인지
+        first = out["sum"]["answers"]
+        kept = [dict(k, n=k["n"] + first) for k in kept]      # 모든 답 가운데 몇째 답인지
+        for n, a in enumerate(a for a in r.get("responses") or [] if a.get("status") == "ok" and a.get("response_text")) if tie else ():
+            one = read(dict(r, responses=[a]))[0]
+            for b in picked(a, tie):
+                x = out["rec"].setdefault(b, {"n": 0, "start": 0, "end": 0, "at": []})
+                x["n"], x["start"], x["end"] = x["n"] + 1, x["start"] + one["start"], x["end"] + one["end"]
+                x["at"].append(first + n)
         if s in items:
             out["q"][s] = [c[k] for k in KEYS]
         for k in KEYS:
@@ -79,6 +95,7 @@ def save(got, week, items=()):
         for n, v in by.items():
             out["ai"][n] = [a + b for a, b in zip(out["ai"].get(n, [0] * 5), v)]
         out["lines"] += [{"q": s, "ask": r["question"]["text"], **k} for k in kept]
+    out["rec"] = dict(sorted(((b, x) for b, x in out["rec"].items() if x["n"] >= MANY), key=lambda x: (-x[1]["n"], x[0])))
     out["lines"].sort(key=lambda x: x["k"] == "when")
     OUT.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")).replace('{"q":"', '\n{"q":"') + "\n", encoding="utf-8")
     print(week, out["asked"], "질문", out["sum"])

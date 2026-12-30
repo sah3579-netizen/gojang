@@ -71,6 +71,24 @@ class Fetch(unittest.TestCase):
         self.assertGreater(len(q), 100)
         self.assertLessEqual(set(q), set(fetch_week.asks()))
 
+    def test_said_by_brand(self):
+        """상표마다: 그 상표 것을 골라 준 답 수와, 그 답들이 세일 시작일이나 끝나는 날을 말했는지"""
+        import json
+        import tempfile
+        ans = lambda text, *names: {"model_id": "a", "status": "ok", "response_text": text, "entities": [{"name": n, "role": "answer"} for n in names]}
+        R = [ans("갤럭시가 좋아요.", "갤럭시 워치9", "갤럭시 핏3"), ans("삼성은 1월 1일부터 세일해요.", "갤럭시 워치9"), ans("그램은 1월 31일까지 할인해요.", "LG 그램"), ans("둘 다 좋아요.", "갤럭시북", "LG 그램")]
+        r = dict(res([("a", "x", 4, 1)]), responses=R)
+        was, many = read_answers.OUT, read_answers.MANY
+        with tempfile.TemporaryDirectory() as d:
+            read_answers.OUT, read_answers.MANY = pathlib.Path(d) / "said.json", 1
+            try:
+                got = read_answers.save({"q": r}, "2026-12-27", {"q"}, lambda n: "samsung" if "갤럭시" in n else "lg" if "LG" in n else "")
+                self.assertEqual(json.loads(read_answers.OUT.read_text(encoding="utf-8")), got)
+            finally:
+                read_answers.OUT, read_answers.MANY = was, many
+        self.assertEqual(got["rec"]["samsung"], {"n": 3, "start": 1, "end": 0, "at": [0, 1, 3]})      # 한 답에 이름이 둘이어도 한 번만
+        self.assertEqual(got["rec"]["lg"], {"n": 2, "start": 0, "end": 1, "at": [2, 3]})
+
     def test_said(self):
         """며칠부터, 며칠까지, 언제쯤, 그냥 할인 중을 가른다. 값을 본 날과 상품 제목은 세지 않는다"""
         c, by, kept = read_answers.read(res([], [
