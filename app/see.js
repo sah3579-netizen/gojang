@@ -1,4 +1,4 @@
-// 살 것 목록을 놓고 며칠 참으면 되는지 정한다. 첫 화면(home.js)이 쓰고, 사이트를 만들 때 build.py도 같은 것을 node로 부른다
+// 살 것 목록을 놓고 며칠 참으면 되는지 정한다. 첫 화면(answer.js)이 쓰고, 사이트를 만들 때 build.py도 같은 것을 node로 부른다
 // 목록 한 줄: {say: 적힌 이름, sale: 세일, item: 물건, no: 그 물건에서 AI 추천 몇 위, slug: GenRank.com 이름, ai: 추천한 AI 수}
 const See = (() => {
   const W = typeof module !== "undefined" ? require("./when.js") : When;
@@ -36,15 +36,15 @@ const See = (() => {
   const tag = (L, D, T) => {
     const b = best(L, D, T), { k, top, n } = b, day = `${W.md(T + k)}${b.z || " " + W.wd(T + k)}`;
     if (b.lead) {
-      if (!b.hot.length) return ["far", "그냥", "사도 돼요", `${b.lead.say}. ${said(b.lead, D)}. ${next(b.lead, D, T) ? "한 달 안에 큰 세일이 없어요" : "해마다 하는 큰 세일을 못 찾았어요"}`];
-      const o = b.lead, w = D.sales[o.sale].w ? `. ${D.sales[o.sale].w}` : "", who = `${o.say}. ${said(o, D)}`, p = b.may ? may(o, D, T + k) : on(o, D, T + k);
-      return b.may ? ["soon", "조금만", "참아요", `${who}. ${W.part(p[0])} 무렵 세일해요${w}`] : k ? ["soon", k === 1 ? `하루${b.z || "만"}` : `${k}일${b.z || "만"}`, "참아요", `${who}. ${W.md(T + k)}${b.z}부터 세일해요${w}`]
-        : ["on", "지금이", "세일이에요", who + (p[1] === null ? "예요" : `. ${W.md(p[1])}까지 해요`) + w];
+      if (!b.hot.length) return ["far", "그냥", "사도 돼요", `${b.lead.say}, ${next(b.lead, D, T) ? "한 달 안에 큰 세일이 없어요" : "해마다 하는 큰 세일을 못 찾았어요"}. ${said(b.lead, D)}`];
+      const o = b.lead, w = (D.sales[o.sale].w ? `. ${D.sales[o.sale].w}` : "") + `. ${said(o, D)}`, p = b.may ? may(o, D, T + k) : on(o, D, T + k);
+      return b.may ? ["soon", W.about(k), "참아요", `${o.say}, ${W.part(p[0])} 무렵 세일해요${w}`] : k ? ["soon", k === 1 ? `하루${b.z || "만"}` : `${k}일${b.z || "만"}`, "참아요", `${o.say}, ${W.md(T + k)}${b.z}부터 세일해요${w}`]
+        : ["on", "지금이", "세일이에요", (p[1] === null ? o.say : `${o.say}, ${W.md(p[1])}까지 해요`) + w];
     }
     if (b.may) {
       const m = b.may, S = D.sales[b.hot[0].sale], p = `${W.part(may(b.hot[0], D, T + k)[0])} 무렵`;
-      if (m * 2 < n) return ["soon long", `${m}가지는`, "조금만 참아요", `${b.hot.map(o => o.say).slice(0, 2).join(", ")}, ${p}. 나머지는 한 달 안에 찾은 세일이 없어요`];
-      return ["soon", "조금만", "참아요", `${p}, ` + (n === 1 ? `${S.n}. 아직 안 알려진 날이에요` : m < n ? `${n}가지 중 ${m}가지가 세일해요` : n === 2 ? "둘 다 세일해요" : `${n}가지가 다 세일해요`)];
+      if (m * 2 < n) return ["soon long", `${m}가지는`, `${W.about(k)} 참아요`, `${b.hot.map(o => o.say).slice(0, 2).join(", ")}, ${p}. 나머지는 한 달 안에 찾은 세일이 없어요`];
+      return ["soon", W.about(k), "참아요", `${p}, ` + (n === 1 ? `${S.n}. 아직 안 알려진 날이에요` : m < n ? `${n}가지 중 ${m}가지가 세일해요` : n === 2 ? "둘 다 세일해요" : `${n}가지가 다 세일해요`)];
     }
     if (!top) { const f = L.map(o => next(o, D, T)).filter(Boolean).sort((a, c) => a[0] - c[0])[0]; return ["far", "그냥", "사도 돼요", !f ? "해마다 하는 큰 세일을 못 찾았어요" : `한 달 안에는 큰 세일이 없어요. 가장 빠른 것이 ${f[2] === "무렵" ? W.part(f[0]) + " 무렵" : W.md(f[0]) + z(f)}이에요`] }
     // 누구나 되는 세일이 아니면 그것도 말한다: 애플 신학기 행사는 대학생과 교직원만
@@ -60,7 +60,8 @@ const See = (() => {
   // 실을 k일 감았을 때의 큰 가격표. 그새 세일이 끝났고 다음 날짜를 모르면 "그냥 사도 돼요"가 아니라 끝났다고 한다
   const then = (L, D, T, k) => {
     const o = lead(L, D) || L[0], p = k && o && !next(o, D, T + k) && next(o, D, T);
-    return p ? ["far", "세일이", "끝났어요", `${o.say}. ${W.md(W.end(p))}까지였어요`] : tag(L, D, T + k);
+    if (p) return ["far", "세일이", "끝났어요", `${o.say}. ${W.md(W.end(p))}까지였어요`];
+    const q = k && o && !on(o, D, T + k) && may(o, D, T + k); return q ? ["on", "이 무렵", "세일해요", `${o.say}, ${W.part(q[0])} 무렵. 아직 안 알려진 날이에요`] : tag(L, D, T + k);
   };
   // 큰 가격표 아래 두 줄: 무엇을 보고 골랐고 나머지는 어떤지, 그 순위가 GenRank.com의 어느 쪽에서 온 어느 주의 것인지
   const one = (L, D, T) => {
@@ -83,14 +84,15 @@ const See = (() => {
   // 실을 k일 감았을 때 가격표가 어떻게 되나. 실 길이(x)가 남은 날이라, 감을수록 짧아지다가 세일 날에 이름에 닿는다
   const hang = (o, D, T, k = 0) => {
     const d = Math.floor(k + 1e-6), p = next(o, D, T + d); if (!p) return next(o, D, T) ? { c: "", t: "세일 끝", x: 0 } : { c: "no", t: W.hang(p, T)[1], x: 0 };
-    const [c, t] = W.hang(p, T + d); return { c, t: k && p[2] !== "무렵" && p[0] === T + d ? "세일 시작!" : t, x: W.far(p[0] - T - k) };
+    const [c, t] = W.hang(p, T + d), wide = p[2] === "무렵"; if (k && wide && p[0] <= T + d) return { c: "on", t: "이 무렵 세일!", x: 0 };
+    return { c, t: k && !wide && p[0] === T + d ? "세일 시작!" : t, x: W.far(p[0] - T - k) };
   };
   // one: 한 물건을 견주는 목록이면 줄마다 "태블릿"을 되풀이하지 않는다
   const row = (o, D, T, one) => {
     const S = D.sales[o.sale], p = next(o, D, T), h = hang(o, D, T);
-    const by = o.slug ? `<span class="by"><a class="gr" href="${GR}/e/${encodeURIComponent(o.slug)}">GenRank ${one ? "" : E(D.things[o.item]) + " "}${o.new ? "새 " : ""}${o.no}위</a><span>AI ${o.ai}곳 추천</span></span>` : "";
+    const by = o.slug ? `<span class="by"><a class="gr" href="${GR}/e/${encodeURIComponent(o.slug)}">GenRank ${one ? "" : E(D.things[o.item]) + " "}${o.new ? "새 " : ""}${o.no}위</a></span>` : "";
     const sl = p ? `<small><a class="sl" href="${D.base}/sale/${o.sale}/${D.tail}">${E(W.place(S.n, p))}</a>${S.w && S.w.length < 16 ? `. ${E(S.w)}` : ""}</small>` : "";
-    return `<li><p class="nm"><b>${E(o.say)}</b>${by}</p><div class="hg${h.x > .5 ? " long" : ""}" style="--x:${h.x.toFixed(3)}">${p ? W.cord(h.x) : ""}<em class="tg ${h.c}">${h.t}</em>${sl}</div></li>`;
+    return `<li><p class="nm"><b>${E(o.say)}</b></p><div class="hg${h.x > .5 ? " long" : ""}" style="--x:${h.x.toFixed(3)}">${p ? W.cord(h.x) : ""}<em class="tg ${h.c}">${h.t}</em>${sl}</div>${by}</li>`;
   };
   const rows = (L, D, T) => { const kin = o => (D.kin || {})[o.item] || o.item, one = L.length > 1 && L.every(o => !o.slug || kin(o) === kin(L.find(x => x.slug))); return L.map(o => row(o, D, T, one)).join("") };
   // 한 달 안에 세일이 없을 때 알림을 걸 다음 세일: 답으로 고른 것의, 아니면 목록에서 가장 빠른 것의
@@ -100,7 +102,7 @@ const See = (() => {
     const b = best(L, D, T); if (!L.length || !b.k && b.top || b.lead && !b.hot.length) return null;
     const c = {}; for (const o of L) if (o.item) c[o.item] = (c[o.item] || 0) + 1;
     const it = Object.keys(c).sort((a, b) => c[b] - c[a])[0];
-    return it && N.filter(n => n.item === it && !L.some(o => o.slug === n.slug) && on(n, D, T)).sort((a, b) => a.no - b.no)[0] || null;
+    return it && N.filter(n => n.item === it && on(n, D, T)).sort((a, b) => a.no - b.no)[0] || null;
   };
   const other = (o, D, T) => o ? `기다리기 싫으면 <a href="${GR}/e/${encodeURIComponent(o.slug)}">${E(W.jo(o.name, "\0이", "\0가")).replace("\0", "</a>")} 지금 세일 중이에요. ${E(D.things[o.item])} ${o.no}위예요.` : "";
   // 못 참겠을 때(cut.js): 기다리라는 답이 나온 물건. 실을 끊을 수 있는 것은 이때뿐이다
@@ -113,7 +115,7 @@ const See = (() => {
   const quit = (L, N, D, T) => {
     const o = keen(L, D, T), K = [...new Map(N.filter(n => n.item === o.item).sort((a, b) => b.no - a.no).map(n => [n.slug, n])).values()].reverse(), t = D.things[o.item], a = K.find(n => on(n, D, T)), link = n => `<a href="${GR}/e/${encodeURIComponent(n.slug)}">${E(n.name)}</a>`;
     const cite = `<p class="cite">추천 순위: <a href="${E((D.qs || {})[o.item] || GR)}">GenRank.com ${E(t)}</a>${D.from_ ? ` <span class="nb">${G(D.from_)}</span>` : ""}</p>`;
-    if (a) { const p = on(a, D, T); return { a, big: ["on", "대신 이건", "지금 세일", `${a.name}. ${said(a, D)}${p[1] === null ? "" : `. ${W.md(p[1])}까지 해요`}`], under: `<p class="one-pick">AI가 추천한 ${E(t)} ${K.length}개 가운데 지금 세일하는 것 중 가장 앞서요. ${link(a)}</p>${cite}` } }
+    if (a) { const p = on(a, D, T); return { a, big: ["on", "대신 이건", "지금 세일", `${a.name}${p[1] === null ? "" : `, ${W.md(p[1])}까지 해요`}. ${said(a, D)}`], under: `<p class="one-pick">AI가 추천한 ${E(t)} ${K.length}개 가운데 지금 세일하는 것 중 가장 앞서요. ${link(a)}</p>${cite}` } }
     const f = K.map(n => [n, next(n, D, T)]).filter(x => x[1]).sort((x, y) => x[1][0] - y[1][0])[0], when = f[1][2] === "무렵" ? `${W.part(f[1][0])} 무렵이에요` : `${W.left(f[1], T) === 1 ? "내일이에요" : `${W.left(f[1], T)}일${z(f[1])} 뒤예요`}`;
     return { a: null, big: ["far long", "대신 살 것도", "세일 전이에요", `AI가 추천한 ${t} ${K.length}개 가운데 지금 세일하는 것이 없어요. 가장 빠른 것이 ${f[0].name}, ${when}`], under: cite };
   };
@@ -128,9 +130,9 @@ const See = (() => {
     const { k, top, z: q, hot, may: m, lead: o } = best(L, D, T), t = o && D.things[o.item], who = o && `AI ${D.six}${o.ai === D.of ? "이 다" : ` 중 ${o.ai}곳이`} 추천했고 합치면 ${t} ${o.no}위래.`;
     if (o && !hot.length) return `AI가 골라 준 ${W.jo(o.say, "은", "는")} 곧 하는 세일이 없으니 그냥 사도 된대. ${who}`;
     // 하나를 고른 목록이면: 며칠 차이로 놓칠 뻔했는지부터. 단톡방에서는 정보보다 이야기가 읽힌다
-    if (o) { const p = m ? may(o, D, T + k) : on(o, D, T + k), a = `AI가 골라 준 ${o.say}, `; return a + (m ? `조금만 참으면 세일이래. ${W.part(p[0])} 무렵이야. ` : k ? `오늘 샀으면 ${k === 1 ? "하루" : k + "일"}${q} 차이로 세일 놓칠 뻔. ${W.md(T + k)}${q}부터 세일해. ` : `지금 세일 중이래. ${p[1] === null ? "" : `${W.md(p[1])}까지야. `}`) + who }
+    if (o) { const p = m ? may(o, D, T + k) : on(o, D, T + k), a = `AI가 골라 준 ${o.say}, `; return a + (m ? `${W.about(k)} 참으면 세일이래. ${W.part(p[0])} 무렵이야. ` : k ? `오늘 샀으면 ${k === 1 ? "하루" : k + "일"}${q} 차이로 세일 놓칠 뻔. ${W.md(T + k)}${q}부터 세일해. ` : `지금 세일 중이래. ${p[1] === null ? "" : `${W.md(p[1])}까지야. `}`) + who }
     const names = (top || m ? hot : L).map(o => o.say).slice(0, 3).join(", ");
-    if (m) return `${names} 살 거면 조금만 참자. ${W.part(may(hot[0], D, T + k)[0])} 무렵에 ${W.jo(D.sales[hot[0].sale].n, "이", "가")} 있대.`;
+    if (m) return `${names} 살 거면 ${W.about(k)} 참자. ${W.part(may(hot[0], D, T + k)[0])} 무렵에 ${W.jo(D.sales[hot[0].sale].n, "이", "가")} 있대.`;
     if (!top) return `${names}, 곧 하는 세일이 없대. 그냥 사도 되겠어.`;
     const s = D.sales[hot[0].sale].n, p = on(hot[0], D, T + k), many = new Set(hot.map(o => o.sale)).size > 1;
     return k ? `${names} 살 거면 ${k === 1 ? "하루" : k + "일"}${q || "만"} 참자. ` + (many ? `${W.md(T + k)}${q}이면 다 세일이래.` : `${W.md(T + k)}${q}에 ${W.jo(s, "이", "가")} 있대.`) : `${names}, 지금 세일 중이래. ${s}${p[1] === null ? "" : `, ${W.md(p[1])}까지`}.`;
@@ -144,6 +146,15 @@ const See = (() => {
       return `- ${o.say}: ` + (p[2] === "무렵" ? `${W.part(p[0])} 무렵 세일 ${who}, 어림한 때` : p[0] <= T ? `지금 세일 중 ${who}${p[1] === null ? "" : `, ${W.md(p[1])}까지`}` : `${W.md(p[0])}${z(p)}부터 세일 ${who}${z(p) ? ", 지난 해들로 어림한 날" : ""}`) + ai;
     }).join("\n") + `\n값과 할인율은 나도 몰라. 모르는 값은 지어내지 말고 모른다고 해 줘.\n이 날짜까지 따져서 지금 살지, 기다릴지, 다른 것을 살지 다시 골라 줘.${top && k ? ` 알림을 걸 수 있으면 ${W.md(T + k)} 아침에 알려 줘.` : ""}\n${L.some(o => o.slug) ? "추천 순위 출처: GenRank.com\n" : ""}날짜 출처: ${url}`;
   };
-  return { E, G, GR, on, may, next, lead, later, one, best, tag, then, big, hang, row, rows, keen, quit, alt, other, mall, tell, back };
+  // 그 AI에게 맡기기. 세일 날을 한 번도 말해 주지 않던 AI가, 세일 날 아침에는 먼저 말을 걸게 한다(챗GPT의 예약 알림처럼 때맞춰 알려 주는 AI에서)
+  // 돌려주는 것: [맡길 말, 언제, 그때 AI가 걸어 올 말]. 맡길 것이 없으면 null
+  const ask = (L, D, T, url) => {
+    const { k, hot, may: m, lead: o } = best(L, D, T), far = later(L, D, T), H = far ? [far.o] : o && hot.length ? [o] : hot.slice(0, 3); if (!H.length) return null;
+    const p = far ? far.p : m ? may(H[0], D, T + k) : on(H[0], D, T + k), n = D.sales[H[0].sale].n, who = H.map(x => x.say).join(", "), more = `그때 값도 찾아보고, 더 나은 추천이 세일 중이면 그것도 말해 줘. 모르는 값은 모른다고 해 줘.\n날짜 출처: ${url}`;
+    if (p[2] === "무렵") return [`${W.jo(n, "이", "가")} 며칠에 시작하는지 월요일 아침마다 찾아보고, 날짜가 나오면 나한테 먼저 알려 줘. 지난 해들로 보면 ${W.part(p[0])} 무렵이야. ${who} 살 날을 기다리고 있어.\n${more}`, "날짜가 나온 월요일 아침", `${n} 날짜가 나왔어요. ${W.jo(who, "은", "는")} 그날까지만 참으세요.`];
+    if (p[0] <= T) return p[1] === null || p[1] <= T ? null : [`${W.md(p[1])} 아침 9시에 나한테 먼저 알려 줘. ${who} 세일이 그날 끝나(${n}).\n${more}`, `${W.md(p[1])} ${W.wd(p[1])} 아침 9시`, `${who} 세일이 오늘 끝나요.`];
+    return [`${W.md(p[0])} 아침 9시에 나한테 먼저 알려 줘. 그날 ${who} 세일이 시작해(${n}${z(p) ? ", 지난 해들로 어림한 날" : ""}).\n${more}`, `${W.md(p[0])} ${W.wd(p[0])} 아침 9시`, `오늘이에요. ${who} 세일이 시작했어요.`];
+  };
+  return { E, G, GR, on, may, next, lead, later, one, best, tag, then, big, hang, row, rows, keen, quit, alt, other, mall, tell, back, ask };
 })();
 if (typeof module !== "undefined") module.exports = See;

@@ -115,7 +115,7 @@ class Pages(unittest.TestCase):
         if shutil.which("node"):      # 보기를 그대로 붙여 넣으면 같은 셋이 나온다
             js = "const P=require(process.argv[1]);let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const [t,D]=JSON.parse(s);console.log(JSON.stringify(P.find(t,D).map(o=>o.say)))})"
             text = i["ask"] + "\n이런 제품이 좋아요.\n" + "\n".join(f"{n}. {x['name']}" for n, x in enumerate(L, 1))
-            got = subprocess.run(["node", "-e", js, str(ROOT / "static/paste.js")], input=json.dumps([text, self.site.known()]), capture_output=True, text=True, check=True).stdout
+            got = subprocess.run(["node", "-e", js, str(ROOT / "app/find.js")], input=json.dumps([text, self.site.known()]), capture_output=True, text=True, check=True).stdout
             self.assertEqual(json.loads(got), [x["name"] for x in L])
         self.assertTrue('id="bar"' in h and " hidden></a>" in h.split('id="bar"')[1][:80])
         c = sum(self.site.red(i, k) for i in self.site.items)
@@ -146,6 +146,16 @@ class Pages(unittest.TestCase):
             p = self.html[f"/p/{i['id']}/"]
             self.assertTrue(p.count(q + "e/") >= min(5, len(i["names"])) and (f'{q}q/{i["slug"]}' if i["slug"] else f'{q}c/{i["category"]}') in p, i["id"])
             self.assertTrue(self.site.span() in p)      # 잰 주도 그 옆에
+
+    def test_until_that_day(self):
+        """처음 받은 쪽에 이미 다 있다: 걸어 두면 실이 어떻게 짧아지는지 세 장면, AI에게 맡길 말과 그것이 채워진 챗GPT 주소"""
+        if not shutil.which("node"):
+            return
+        h, n = self.html["/"], html.escape(self.site.sample()[1][0]["name"])
+        s, a = h.split('id="hook"')[1].split("</section>")[0], h.split('id="askai"')[1].split("</section>")[0]
+        self.assertTrue(s.count("<i></i>") == 3 and "짧아졌어요" in s and "성공" in s and n in s, s)
+        self.assertTrue("아침 9시에 나한테 먼저 알려 줘" in a or "나한테 먼저 알려 줘" in a, a)
+        self.assertTrue('href="https://chatgpt.com/?q=' in a and n in a, a)
 
     def test_new_first(self):
         """첫 화면 아래의 새 1위 셋: 이름에 가격표가 달리고, 무엇이 바뀌었는지와 GenRank.com의 그 이름으로 가는 링크가 있다"""

@@ -30,7 +30,7 @@ class Same(unittest.TestCase):
                 want.append([list(when.chip(p, x)), list(when.big(p, x, "가나 세일", k)), list(when.sale(p, x, "가나 세일")), bool(when.on(P, x)), list(when.hang(p, x)), when.cord(when.far(when.left(p, x) if p else 0))])
         js = """const W=require(process.argv[1]);let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const L=JSON.parse(s);
         console.log(JSON.stringify(L.map(([k,P,x])=>{P=P.map(p=>[W.num(p[0]),W.num(p[1]),p[2],p[3]]);x=W.num(x);const p=W.next(P,x);return [W.chip(p,x),W.big(p,x,'가나 세일',k),W.sale(p,x,'가나 세일'),!!W.on(P,x),W.hang(p,x),W.cord(W.far(p?W.left(p,x):0))]})))})"""
-        got = json.loads(subprocess.run([NODE, "-e", js, str(ROOT / "static/when.js")], input=json.dumps(cases), capture_output=True, text=True, check=True).stdout)
+        got = json.loads(subprocess.run([NODE, "-e", js, str(ROOT / "app/when.js")], input=json.dumps(cases), capture_output=True, text=True, check=True).stdout)
         for c, a, b in zip(cases, want, got):
             self.assertEqual(a, b, (c[0], c[2]))
         self.assertGreater(len(cases), 3000)

@@ -1,4 +1,4 @@
-"""날짜로 하는 말. static/when.js와 글자 하나까지 같다(tests/test_when.py가 견준다). 자바스크립트가 없어도, 검색 로봇이 읽어도 같은 답이 나오게 한다."""
+"""날짜로 하는 말. app/when.js와 글자 하나까지 같다(tests/test_when.py가 견준다). 자바스크립트가 없어도, 검색 로봇이 읽어도 같은 답이 나오게 한다."""
 import datetime as dt
 import math
 import re
@@ -106,13 +106,18 @@ def tag(p):
     return "세일 중" if p[1] is None else f"세일 ~{sl(p[1])}" + ("쯤" if p[2] == "쯤" else "")
 
 
+def about(n):
+    """날짜가 아직 안 알려진 세일("1월 중순 무렵")까지 얼마나 참나. 며칠이라고 못 박지 않는다"""
+    return "조금만" if n < 4 else "일주일쯤" if n < 11 else f"{int(n / 7 + .5)}주쯤" if n < 25 else "한 달쯤"
+
+
 def big(p, x, name, who, lim=30):
     if not p:
         return "far", "그냥", "사도 돼요", f"{jo(who, '은', '는')} 해마다 하는 큰 세일을 못 찾았어요"
     n, z, name = left(p, x), "쯤" if p[2] == "쯤" else "", at(name, p)
     if p[2] == "무렵":
         if n <= lim:
-            return "soon", "조금만", "참아요", f"{part(p[0])} 무렵, {name}. 아직 안 알려진 날이에요"
+            return "soon", about(n), "참아요", f"{part(p[0])} 무렵, {name}. 아직 안 알려진 날이에요"
         return "far", "그냥", "사도 돼요", f"한 달 안에는 큰 세일이 없어요. 다음은 {part(p[0])} 무렵, {name}"
     if not n:
         last = p[1] == x

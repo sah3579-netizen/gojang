@@ -1,4 +1,4 @@
-/* 화면 너비마다 달라지는 것. build.py가 style.css 끝에 붙인다.
+/* 화면 너비마다 달라지는 것. build.py가 design.css 끝에 붙인다.
    휴대폰 320~559px  한 칸: 물음 → AI 답과 가격표 → 큰 답 → 줄자 → 가격표 세 줄
    태블릿 560~899px  한 칸 그대로, 누르는 곳만 넉넉하게
    노트북 900px~     두 칸: 왼쪽에 물음과 큰 답, 오른쪽에 AI 답과 가격표. 붙여 넣은 것과 답이 한눈에 들어온다
@@ -31,6 +31,8 @@
   .out .big.long b{font-size:54px}
   .out .big span{font-size:18px}
   .step{grid-template-columns:52px 260px 52px;justify-content:center}
+  .till{display:grid;grid-template-columns:1fr 1fr;gap:0 64px;align-items:start}
+  .hook h2,.askai h2{font-size:36px}
   .far{padding-top:70px;padding-bottom:20px}
   .far p{font-size:18px}
   .shelf{padding-top:40px}
@@ -55,9 +57,6 @@
 }
 @media(min-width:560px) and (max-width:899px){
   .fact{margin:4px 0 6px;padding:10px 0}
-}
-@media(max-width:374px){
-  #hint .wide{display:none}
 }
 @media(max-width:350px){
   .t b{font-size:15.5px}

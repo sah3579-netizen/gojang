@@ -1,7 +1,59 @@
-// 첫 화면: AI 답을 붙여 넣으면 이름마다 세일 날짜가 적힌 가격표가 달리고, 며칠 참으면 되는지 한마디로 답한다. 그 아래 줄자를 당기면 그날 세일하는 것이 빨개진다.
-// 말과 셈은 when.js와 see.js, 글 읽기는 paste.js
+// 첫 화면. 붙여 넣은 AI 답이 어떻게 답이 되는지가 맨 앞에 차례로 있다: read(글에서 이름 찾기) → show(며칠 참을지 답하기) → 걸어 두기, AI에게 맡기기
+//   다른 글을 붙여 넣으면 찾은 이름도, 가격표도, 큰 답도 달라진다. 이름 찾기는 find.js, 셈은 see.js와 when.js, 안 될 때는 error.js, 다시 열었을 때는 again.js
 {
-const $ = i => document.getElementById(i), W = When, { E, G } = See, D = JSON.parse($("data").textContent), T = W.today(), MAX = 365;
+const $ = i => document.getElementById(i);
+// ---------- 1. 붙여 넣은 글을 읽는다. 느릴 때, 못 받았을 때, 아는 이름이 없을 때는 Notice.watch가 oops로 알린다 ----------
+const read = async (text, how = "paste") => {
+  if (!text.trim()) return;
+  const L = await Notice.watch(oops, async () => { await names(); return Paste.find(text, NAMES).map(line) }, () => read(text, how));
+  if (L.length) show(L, how);
+};
+const line = o => ({ say: o.say, sale: o.sale || "", tie: o.tie || "", ...(o.hit ? { no: o.hit.no, item: o.hit.item, slug: o.hit.slug, ai: o.hit.ai } : {}), ...(o.top ? { top: 1 } : {}) });      // no, slug, ai: GenRank.com에서 몇 위인지, 어느 쪽인지, AI 몇 곳이 추천했는지
+// 붙여 넣은 칸 바로 아래에, 무엇이 안 됐고 무엇을 하면 되는지. again이 있으면 "다시 하기" 단추도
+const oops = (html, again) => {
+  $("oops").hidden = false; $("oops").innerHTML = `<span>${html}</span>`; if (html === Notice.slow) return;
+  $("paper").hidden = $("out").hidden = $("till").hidden = true; $("ans").hidden = false; mine = []; from = "none";
+  if (again) { const b = document.createElement("button"); b.type = "button"; b.textContent = Notice.again; b.onclick = again; $("oops").append(b) }
+};
+// ---------- 2. 찾은 이름마다 실에 가격표를 매달고, 며칠 참을지 한마디로 답한다 ----------
+const show = (L, how) => {
+  const o = See.lead(L, D); if (o) L = [o, ...L.filter(x => x !== o)];      // 답으로 고른 것을 맨 위에
+  mine = L; from = how; $("oops").hidden = true; $("paper").hidden = $("out").hidden = $("till").hidden = false; $("tip").textContent = ""; hero.classList.toggle("mine", how !== "sample"); hero.style.setProperty("--late", `${.3 + .16 * Math.min(L.length, 4)}s`);      // 큰 가격표는 작은 것들이 다 달린 다음에
+  if (document.activeElement !== $("ans")) $("ans").hidden = true;
+  $("put").textContent = how === "sample" ? "내 AI 답 붙여 넣기" : "다른 답 붙여 넣기";
+  if (how === "paste" || how === "pick") box.set("mine", JSON.stringify({ t: T, L }));
+  if (how !== "sample" || !drawn) fill("tag", See.big(label()) + See.one(L, D, T)), thread.unwind(), fill("rows", See.rows(L, D, T));
+  src(); drawn = how === "sample"; $("msg").textContent = ""; $("go").hidden = false; $("say").innerHTML = calm; $("cut").hidden = !See.keen(L, D, T);
+  const b = See.best(L, D, T), now = b.top && !b.k ? [...new Set(b.hot.map(o => o.sale))].filter(s => S[s].u).slice(0, 2) : [];
+  // 지금이 세일이면 바로 가서 살 수 있게 세일하는 곳을 열어 주고, 알림은 끝나는 날에
+  $("shop").hidden = !now.length; $("shop").innerHTML = now.map(s => `<a href="${E(S[s].u)}" target="_blank" rel="noopener">${now.length > 1 ? E(S[s].o) + " 열기" : "세일하는 곳 열기"}</a>`).join("");
+  const far = See.later(L, D, T);
+  $("wk").hidden = !!b.lead || !L.some(o => o.slug);
+  $("cal").hidden = !b.top && !b.may && !far || b.top && !b.k && !See.on(b.hot[0], D, T)[1]; $("cal").textContent = far ? "다음 세일 알림" : b.top && !b.k ? "끝나는 날 알림" : "알림 받기";
+  $("alt").innerHTML = See.mall(L, D, T); $("alt").hidden = !$("alt").innerHTML;
+  if (self.NAMES) urgent(); else names().then(urgent).catch(() => {});
+  hook(); askai(); want(b.k);
+};
+// ---------- 3. 다시 여는 까닭과, 그날까지 할 일 ----------
+// 걸어 두기: 답으로 나온 물건이 걸이에 걸린다. 다음에 열면 실이 짧아져 있고, 새 주의 1위가 바뀌었으면 그것도 적힌다(again.js)
+const goal = () => { const b = See.best(mine, D, T), far = See.later(mine, D, T); return far ? [far.o] : b.lead && b.hot.length ? [b.lead] : b.hot };
+const hook = () => {
+  const L = goal(), s = L.length ? Again.story(L[0], D, T) : "", has = waits.has(L); $("story").innerHTML = s; $("story").hidden = $("hwho").hidden = $("hang").hidden = !s || has;
+  const n = waits.all().length; if (s) $("hwho").innerHTML = `<b>${E(L[0].say)}</b>${L.length > 1 ? ` 말고도 ${L.length - 1}가지` : ""}${n ? (L.length > 1 ? "를 더 걸어 두면" : "도 걸어 두면") : ""}`; $("hook").hidden = !s && !n;
+};
+$("hang").onclick = () => { waits.add(goal()); hook(); $("hookt").scrollIntoView({ block: "nearest" }) };
+// AI에게 맡기기: 세일 날을 말해 주지 않던 AI에게, 그날 아침 먼저 알려 달라고 시킨다. 챗GPT는 글이 채워진 채로 열리고, 다른 AI에는 복사해서 붙여 넣는다
+const askai = () => {
+  const a = See.ask(mine, D, T, D.home); $("askai").hidden = !a; $("back").textContent = a ? "AI에게 맡기기" : "AI에게 되묻기"; $("said").textContent = ""; if (!a) return;
+  $("askt").textContent = a[0]; $("askw").textContent = a[1]; $("askr").textContent = a[2]; $("gpt").href = `https://chatgpt.com/?q=${encodeURIComponent(a[0])}`;
+};
+const copy = async (t, ok, at = $("said")) => { try { await navigator.clipboard.writeText(t); at.textContent = ok } catch { at.textContent = t } };
+$("gpt").onclick = () => copy($("askt").textContent, "챗GPT에서 보내기만 누르면 돼요. 글이 비어 있으면 붙여 넣으세요. 복사해 뒀어요.");
+$("copy").onclick = () => copy($("askt").textContent, "복사했어요. 쓰던 AI 대화창에 붙여 넣고 보내면 돼요.");
+const again = at => copy(See.back(mine, D, T, D.home), "복사했어요. 쓰던 AI 대화창에 붙여 넣으면 세일 날까지 따져서 다시 골라 줘요.", at);
+$("anew").onclick = () => again(); $("back").onclick = () => $("askai").hidden ? again($("msg")) : $("askai").scrollIntoView({ behavior: still ? "auto" : "smooth" });
+// ---------- 여기서부터는 위에서 쓰는 것들 ----------
+const W = When, { E, G } = See, D = JSON.parse($("data").textContent), T = W.today(), MAX = 365;
 const S = D.sales, I = D.items;
 D.base = BASE; D.tail = TAIL; D.things = Object.fromEntries(I.map(i => [i.id, i.n])); D.qs = Object.fromEntries(I.map(i => [i.id, document.querySelector(`#t-${i.id} .gk`).getAttribute("href")]));      // 물건마다 GenRank.com의 그 순위
 for (const k in S) S[k].p = S[k].p.map(p => [W.num(p[0]), W.num(p[1]), p[2], p[3]]);
@@ -16,14 +68,14 @@ const SIX = 6, FEW = innerWidth < 900 ? 18 : 24, pick = new Set();      // 처�
 // ---------- 붙여 넣은 답 ----------
 // 이름표 천여 개는 처음 화면을 그린 뒤에 받는다
 let got = null;
-const names = () => got ||= new Promise((ok, no) => { if (self.NAMES) return ok(); const s = document.createElement("script"), fail = () => { got = null; s.remove(); no() }, slow = setTimeout(fail, Notice.giveUp); s.src = D.names; s.onload = () => { clearTimeout(slow); ok() }; s.onerror = () => { clearTimeout(slow); fail() }; document.head.append(s) });
+const names = () => got ||= self.NAMES ? Promise.resolve() : Notice.get(D.names).catch(e => { got = null; throw e });
 const book = () => Paste.ready(NAMES).N;
 // 실에 매단 가격표: 감고, 풀고, 흔들리는 일은 thread.js가 한다
-const waits = Waits({ box, S, T, bar: $("bar") });      // 맨 위 "기다리는 중" 한 줄은 waits.js가 한다
+const waits = Again({ box, D, T, bar: $("bar"), hook: { hung: $("hung"), title: $("hookt") }, book });
 $("bar").onclick = e => { const L = waits.all(); if (!L.length) return; e.preventDefault(); show(L, "wait"); look() };
 // 큰 가격표의 말. 기다리던 것이 드디어 세일이면 "지금이 세일이에요" 대신 "9일 참기 성공"
 const prize = () => { const b = See.best(mine, D, T); return from !== "sample" && b.top && !b.k ? waits.won(waits.all().find(o => o.say === b.hot[0].say)) : 0 };
-const label = () => { const t = See.tag(mine, D, T), n = prize(); return n ? [t[0], waits.day(n), "참기 성공", ...t.slice(3)] : t };
+const label = () => { const t = See.tag(mine, D, T), n = prize(); return n ? [t[0], Again.day(n), "참기 성공", ...t.slice(3)] : t };
 const thread = Thread({ rows: $("rows"), now: $("now"), tag: $("tag"), list: () => mine, big: k => k ? See.then(mine, D, T, k) : label(), D, T, max: MAX });
 Sway([$("rows"), $("tag"), $("shelf")]);
 // 못 참겠어요: 실을 끊고 기다리지 않을 때의 답을 낸다. 움직임은 cut.js, 답은 See.quit
@@ -45,42 +97,13 @@ const src = () => {
 };
 // 붙여 넣는 칸은 쓸 때만 나온다. 쓰고 있는 동안에는 감추지 않는다
 let before = null;
-const clear = () => { for (const x of ["paper", "out", "oops"]) $(x).hidden = true };
+const clear = () => { for (const x of ["paper", "out", "oops", "till"]) $(x).hidden = true };
 const type = (t = "", tip = "") => { if (mine.length) before = [mine, from]; $("ans").hidden = false; $("ans").value = t; $("tip").textContent = tip; $("ans").focus(); if (!t) clear() };
 const fill = (i, html) => { const x = $(i); if (x.h !== html) x.h = x.innerHTML = html };      // 같은 것을 또 그리면 가격표가 다시 매달리니, 달라졌을 때만
 let drawn = !!BUILT && W.num(BUILT) === T;      // 오늘 만든 쪽이면 보기는 이미 그려져 있다
-const show = (L, how) => {
-  const o = See.lead(L, D); if (o) L = [o, ...L.filter(x => x !== o)];      // 답으로 고른 것을 맨 위에
-  mine = L; from = how; $("oops").hidden = true; $("paper").hidden = $("out").hidden = false; $("tip").textContent = ""; hero.classList.toggle("mine", how !== "sample"); hero.style.setProperty("--late", `${.3 + .16 * Math.min(L.length, 4)}s`);      // 큰 가격표는 작은 것들이 다 달린 다음에
-  if (document.activeElement !== $("ans")) $("ans").hidden = true;
-  $("put").textContent = how === "sample" ? "내 AI 답 붙여 넣기" : "다른 답 붙여 넣기";
-  if (how === "paste" || how === "pick") box.set("mine", JSON.stringify({ t: T, L }));
-  if (how !== "sample" || !drawn) fill("tag", See.big(label()) + See.one(L, D, T)), thread.unwind(), fill("rows", See.rows(L, D, T));
-  src(); drawn = how === "sample"; $("msg").textContent = ""; $("go").hidden = false; $("say").innerHTML = calm; $("cut").hidden = !See.keen(L, D, T);
-  const b = See.best(L, D, T), now = b.top && !b.k ? [...new Set(b.hot.map(o => o.sale))].filter(s => S[s].u).slice(0, 2) : [];
-  // 지금이 세일이면 바로 가서 살 수 있게 세일하는 곳을 열어 주고, 알림은 끝나는 날에
-  $("shop").hidden = !now.length; $("shop").innerHTML = now.map(s => `<a href="${E(S[s].u)}" target="_blank" rel="noopener">${now.length > 1 ? E(S[s].o) + " 열기" : "세일하는 곳 열기"}</a>`).join("");
-  const far = See.later(L, D, T);
-  $("wk").hidden = !!b.lead || !L.some(o => o.slug);
-  $("cal").hidden = !b.top && !b.may && !far || b.top && !b.k && !See.on(b.hot[0], D, T)[1]; $("cal").textContent = far ? "다음 세일 알림" : b.top && !b.k ? "끝나는 날 알림" : "알림 받기";
-  $("alt").innerHTML = See.mall(L, D, T); $("alt").hidden = !$("alt").innerHTML;
-  if (self.NAMES) urgent(); else names().then(urgent).catch(() => {});
-  want(b.k);
-};
 const urgent = () => { const o = See.alt(mine, book(), D, T); if (o) $("alt").innerHTML = See.other(o, D, T), $("alt").hidden = false };
-// 안 될 때는 붙여 넣은 칸 바로 아래에, 무엇이 안 됐고 무엇을 하면 되는지
-const oops = (html, again) => { $("oops").hidden = false; $("oops").innerHTML = `<span>${html}</span>`; $("paper").hidden = $("out").hidden = true; $("ans").hidden = false; mine = []; from = "none"; if (again) { const b = document.createElement("button"); b.type = "button"; b.textContent = Notice.again; b.onclick = again; $("oops").append(b) } };
 // 가격표가 달린 답과 "며칠 참아요"가 한 화면에 들어오게. 목록이 길면 답이 보이는 데까지만
 const look = () => { const a = $("box").getBoundingClientRect(), z = ($("out").hidden ? $("box") : $("tag")).getBoundingClientRect(); scrollBy({ top: Math.min(a.top - 12, Math.max(a.top - 12, z.bottom - innerHeight + 16)), behavior: still ? "auto" : "smooth" }) };
-const line = o => ({ say: o.say, sale: o.sale || "", tie: o.tie || "", ...(o.hit ? { no: o.hit.no, item: o.hit.item, slug: o.hit.slug, ai: o.hit.ai } : {}), ...(o.top ? { top: 1 } : {}) });
-const read = async (text, how = "paste") => {
-  if (!text.trim()) return;
-  // 느린 인터넷: 1초 넘게 걸리면 기다리고 있다고 적고, 15초가 넘으면 못 받은 것으로 본다
-  const late = setTimeout(() => { $("oops").hidden = false; $("oops").innerHTML = `<span>${Notice.slow}</span>` }, Notice.slowAfter);
-  try { await names(); clearTimeout(late) } catch { clearTimeout(late); return oops(Notice.failed, () => read(text, how)) }
-  const L = Paste.find(text, NAMES).map(line);
-  L.length ? show(L, how) : oops(Notice.none);
-};
 [...$("try").querySelectorAll("button:not(#type)")].forEach((b, k) => b.onclick = () => { $("ans").value = D.tries[k]; read(D.tries[k], "try").then(look) });
 $("type").onclick = () => type("", "버즈4 프로처럼 제품 이름만 적어도 돼요.");
 let wait = 0;
@@ -96,7 +119,7 @@ $("cal").onclick = () => {
   if (far) far.p[2] === "무렵" ? Send.wait(S[far.o.sale].n, feed(far.o.sale), $("msg")) : Send.cal(far.p[0], `${far.o.say} 세일${far.p[2] === "쯤" ? " (어림)" : ""}`, $("msg"), feed(far.o.sale));
   else if (may) Send.wait(S[hot[0].sale].n, feed(hot[0].sale), $("msg"));
   else Send.cal(k ? T + k : See.on(hot[0], D, T)[1] ?? T, `${k ? "" : "마지막 날: "}${L.map(o => o.say).slice(0, 3).join(", ")} 세일${k && z ? " (어림)" : ""}`, $("msg"));
-  if (k || may || far) { waits.add(L); const p = document.createElement("span"); p.className = "feed"; p.textContent = "맨 위에 걸어 뒀어요. 다음에 열면 실이 짧아져 있어요."; $("msg").append(p) }
+  if (k || may || far) { waits.add(L); hook(); const p = document.createElement("span"); p.className = "feed"; p.textContent = "걸이에도 걸어 뒀어요. 다음에 열면 실이 짧아져 있어요."; $("msg").append(p) }
 };
 // ---------- 줄자 ----------
 const starts = D.used.flatMap(s => S[s].p.filter(p => p[2] !== "무렵" && p[0] > T && p[0] <= T + MAX).map(p => [p[0] - T, s, p])).sort((a, b) => a[0] - b[0]);
@@ -124,7 +147,7 @@ const paint = () => {
   for (const i of I) {
     const b = $("t-" + i.id), r = red(i, d), a = r ? 0 : alt(i, d), c = r ? "on" : a ? "sub" : "", old = b.dataset.c ?? c, sel = pick.has(i.id);
     b.dataset.c = c; b.className = `t ${c}${sel ? " pick" : ""}${c === "on" && old !== "on" && was >= 0 ? " hit" : ""}`; if (c === "on" && old !== "on") hit++;
-    b.lastElementChild.textContent = a ? `${a}위가 세일` : W.label(i.s[0] ? S[i.s[0]].p : [], T, d)[1];
+    b.querySelector("em").textContent = a ? `${a}위가 세일` : W.label(i.s[0] ? S[i.s[0]].p : [], T, d)[1];
     const g = b.firstElementChild; if (picking) g.setAttribute("role", "button"), g.setAttribute("aria-pressed", sel); else g.removeAttribute("role"), g.removeAttribute("aria-pressed");
     b.hidden = wide ? !fit(i) || !all && !picking && n++ >= FEW : n++ >= SIX;
   }
@@ -151,13 +174,13 @@ for (const ev of ["pointerup", "pointercancel"]) tape.addEventListener(ev, () =>
 tape.addEventListener("keydown", e => { const k = { ArrowRight: d + 1, ArrowLeft: d - 1, ArrowUp: d + 7, ArrowDown: d - 7, PageUp: d + 30, PageDown: d - 30, Home: 0, End: MAX }[e.key]; if (k !== undefined) { e.preventDefault(); go(Math.max(0, Math.min(MAX, k)), 120) } });
 $("next").onclick = () => go(days.find(x => x > d) ?? d); $("prev").onclick = () => go([0, ...days].filter(x => x < d).pop() ?? 0);
 // 줄자는 답 아래에 있다. 눈에 들어올 때 답에 나온 날까지 저절로 당겨져서, 그날 또 무엇이 세일하는지 보여 준다
-let goal = 0, near = false;
-const want = k => { goal = k; if (near || !self.IntersectionObserver) goal = null, go(k, 700) };
-if (self.IntersectionObserver) new IntersectionObserver(([e]) => { near = e.isIntersecting; if (near && goal !== null) { const k = goal; goal = null; setTimeout(() => go(k, 900), still ? 0 : 250) } }, { threshold: .9 }).observe(tape);
+let aim = 0, near = false;
+const want = k => { aim = k; if (near || !self.IntersectionObserver) aim = null, go(k, 700) };
+if (self.IntersectionObserver) new IntersectionObserver(([e]) => { near = e.isIntersecting; if (near && aim !== null) { const k = aim; aim = null; setTimeout(() => go(k, 900), still ? 0 : 250) } }, { threshold: .9 }).observe(tape);
 
 // 단톡방에 알리기: 보내기 전에 어떻게 보이는지 그림과 글을 먼저 보여 준다
 let file = null;
-const chat = () => (prize() ? `${waits.day(prize())} 참기 성공! ` : "") + See.tell(mine, D, T) + " AI한테 물어본 거 있으면 사기 전에 여기 넣어 봐.";
+const chat = () => (prize() ? `${Again.day(prize())} 참기 성공! ` : "") + See.tell(mine, D, T) + " AI한테 물어본 거 있으면 사기 전에 여기 넣어 봐.";
 const box_ = $("card"), can = () => { try { return !!navigator.canShare?.({ files: [file] }) } catch { return false } };
 $("tell").onclick = async () => {
   const b = See.best(mine, D, T), text = chat(), hot = o => b.hot.includes(o) && (b.top || b.may), hue = o => { const c = W.chip(o.sale ? W.next(S[o.sale].p, T) : null, T)[0]; return c === "no" ? "" : c || "no" };
@@ -173,7 +196,6 @@ $("cpic").onclick = async () => {
 };
 $("ctxt").onclick = () => Send.tell(chat(), link(), $("cmsg"));
 $("cx").onclick = () => box_.close(); box_.addEventListener("click", e => { if (e.target === box_) box_.close() });
-$("back").onclick = async () => { const t = See.back(mine, D, T, D.home); try { await navigator.clipboard.writeText(t); $("msg").innerHTML = "<b>복사했어요.</b> 쓰던 AI 대화창에 붙여 넣으면 세일 날까지 따져서 다시 골라 줘요." } catch { $("msg").textContent = t } };
 
 // 홈 화면에 두면 챗GPT 앱의 공유 단추에서 이 사이트로 답을 바로 보낼 수 있다(manifest의 share_target). 둘 수 있는 기기에서만 알려 준다
 let put = null;
@@ -226,6 +248,6 @@ const open = async () => {
   }
   show(D.sample, "sample"); paint(); thread.demo();
 };
-open();
+open(); if (waits.all().length) names().then(waits.draw).catch(() => {});      // 새 주의 순위와 견주려면 이름표가 있어야 한다
 addEventListener("pageshow", e => { if (e.persisted) { tape.scrollLeft = d * CELL; if (W.today() !== T) location.reload() } });
 }

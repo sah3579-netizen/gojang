@@ -57,7 +57,8 @@ async def pull(ctx, page):
     await cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
     await page.wait_for_timeout(2300)
     c, now = await page.evaluate(spot), await page.evaluate("document.querySelector('#tag .big').innerText")
-    return abs(a[n][0] - 100 - b[n][0]) < 24 and "일 뒤" in day and [v[2] for v in a] == [v[2] for v in c] and big != now
+    stop = max(a[n][0] - 100, await page.evaluate("document.getElementById('rows').getBoundingClientRect().x"))      # 실이 짧으면 이름에 닿아 멎는다
+    return abs(stop - b[n][0]) < 24 and "일 뒤" in day and [v[2] for v in a] == [v[2] for v in c] and big != now
 
 
 async def main():
@@ -161,12 +162,12 @@ async def main():
             await pg.evaluate("document.getElementById('tie').click()")
             await pg.wait_for_timeout(1500)
             back["다시 묶으면 돌아오나"] = not await pg.evaluate(tags) and await pg.evaluate("document.querySelector('#tag .big').innerText") == say[0]
-        # 다시 올 때: 12월 23일에 알림을 받은 물건은 27일에 실이 나흘 짧아져 있고, 세일이 시작한 1월 1일에는 "9일 참기 성공"
+        # 다시 올 때: 12월 23일에 걸어 둔 물건은 27일에 실이 나흘 짧아져 있고, 세일이 시작한 1월 1일에는 "9일 참기 성공"
         await c.close()
         c = await b.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR", timezone_id="Asia/Seoul", service_workers="block")
         pg = await c.new_page()
         await pg.clock.install(time=dt.datetime(2026, 12, 23, 0, tzinfo=dt.timezone.utc))
-        see = []
+        see, hung = [], []
         for n, day in enumerate((dt.datetime(2026, 12, 23, tzinfo=dt.timezone.utc), dt.datetime(2026, 12, 27, tzinfo=dt.timezone.utc), dt.datetime(2027, 1, 1, tzinfo=dt.timezone.utc))):
             await pg.clock.set_system_time(day)
             await pg.goto(f"{base}/?{n}")
@@ -176,10 +177,12 @@ async def main():
                 await pg.clock.run_for(1200)
                 await pg.wait_for_timeout(500)
                 await pg.clock.run_for(1200)
-                await pg.evaluate("document.getElementById('cal').click()")
+                await pg.evaluate("document.getElementById('hang').click()")
             see.append(await pg.evaluate("document.getElementById('bar').innerText + ' ' + document.querySelector('#tag .big').innerText"))
+            hung.append(await pg.evaluate("document.getElementById('hookt').innerText + ' ' + document.getElementById('hung').innerText"))
         back["다시 열면 짧아져 있나"], back["참은 날을 세나"] = "4일 짧아졌어요" in see[1], see[2].count("참기 성공") == 2 and see[2].count("9일") == 2
-        bad += [f"다시 올 때: {k} {see}" for k, v in back.items() if not v]
+        back["걸이에 남아 있나"] = all("내 걸이에 1가지" in x and "갤럭시 워치9" in x for x in hung) and "4일 짧아졌어요" in hung[1] and "9일 참기 성공" in hung[2]
+        bad += [f"다시 올 때: {k} {see} {hung}" for k, v in back.items() if not v]
         await b.close()
     (ROOT / "data/phones.json").write_text(json.dumps({"pages": len(PAGES), "sizes": sums, "net": nets, "back": back}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(f"화면 {len(SIZES)}가지 × 쪽 {len(PAGES)}가지 = {len(SIZES) * len(PAGES)}장면. 걸린 곳 {len(bad)}")

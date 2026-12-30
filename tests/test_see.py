@@ -1,4 +1,4 @@
-"""살 것 목록을 놓고 며칠 참을지 정하는 곳(static/see.js). 큰 가격표, 급할 때 살 것, 보내는 말을 본다."""
+"""살 것 목록을 놓고 며칠 참을지 정하는 곳(app/see.js). 큰 가격표, 급할 때 살 것, 보내는 말을 본다."""
 import datetime as dt
 import json
 import pathlib
@@ -23,7 +23,7 @@ N = [{"name": "갤럭시탭", "slug": "갤럭시탭", "item": "tab", "no": 1, "s
 class See(unittest.TestCase):
     def run_(self, call, L):
         js = f"const S=require(process.argv[1]);let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{{const [L,D,T,N]=JSON.parse(s);console.log(JSON.stringify({call}))}})"
-        return json.loads(subprocess.run([NODE, "-e", js, str(ROOT / "static/see.js")], input=json.dumps([L, D, T, N]), capture_output=True, text=True, check=True).stdout)
+        return json.loads(subprocess.run([NODE, "-e", js, str(ROOT / "app/see.js")], input=json.dumps([L, D, T, N]), capture_output=True, text=True, check=True).stdout)
 
     def test_tag(self):
         """여러 물건을 살 거면 한 달 안에서 가장 많이 세일하는 첫날을 고른다"""
@@ -38,12 +38,12 @@ class See(unittest.TestCase):
         """같은 물건 여럿을 견주는 목록이면, 적힌 차례가 아니라 GenRank.com 순위가 가장 앞선 것 하나를 놓고 답한다"""
         t = lambda *L: self.run_("S.tag(L,D,T)", L)
         L = [o("아이패드", "ap", 5, 2), o("갤럭시탭", "ss", 1, 6)]
-        self.assertEqual(t(*L), ["soon", "2일만", "참아요", "갤럭시탭. AI 여섯이 모두 추천, 합쳐서 1위. 1월 1일부터 세일해요"])
+        self.assertEqual(t(*L), ["soon", "2일만", "참아요", "갤럭시탭, 1월 1일부터 세일해요. AI 여섯이 모두 추천, 합쳐서 1위"])
         b = self.run_("S.best(L,D,T)", L)
         self.assertEqual([b["k"], b["top"], [x["say"] for x in b["hot"]]], [2, 1, ["갤럭시탭"]])
-        self.assertEqual(t(o("울트라탭", "lg", 2, 4), o("갤럭시탭", "ss", 3, 5)), ["on", "지금이", "세일이에요", "울트라탭. AI 여섯 중 4곳이 추천, 합쳐서 2위. 1월 31일까지 해요"])
-        self.assertEqual(t(o("그램탭", "gr", 1, 3), o("갤럭시탭", "ss", 2, 5)), ["soon", "조금만", "참아요", "그램탭. AI 여섯 중 3곳이 추천, 합쳐서 1위. 1월 초 무렵 세일해요"])
-        self.assertEqual(t(o("아이패드", "ap", 1, 6), o("갤럭시탭", "ss", 2, 5))[1:], ["7일쯤", "참아요", "아이패드. AI 여섯이 모두 추천, 합쳐서 1위. 1월 6일쯤부터 세일해요. 대학생과 교직원만 돼요"])
+        self.assertEqual(t(o("울트라탭", "lg", 2, 4), o("갤럭시탭", "ss", 3, 5)), ["on", "지금이", "세일이에요", "울트라탭, 1월 31일까지 해요. AI 여섯 중 4곳이 추천, 합쳐서 2위"])
+        self.assertEqual(t(o("그램탭", "gr", 1, 3), o("갤럭시탭", "ss", 2, 5)), ["soon", "조금만", "참아요", "그램탭, 1월 초 무렵 세일해요. AI 여섯 중 3곳이 추천, 합쳐서 1위"])
+        self.assertEqual(t(o("아이패드", "ap", 1, 6), o("갤럭시탭", "ss", 2, 5))[1:], ["7일쯤", "참아요", "아이패드, 1월 6일쯤부터 세일해요. 대학생과 교직원만 돼요. AI 여섯이 모두 추천, 합쳐서 1위"])
         self.assertEqual(self.run_("S.tell(L,D,T)", L), "AI가 골라 준 갤럭시탭, 오늘 샀으면 2일 차이로 세일 놓칠 뻔. 1월 1일부터 세일해. AI 여섯이 다 추천했고 합치면 태블릿 1위래.")
         self.assertIsNone(self.run_("S.lead(L,D)", [m("갤럭시탭", "ss"), m("버즈", "ss")]))
 
@@ -68,8 +68,8 @@ class See(unittest.TestCase):
         # 앞선 것이 곧 세일하지 않으면: 답은 그것 그대로, 곧 세일하는 것이 있으면 그것도 알려 준다
         self.assertTrue("기다릴 수 있으면 <b>갤럭시탭</b>(2위), 1월 1일부터 세일해요." in h(o("소니", "", 1), o("갤럭시탭", "ss", 2)))
         self.assertTrue("지금 세일 중인 것은 <b>울트라탭</b>(2위)예요." in h(o("소니", "", 1), o("울트라탭", "lg", 2)))
-        self.assertEqual(self.run_("S.tag(L,D,T)", [o("소니", "", 1, 5), o("갤럭시탭", "ss", 2)]), ["far", "그냥", "사도 돼요", "소니. AI 여섯 중 5곳이 추천, 합쳐서 1위. 해마다 하는 큰 세일을 못 찾았어요"])
-        self.assertEqual(self.run_("S.tag(L,D,T)", [o("선탭", "far", 1), o("갤럭시탭", "ss", 2)])[1:], ["그냥", "사도 돼요", "선탭. AI 여섯이 모두 추천, 합쳐서 1위. 한 달 안에 큰 세일이 없어요"])
+        self.assertEqual(self.run_("S.tag(L,D,T)", [o("소니", "", 1, 5), o("갤럭시탭", "ss", 2)]), ["far", "그냥", "사도 돼요", "소니, 해마다 하는 큰 세일을 못 찾았어요. AI 여섯 중 5곳이 추천, 합쳐서 1위"])
+        self.assertEqual(self.run_("S.tag(L,D,T)", [o("선탭", "far", 1), o("갤럭시탭", "ss", 2)])[1:], ["그냥", "사도 돼요", "선탭, 한 달 안에 큰 세일이 없어요. AI 여섯이 모두 추천, 합쳐서 1위"])
         self.assertEqual(self.run_("S.tell(L,D,T)", [o("소니", "", 1), o("갤럭시탭", "ss", 2)]), "AI가 골라 준 소니는 곧 하는 세일이 없으니 그냥 사도 된대. AI 여섯이 다 추천했고 합치면 태블릿 1위래.")
         self.assertEqual(h(o("갤럭시탭", "ss")), "")
         self.assertEqual(h(m("갤럭시탭", "ss"), m("버즈", "ss")), "")
@@ -103,9 +103,10 @@ class See(unittest.TestCase):
         self.assertFalse("알림을 걸 수" in self.run_("S.back(L,D,T,'https://example.org/')", [m("그램", "gr")]))
 
     def test_row(self):
-        """줄마다 GenRank.com 이름 쪽으로 가는 링크와 추천한 AI 수가 있다. 이름에 든 기호는 글자로만 나온다"""
+        """줄마다 이름, 언제 세일하는지, 그 순위가 나온 GenRank.com 이름 쪽 링크가 차례로 있다. 이름에 든 기호는 글자로만 나온다"""
         h = self.run_("S.row(L[0],D,T)", [o("<b>갤럭시탭", "ss", 2, 4)])
-        self.assertTrue('class="tg soon">2일 뒤 세일</em>' in h and "&lt;b&gt;" in h and "https://www.genrank.com/ko-kr/e/" in h and "GenRank 태블릿 2위</a><span>AI 4곳 추천</span>" in h, h)
+        self.assertTrue('class="tg soon">2일 뒤 세일</em>' in h and "&lt;b&gt;" in h and "https://www.genrank.com/ko-kr/e/" in h and "GenRank 태블릿 2위</a>" in h, h)
+        self.assertTrue(h.index("2일 뒤 세일") < h.index("태블릿 2위"))      # 날짜가 먼저, 순위는 근거로 뒤에
         # 태블릿끼리 견주는 목록이면 줄마다 "태블릿"을 되풀이하지 않는다
         self.assertEqual(self.run_("S.rows(L,D,T)", [o("갤럭시탭", "ss"), o("아이패드", "ap", 2)]).count("태블릿"), 0)
         self.assertEqual(self.run_("S.rows(L,D,T)", [m("갤럭시탭", "ss"), m("아이패드", "ap", 2)]).count("GenRank "), 2)
@@ -125,7 +126,19 @@ class See(unittest.TestCase):
         self.assertEqual([big(k)[:3] for k in (0, 1, 2, 40)], [["soon", "2일만", "참아요"], ["soon", "하루만", "참아요"], ["on", "지금이", "세일이에요"], ["on", "지금이", "세일이에요"]])
         self.assertEqual(big(48), ["far", "세일이", "끝났어요", "갤럭시탭. 2월 15일까지였어요"])
         self.assertEqual(h(3, o("모르는 것", "")), {"c": "no", "t": "날짜 못 찾음", "x": 0})
-        self.assertEqual(h(2, o("그램", "gr"))["t"], "1월 초 무렵")      # 날을 모르는 세일은 "시작"이라고 하지 않는다
+        # 날을 모르는 세일은 "시작"이라고 하지 않는다. 그 무렵에 닿으면 빨개지기만 한다
+        self.assertEqual([(x["t"], x["c"]) for x in (h(1, o("그램", "gr")), h(2, o("그램", "gr")))], [("1월 초 무렵", "soon"), ("이 무렵 세일!", "on")])
+        self.assertEqual(self.run_("S.then(L,D,T,2)", [o("그램", "gr")])[:3], ["on", "이 무렵", "세일해요"])
+
+    def test_ask(self):
+        """AI에게 맡길 말: 시작하는 날 아침에, 세일 중이면 끝나는 날에, 날짜가 안 알려졌으면 알려질 때 먼저 말을 걸라고 한다. 맡길 것이 없으면 아무 말도 안 만든다"""
+        ask = lambda *L: self.run_("S.ask(L,D,T,'https://example.org/')", L)
+        a = ask(o("갤럭시탭", "ss"), o("아이패드", "ap", 2, 5))
+        self.assertTrue(a[0].startswith("1월 1일 아침 9시에 나한테 먼저 알려 줘. 그날 갤럭시탭 세일이 시작해(삼성전자 세일 페스타).") and "https://example.org/" in a[0], a)
+        self.assertEqual(a[1:], ["1월 1일 금요일 아침 9시", "오늘이에요. 갤럭시탭 세일이 시작했어요."])
+        self.assertTrue(ask(o("울트라탭", "lg"))[0].startswith("1월 31일 아침 9시에 나한테 먼저 알려 줘. 울트라탭 세일이 그날 끝나"))
+        self.assertTrue("월요일 아침마다 찾아보고, 날짜가 나오면" in ask(o("그램", "gr"))[0] and "지난 해들로 어림한 날" in ask(o("아이패드", "ap"))[0])
+        self.assertIsNone(ask(o("모르는 것", "")))
 
     def test_alt(self):
         """급하면: 같은 물건 가운데 지금 세일 중이고 등수가 가장 앞선 것. 지금이 세일이면 권하지 않는다"""
@@ -141,7 +154,7 @@ class See(unittest.TestCase):
         self.assertIsNone(keen(o("선탭", "far")))                                                       # 그냥 사도 돼요
         self.assertIsNone(keen(m("갤럭시탭", "ss"), m("버즈", "ss")))                                   # 서로 다른 물건
         q = self.run_("S.quit(L,N.map(n=>({ai:4,...n})),D,T)", [o("갤럭시탭", "ss")])
-        self.assertEqual((q["a"]["slug"], q["big"]), ("u", ["on", "대신 이건", "지금 세일", "LG 울트라탭. AI 여섯 중 4곳이 추천, 합쳐서 4위. 1월 31일까지 해요"]))
+        self.assertEqual((q["a"]["slug"], q["big"]), ("u", ["on", "대신 이건", "지금 세일", "LG 울트라탭, 1월 31일까지 해요. AI 여섯 중 4곳이 추천, 합쳐서 4위"]))
         self.assertTrue("태블릿 3개 가운데" in q["under"] and 'href="https://www.genrank.com/ko-kr/e/u"' in q["under"])
         q = self.run_("S.quit(L,N.filter(n=>n.sale!=='lg'),D,T)", [o("갤럭시탭", "ss")])
         self.assertEqual((q["a"], q["big"]), (None, ["far long", "대신 살 것도", "세일 전이에요", "AI가 추천한 태블릿 1개 가운데 지금 세일하는 것이 없어요. 가장 빠른 것이 갤럭시탭, 2일 뒤예요"]))

@@ -2,17 +2,19 @@
 //   실 길이가 참을 날이다     이틀이면 가격표가 이름 바로 아래에, 반년이면 화면 끝에 매달린다(길이는 when.js의 far)
 //   당기면 날이 지나간다      가격표를 왼쪽으로 당기면 실이 감긴다. 세일 날이 되면 이름에 닿으며 빨간 "세일 시작!"이 되고,
 //                             큰 답도 "2일만 참아요" → "지금이 세일이에요" → "세일이 끝났어요"로 뒤집힌다. 놓으면 오늘로 풀린다
+//   손끝으로도 센다          당기는 동안 하루가 지날 때마다 휴대폰이 한 번 톡 울린다(안드로이드). 이틀이면 두 번이다
 //   매달려 있으니 흔들린다    휴대폰을 기울이면 기운 쪽으로, 화면을 넘기면 넘긴 힘만큼 흔들리다 멎는다
 const Thread = ({ rows: R, now: NOW, tag: TAG, list, big, D, T, max }) => {
   const W = When, { G } = See, still = matchMedia("(prefers-reduced-motion:reduce)").matches, day = k => k === 1 ? "하루" : `${k}일`;
-  let w = 0, grab = null, spin = 0, loose = 0, first = 0, moved = false, pulled = false, there = 0;      // w: 감은 날수, pulled: 손으로 당긴 것인가
+  let w = 0, grab = null, spin = 0, loose = 0, first = 0, moved = false, pulled = false, there = 0, felt = 0;      // w: 감은 날수, pulled: 손으로 당긴 것인가
   const until = i => { const o = list()[i], p = o && See.next(o, D, T); return p ? Math.max(0, p[0] - T) : 0 };      // 그 이름의 세일까지 남은 날
   const wind = k => {
     const L = list(); w = Math.max(0, Math.min(max, k)); const k0 = Math.floor(w + 1e-6); R.classList.toggle("wind", w > 0 || !!grab); R.classList.add("still");
+    if (grab && k0 !== felt && navigator.vibrate) navigator.vibrate(5); felt = k0;      // 하루가 지날 때마다 손끝에 한 번 톡
     [...R.children].forEach((li, i) => {
-      const h = L[i] && See.hang(L[i], D, T, w), g = li.lastElementChild, t = g.querySelector(".tg"); if (!h || h.c === "no") return;
+      const h = L[i] && See.hang(L[i], D, T, w), g = li.querySelector(".hg"), t = g.querySelector(".tg"); if (!h || h.c === "no") return;
       g.style.setProperty("--x", h.x.toFixed(4)); g.classList.toggle("long", h.x > .5); g.firstElementChild.firstElementChild.setAttribute("d", / d="([^"]+)/.exec(W.cord(h.x))[1]);
-      const hit = h.t === "세일 시작!", c = `tg ${h.c}${hit ? " hit" : ""}`; if (t.textContent !== h.t) { t.textContent = h.t; if (hit && grab && navigator.vibrate) navigator.vibrate(18) } if (t.className !== c) t.className = c;
+      const hit = h.t.endsWith("!"), c = `tg ${h.c}${hit ? " hit" : ""}`; if (t.textContent !== h.t) { t.textContent = h.t; if (hit && grab && navigator.vibrate) navigator.vibrate(18) } if (t.className !== c) t.className = c;
     });
     // 손으로 당긴 동안에는 큰 답도 그날의 답으로 바꾼다. 저절로 감아 보일 때는 답을 건드리지 않는다
     const at = pulled ? k0 : 0, b = TAG.querySelector(".big");
@@ -23,7 +25,7 @@ const Thread = ({ rows: R, now: NOW, tag: TAG, list, big, D, T, max }) => {
   const stop = () => { cancelAnimationFrame(spin); clearTimeout(loose); clearTimeout(first) };
   R.addEventListener("pointerdown", e => {
     if (e.button || !e.isPrimary || R.classList.contains("snapped")) return; let i = [...R.children].indexOf(e.target.closest("li")); if (!until(i)) i = list().findIndex((_, n) => until(n)); if (i < 0) return;
-    stop(); moved = false; const g = R.children[i].lastElementChild; grab = { x: e.clientX, y: e.clientY, i, x0: W.far(until(i) - w), all: g.clientWidth - g.querySelector(".tg").offsetWidth };      // all: 실이 가장 길 때의 길이
+    stop(); moved = false; const g = R.children[i].querySelector(".hg"); grab = { x: e.clientX, y: e.clientY, i, x0: W.far(until(i) - w), all: g.clientWidth - g.querySelector(".tg").offsetWidth };      // all: 실이 가장 길 때의 길이
   });
   R.addEventListener("pointermove", e => {
     if (!grab) return; const dx = e.clientX - grab.x; if (!moved) { if (Math.abs(dx) < 7 || Math.abs(dx) < Math.abs(e.clientY - grab.y)) return; moved = pulled = true; R.setPointerCapture(e.pointerId) }

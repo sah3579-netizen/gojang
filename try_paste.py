@@ -1,8 +1,8 @@
-"""붙여 넣기(static/paste.js)가 진짜 AI 답을 얼마나 제대로 읽는지 잰다. fetch_week.py가 새 주를 받을 때 함께 돈다.
+"""붙여 넣기(app/find.js)가 진짜 AI 답을 얼마나 제대로 읽는지 잰다. fetch_week.py가 새 주를 받을 때 함께 돈다.
 
 GenRank.com은 답마다 어떤 이름을 추천했는지 적어 준다. 그 이름 가운데 우리가 세일을 아는 상표를 정답으로 놓고,
 같은 답 원문을 붙여 넣었을 때 그 세일을 찾아내는지 센다. 물건마다 10위 안의 이름은 이름까지 같은지도 센다.
-하나를 골라 답하는 것(static/see.js의 lead)은, 고른 것이 정말 그 답이 물은 물건인지 센다. 원문은 저장하지 않고 센 수만 data/paste.json에 남긴다.
+하나를 골라 답하는 것(app/see.js의 lead)은, 고른 것이 정말 그 답이 물은 물건인지 센다. 원문은 저장하지 않고 센 수만 data/paste.json에 남긴다.
 """
 import datetime as dt
 import json
@@ -31,7 +31,7 @@ def save(got, week):
                 said = [x for x in a.get("entities") or [] if x.get("role", "answer") == "answer"]
                 want.append({site.who(i, x["name"]) for x in said} - {""})
                 slugs.append({x["slug"] for x in said} & known)
-    run = subprocess.run([node, "-e", JS, str(ROOT / "static/paste.js"), str(ROOT / "static/see.js")], input=json.dumps([site.known(), text]), capture_output=True, text=True, check=True)
+    run = subprocess.run([node, "-e", JS, str(ROOT / "app/find.js"), str(ROOT / "app/see.js")], input=json.dumps([site.known(), text]), capture_output=True, text=True, check=True)
     got = json.loads(run.stdout)
     found, named = [set(x[0]) for x in got], [set(x[1]) for x in got]
     out = {"week": week, "answers": len(text), "want": sum(map(len, want)), "found": sum(len(w & f) for w, f in zip(want, found)), "extra": sum(len(f - w) for w, f in zip(want, found)), "all": sum(map(len, found)), "names": sum(map(len, slugs)), "named": sum(len(w & f) for w, f in zip(slugs, named)),

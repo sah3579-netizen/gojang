@@ -24,11 +24,11 @@ D = {"brands": B, "shop": {"samsung": "삼성전자", "gram": "LG전자", "lg": 
 class Paste(unittest.TestCase):
     def top(self, text):
         js = "const P=require(process.argv[1]);let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const [t,D]=JSON.parse(s);console.log(JSON.stringify(P.find(t,D).filter(o=>o.top).map(o=>o.say)))})"
-        return json.loads(subprocess.run([NODE, "-e", js, str(ROOT / "static/paste.js")], input=json.dumps([text, D]), capture_output=True, text=True, check=True).stdout)
+        return json.loads(subprocess.run([NODE, "-e", js, str(ROOT / "app/find.js")], input=json.dumps([text, D]), capture_output=True, text=True, check=True).stdout)
 
     def find(self, text):
         js = "const P=require(process.argv[1]);let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const [t,D]=JSON.parse(s);console.log(JSON.stringify(P.find(t,D).map(o=>[o.say,o.sale,o.hit?o.hit.item+o.hit.no:''])))})"
-        return json.loads(subprocess.run([NODE, "-e", js, str(ROOT / "static/paste.js")], input=json.dumps([text, D]), capture_output=True, text=True, check=True).stdout)
+        return json.loads(subprocess.run([NODE, "-e", js, str(ROOT / "app/find.js")], input=json.dumps([text, D]), capture_output=True, text=True, check=True).stdout)
 
     def test_list(self):
         self.assertEqual(self.find("이런 제품이 좋아요.\n\n1. **삼성 Neo QLED 75QN70F** – 밝은 거실에\n2. **LG 올레드 evo C6 77형**: 영화 볼 때\n\n1번을 추천해요."), [["삼성 Neo QLED 75QN70F", "samsung", "tv2"], ["LG 올레드 evo C6 77형", "lg", "tv7"]])
@@ -187,10 +187,10 @@ class NewPages(unittest.TestCase):
     def test_joins_when_pasted(self):
         """같은 가게 세일에 이어진 두 상표를 하나로 뭉치지 않는다"""
         js = "const P=require(process.argv[1]);let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const [t,D]=JSON.parse(s);console.log(JSON.stringify(P.find(t,D).map(o=>[o.say,o.sale])))})"
-        got = json.loads(subprocess.run([NODE, "-e", js, str(ROOT / "static/paste.js")], input=json.dumps(["로봇청소기 추천이에요.\n1. 로보락 Q9 새것\n2. 에코백스\n3. 나르왈 플로우", self.s.known()]), capture_output=True, text=True, check=True).stdout)
+        got = json.loads(subprocess.run([NODE, "-e", js, str(ROOT / "app/find.js")], input=json.dumps(["로봇청소기 추천이에요.\n1. 로보락 Q9 새것\n2. 에코백스\n3. 나르왈 플로우", self.s.known()]), capture_output=True, text=True, check=True).stdout)
         self.assertEqual(got, [["로보락 Q9 새것", "seolbig"], ["에코백스", "seolbig"], ["나르왈 플로우", "seolbig"]])
         bag = "기내용 캐리어 추천이에요.\n1. 어디꺼 라이트 캐리어 20인치\n2. 캐리어 에어컨 말고 여행 가방 캐리어"
-        got = json.loads(subprocess.run([NODE, "-e", js, str(ROOT / "static/paste.js")], input=json.dumps([bag.split("\n2.")[0], self.s.known()]), capture_output=True, text=True, check=True).stdout)
+        got = json.loads(subprocess.run([NODE, "-e", js, str(ROOT / "app/find.js")], input=json.dumps([bag.split("\n2.")[0], self.s.known()]), capture_output=True, text=True, check=True).stdout)
         self.assertEqual(got, [], "여행 가방을 에어컨 회사로 읽지 않는다")
 
 
