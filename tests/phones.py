@@ -133,6 +133,20 @@ async def main():
         await pg.wait_for_timeout(1800)
         a.append(await pg.evaluate(sway))
         back = {"넘기면 흔들리다 멎나": a[0] > .5 and a[1] == 0, "기울이면 기우나": a[2] > 5}
+        # 붙여 넣은 답에서 가격표를 당기는 동안에도 큰 답은 사라지지 않고 하루씩 줄어든다
+        await pg.evaluate(paste, "1. 갤럭시 워치9")
+        await pg.wait_for_timeout(2600)
+        await pg.evaluate("document.getElementById('box').scrollIntoView({ block: 'start', behavior: 'instant' })")
+        await pg.wait_for_timeout(300)
+        x, y = await pg.evaluate("(() => { const r = document.querySelector('#rows .tg').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2] })()")
+        cd, big = await c.new_cdp_session(pg), []
+        await cd.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x, "y": y}]})
+        for k in range(1, 40):
+            await cd.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": x - k * 3, "y": y}]})
+            await pg.wait_for_timeout(16)
+            big.append(await pg.evaluate("(() => { const b = document.querySelector('#tag .big'); return [+getComputedStyle(b).opacity, b.innerText.split('\\n')[0]] })()"))
+        await cd.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+        back["당기는 동안 큰 답이 보이나"] = min(o for o, _ in big) > .9 and len({t for _, t in big}) > 1
         # 다시 올 때: 12월 23일에 알림을 받은 물건은 27일에 실이 나흘 짧아져 있고, 세일이 시작한 1월 1일에는 "9일 참기 성공"
         await c.close()
         c = await b.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR", timezone_id="Asia/Seoul", service_workers="block")

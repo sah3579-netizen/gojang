@@ -16,7 +16,7 @@ const Thread = ({ rows: R, now: NOW, tag: TAG, list, big, D, T, max }) => {
     });
     // 손으로 당긴 동안에는 큰 답도 그날의 답으로 바꾼다. 저절로 감아 보일 때는 답을 건드리지 않는다
     const at = pulled ? k0 : 0, b = TAG.querySelector(".big");
-    if (at !== there && b) { const t = big(at), n = document.createElement("div"); n.innerHTML = See.big(t); if (t[0].startsWith("on") !== b.classList.contains("on")) n.firstChild.classList.add("flip"); b.replaceWith(n.firstChild); there = at }
+    if (at !== there && b) { const t = big(at), n = document.createElement("div"); n.innerHTML = See.big(t); n.firstChild.classList.add(t[0].startsWith("on") !== b.classList.contains("on") ? "flip" : "swap"); b.replaceWith(n.firstChild); there = at }
     NOW.hidden = w < .02; NOW.innerHTML = `${G(W.md(T + k0))} ${W.wd(T + k0)}<small>${k0 ? `${day(k0)} 뒤` : "오늘"}</small>`;
   };
   const roll = (to, ms, then) => { cancelAnimationFrame(spin); const a = w, t0 = performance.now(), f = t => { const u = Math.min(1, Math.max(0, (t - t0) / ms)); wind(a + (to - a) * (u < .5 ? 2 * u * u : 1 - 2 * (1 - u) ** 2)); if (u < 1) spin = requestAnimationFrame(f); else then?.() }; spin = requestAnimationFrame(f) };
