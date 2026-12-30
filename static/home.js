@@ -26,6 +26,15 @@ const prize = () => { const b = See.best(mine, D, T); return from !== "sample" &
 const label = () => { const t = See.tag(mine, D, T), n = prize(); return n ? [t[0], waits.day(n), "참기 성공", ...t.slice(3)] : t };
 const thread = Thread({ rows: $("rows"), now: $("now"), tag: $("tag"), list: () => mine, big: k => k ? See.then(mine, D, T, k) : label(), D, T, max: MAX });
 Sway([$("rows"), $("tag"), $("shelf")]);
+// 못 참겠어요: 실을 끊고 기다리지 않을 때의 답을 낸다. 움직임은 cut.js, 답은 See.quit
+const tie = () => { drawn = false; $("tag").h = $("rows").h = ""; show(mine, from) };
+Cut({ rows: $("rows"), btn: $("cut"), stop: () => { thread.halt(); names().catch(() => {}) }, answer: async () => {
+  try { await names() } catch { tie(); return $("tip").textContent = Notice.failed }
+  const q = See.quit(mine, book(), D, T), n = document.createElement("div"); n.innerHTML = See.big(q.big) + q.under; n.firstChild.classList.add("flip"); $("tag").replaceChildren(...n.childNodes);
+  $("go").hidden = $("alt").hidden = $("wk").hidden = true; $("shop").hidden = !q.a || !S[q.a.sale].u; if (q.a) $("shop").innerHTML = `<a href="${E(S[q.a.sale].u)}" target="_blank" rel="noopener">세일하는 곳 열기</a>`;
+  $("cut").hidden = true; $("say").innerHTML = `실을 끊었어요. <button type="button" id="tie">다시 묶기</button>`; $("tie").onclick = tie; if ($("tag").getBoundingClientRect().bottom > innerHeight) look();
+} });
+const calm = $("say").innerHTML;
 const hero = $("see"), note = { try: n => `<b>보기로 넣은 ${n}가지</b>예요.`, sent: n => `<b>받은 ${n}가지</b>예요.`, wait: n => `<b>기다리는 ${n}가지</b>예요.`, pick: n => `<b>고른 ${n}가지</b>예요.`, paste: n => `<b>${n}가지</b>를 찾았어요.`,
   kept: n => { const away = T - (JSON.parse(box.get("mine") || "{}").t ?? T); return `<b>${away ? `${day(away)} 전에` : "아까"} 넣은 ${n}가지</b>예요.` } };
 const src = () => {
@@ -47,7 +56,7 @@ const show = (L, how) => {
   $("put").textContent = how === "sample" ? "내 AI 답 붙여 넣기" : "다른 답 붙여 넣기";
   if (how === "paste" || how === "pick") box.set("mine", JSON.stringify({ t: T, L }));
   if (how !== "sample" || !drawn) fill("tag", See.big(label()) + See.one(L, D, T)), thread.unwind(), fill("rows", See.rows(L, D, T));
-  src(); drawn = how === "sample"; $("msg").textContent = "";
+  src(); drawn = how === "sample"; $("msg").textContent = ""; $("go").hidden = false; $("say").innerHTML = calm; $("cut").hidden = !See.keen(L, D, T);
   const b = See.best(L, D, T), now = b.top && !b.k ? [...new Set(b.hot.map(o => o.sale))].filter(s => S[s].u).slice(0, 2) : [];
   // 지금이 세일이면 바로 가서 살 수 있게 세일하는 곳을 열어 주고, 알림은 끝나는 날에
   $("shop").hidden = !now.length; $("shop").innerHTML = now.map(s => `<a href="${E(S[s].u)}" target="_blank" rel="noopener">${now.length > 1 ? E(S[s].o) + " 열기" : "세일하는 곳 열기"}</a>`).join("");

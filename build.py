@@ -38,6 +38,7 @@ DAY = dt.timedelta(days=1)
 LIM = 30            # 이 안에 세일하면 "참아요", 더 멀면 "그냥 사도 돼요"
 TOP = 5             # 1위가 아니어도 이 등수 안에 세일하는 것이 있으면 노란 가격표
 WEEK = 7
+SCISSORS = '<svg class="sc" viewBox="0 0 28 28" aria-hidden="true"><g><path d="M2 8.6 18 16.1"/><circle cx="21.7" cy="18.6" r="3.9"/></g><g><path d="M2 19.4 18 11.9"/><circle cx="21.7" cy="9.4" r="3.9"/></g></svg>'      # 우리가 그린 가위
 e = html.escape
 
 
@@ -375,7 +376,7 @@ class Site:
         fact = "" if not t else f'<a class="fact" href="{self.u("/said/")}">' + (f'<span>{t["wk"]}, {z["who"]} 것을 골라 준 AI 답 {z["n"]:,}개</span> <span>{z["day"]} 말해 준 답은 <b>{z["told"]:,}개</b></span></a>' if z else f'<span>{t["wk"]} AI 답 {t["answers"]:,}개 중</span> <span>세일 시작일을 말한 답은 <b>{t["start"]:,}개</b></span></a>')
         body = f"""<a class="bar" id="bar" href="{self.u("/week/")}" hidden></a><section class="in hero" id="see"><div class="ask"><h1><span>AI가 골라 준 거,</span> <span>지금 사도 돼요?</span></h1><p class="lead">AI 답을 붙여 넣으면 세일 날짜를 달아 드려요.</p>{fact}</div>
 <div class="put"><div class="box" id="box"><textarea id="ans" rows="5" aria-label="AI가 준 답이나 제품 이름" placeholder="챗GPT, 제미나이, 네이버 AI가 추천해 준 답을 여기에 붙여 넣으세요. 제품 이름만 적어도 돼요. 글은 어디에도 보내지 않아요" hidden></textarea><p id="oops" role="alert" hidden></p>
-<div id="paper" class="paper"><p id="src" class="src" role="status"><b>보기</b> <span>AI에게 <a href="{of("q", i["slug"])}">“{e(i["ask"])}”</a></span></p><p id="now" aria-live="polite" hidden></p><ol id="rows" class="rows">{li}</ol><p id="hint">실이 길수록 오래 참아요. 당기면 날이 가요</p></div>
+<div id="paper" class="paper"><p id="src" class="src" role="status"><b>보기</b> <span>AI에게 <a href="{of("q", i["slug"])}">“{e(i["ask"])}”</a></span></p><p id="now" aria-live="polite" hidden></p><ol id="rows" class="rows">{li}</ol><p id="hint"><span id="say"><span class="wide">실 길이가 참을 날.</span> 당기면 날이 가요</span><button id="cut" type="button" hidden>{SCISSORS}못 참겠어요</button></p></div>
 <button id="put" type="button">내 AI 답 붙여 넣기</button></div><p id="tip" class="small" role="status"></p>
 <p class="try" id="try"><span>답이 없으면</span>{"".join(f'<button type="button">{e(x["n"])}</button>' for x in eg)}<button type="button" id="type">이름 적기</button></p></div>
 <div class="out" id="out"><div id="tag">{tag}</div><div id="shop" hidden></div><div class="acts" id="go"><button id="cal" type="button">알림 받기</button><button id="tell" type="button">단톡방에 알리기</button><button id="back" type="button">AI에게 되묻기</button></div><p id="msg" role="status"></p><p id="wk" class="cite" hidden>추천 순위: <a href="{GR}">GenRank.com</a> <span class="nb">{self.span()}</span></p><p id="alt" class="small"></p><button id="app" type="button" hidden>홈 화면에 두면 <b>챗GPT의 공유 단추로</b> 답을 바로 보낼 수 있어요. <u>추가하기</u></button></div></section>
@@ -396,7 +397,7 @@ class Site:
 {f'''<section class="in week" id="week"><h2>AI 1위가 바뀌었어요</h2><p>지난번과 1위가 달라진 물건 {len(chg)}가지 가운데 {"곧 세일하는 셋이에요" if len(self.news()) == 3 and all(self.wait(x["s"]) <= LIM for x in self.news()) else "몇 가지예요"}.</p><ol class="rows">{"".join(self.fresh(x) for x in self.news())}</ol><div class="foot">{self.cite()}<p class="all"><a href="{self.u("/week/")}">이번 주에 달라진 것 다 보기</a></p></div></section>''' if chg else ""}
 {self.why()}
 <script id="data" type="application/json">{js(data)}</script>"""
-        self.page("/", f"{NAME}: AI가 추천한 물건, 지금 살까 며칠 참을까", f"챗GPT가 추천해 준 답을 붙여 넣으면 며칠 참으면 세일하는지 찾아 드려요. AI가 1위로 추천한 물건 {len(L)}가지 가운데 {most}가지가 {when.md(self.x + DAY * best)}에 세일해요.", body, js_=("send.js", "paste.js", "see.js", "card.js", "page.js", "thread.js", "waits.js", "home.js"), cls="home",
+        self.page("/", f"{NAME}: AI가 추천한 물건, 지금 살까 며칠 참을까", f"챗GPT가 추천해 준 답을 붙여 넣으면 며칠 참으면 세일하는지 찾아 드려요. AI가 1위로 추천한 물건 {len(L)}가지 가운데 {most}가지가 {when.md(self.x + DAY * best)}에 세일해요.", body, js_=("send.js", "paste.js", "see.js", "card.js", "page.js", "thread.js", "waits.js", "cut.js", "home.js"), cls="home",
                   ld={"@context": "https://schema.org", "@type": "WebSite", "name": NAME, "url": self.origin + "/", "description": "AI가 추천한 물건이 며칠 뒤에 세일하는지 찾아 주는 곳"})
 
     def told(self):
@@ -850,7 +851,7 @@ class Site:
         self.fonts()
         (DIST / "manifest.webmanifest").write_text(js({"name": NAME, "short_name": "곧 세일해요", "lang": "ko", "start_url": self.u("/"), "scope": self.u("/"), "display": "standalone", "background_color": "#ffffff", "theme_color": "#ffffff", "share_target": {"action": self.u("/"), "method": "POST", "enctype": "multipart/form-data", "params": {"title": "title", "text": "text"}}, "icons": [{"src": self.u(f"/icon-{n}.png"), "sizes": f"{n}x{n}", "type": "image/png", "purpose": "any maskable"} for n in (192, 512)]}), encoding="utf-8")
         # 인터넷이 끊겨도 열리게: 첫 화면과 거기 필요한 것만 미리 담고, 나머지는 열어 본 쪽만 담는다
-        keep = [self.u("/")] + [self.file(f) for f in ("style.css", "when.js", "notice.js", "send.js", "paste.js", "see.js", "card.js", "page.js", "thread.js", "waits.js", "home.js", "names.js")] + [self.u("/static/g500.woff2"), self.u("/static/g800.woff2"), self.u("/manifest.webmanifest")]
+        keep = [self.u("/")] + [self.file(f) for f in ("style.css", "when.js", "notice.js", "send.js", "paste.js", "see.js", "card.js", "page.js", "thread.js", "waits.js", "cut.js", "home.js", "names.js")] + [self.u("/static/g500.woff2"), self.u("/static/g800.woff2"), self.u("/manifest.webmanifest")]
         sw = (ROOT / "static/sw.js").read_text(encoding="utf-8").replace("__BASE__", self.u("/")).replace("__KEEP__", js(keep)).replace("__VER__", hashlib.sha1((js(keep) + str(self.x)).encode()).hexdigest()[:8])
         (DIST / "sw.js").write_text(sw, encoding="utf-8")
         (DIST / "static/sw.js").unlink()

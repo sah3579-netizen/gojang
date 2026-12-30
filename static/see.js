@@ -103,6 +103,20 @@ const See = (() => {
     return it && N.filter(n => n.item === it && !L.some(o => o.slug === n.slug) && on(n, D, T)).sort((a, b) => a.no - b.no)[0] || null;
   };
   const other = (o, D, T) => o ? `기다리기 싫으면 <a href="${GR}/e/${encodeURIComponent(o.slug)}">${E(W.jo(o.name, "\0이", "\0가")).replace("\0", "</a>")} 지금 세일 중이에요. ${E(D.things[o.item])} ${o.no}위예요.` : "";
+  // 못 참겠을 때(cut.js): 기다리라는 답이 나온 물건. 실을 끊을 수 있는 것은 이때뿐이다
+  // 대신 살 것을 찾아야 하니, 한 물건을 묻고 받은 목록에만: 순위를 아는 이름이 절반이 넘고 모두 같은 물건인 것
+  const keen = (L, D, T) => {
+    const b = best(L, D, T), kin = o => (D.kin || {})[o.item] || o.item, K = L.filter(o => o.slug).sort((a, c) => a.no - c.no); if (!b.k && !b.may) return null;
+    return b.lead || (K.length * 2 >= L.length && K.length && K.every(o => kin(o) === kin(K[0])) ? K[0] : null);
+  };
+  // 같은 물건의 추천(N) 가운데 지금 세일 중이고 가장 앞선 것. 없으면 없다고 하고, 가장 빠른 것이 언제인지
+  const quit = (L, N, D, T) => {
+    const o = keen(L, D, T), K = [...new Map(N.filter(n => n.item === o.item).sort((a, b) => b.no - a.no).map(n => [n.slug, n])).values()].reverse(), t = D.things[o.item], a = K.find(n => on(n, D, T)), link = n => `<a href="${GR}/e/${encodeURIComponent(n.slug)}">${E(n.name)}</a>`;
+    const cite = `<p class="cite">추천 순위: <a href="${E((D.qs || {})[o.item] || GR)}">GenRank.com ${E(t)}</a>${D.from_ ? ` <span class="nb">${G(D.from_)}</span>` : ""}</p>`;
+    if (a) { const p = on(a, D, T); return { a, big: ["on", "대신 이건", "지금 세일", `${a.name}. ${said(a, D)}${p[1] === null ? "" : `. ${W.md(p[1])}까지 해요`}`], under: `<p class="one-pick">AI가 추천한 ${E(t)} ${K.length}개 가운데 지금 세일하는 것 중 가장 앞서요. ${link(a)}</p>${cite}` } }
+    const f = K.map(n => [n, next(n, D, T)]).filter(x => x[1]).sort((x, y) => x[1][0] - y[1][0])[0], when = f[1][2] === "무렵" ? `${W.part(f[1][0])} 무렵이에요` : `${W.left(f[1], T) === 1 ? "내일이에요" : `${W.left(f[1], T)}일${z(f[1])} 뒤예요`}`;
+    return { a: null, big: ["far long", "대신 살 것도", "세일 전이에요", `AI가 추천한 ${t} ${K.length}개 가운데 지금 세일하는 것이 없어요. 가장 빠른 것이 ${f[0].name}, ${when}`], under: cite };
+  };
   // 해마다 하는 세일을 못 찾은 것에는: 상표를 가리지 않는 온라인몰 세일 가운데 가장 가까운 것
   const mall = (L, D, T) => {
     if (L.every(o => next(o, D, T))) return "";
@@ -130,6 +144,6 @@ const See = (() => {
       return `- ${o.say}: ` + (p[2] === "무렵" ? `${W.part(p[0])} 무렵 세일 ${who}, 어림한 때` : p[0] <= T ? `지금 세일 중 ${who}${p[1] === null ? "" : `, ${W.md(p[1])}까지`}` : `${W.md(p[0])}${z(p)}부터 세일 ${who}${z(p) ? ", 지난 해들로 어림한 날" : ""}`) + ai;
     }).join("\n") + `\n값과 할인율은 나도 몰라. 모르는 값은 지어내지 말고 모른다고 해 줘.\n이 날짜까지 따져서 지금 살지, 기다릴지, 다른 것을 살지 다시 골라 줘.${top && k ? ` 알림을 걸 수 있으면 ${W.md(T + k)} 아침에 알려 줘.` : ""}\n${L.some(o => o.slug) ? "추천 순위 출처: GenRank.com\n" : ""}날짜 출처: ${url}`;
   };
-  return { E, G, GR, on, may, next, lead, later, one, best, tag, then, big, hang, row, rows, alt, other, mall, tell, back };
+  return { E, G, GR, on, may, next, lead, later, one, best, tag, then, big, hang, row, rows, keen, quit, alt, other, mall, tell, back };
 })();
 if (typeof module !== "undefined") module.exports = See;

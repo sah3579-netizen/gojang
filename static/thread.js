@@ -1,4 +1,4 @@
-// 실에 매단 가격표. 이 서비스에서 처음 보는 것이 모두 여기 있다.
+// 실에 매단 가격표. 이 서비스에서 처음 보는 것이 여기 있다(실을 가위로 끊는 것은 cut.js).
 //   실 길이가 참을 날이다     이틀이면 가격표가 이름 바로 아래에, 반년이면 화면 끝에 매달린다(길이는 when.js의 far)
 //   당기면 날이 지나간다      가격표를 왼쪽으로 당기면 실이 감긴다. 세일 날이 되면 이름에 닿으며 빨간 "세일 시작!"이 되고,
 //                             큰 답도 "2일만 참아요" → "지금이 세일이에요" → "세일이 끝났어요"로 뒤집힌다. 놓으면 오늘로 풀린다
@@ -22,7 +22,7 @@ const Thread = ({ rows: R, now: NOW, tag: TAG, list, big, D, T, max }) => {
   const roll = (to, ms, then) => { cancelAnimationFrame(spin); const a = w, t0 = performance.now(), f = t => { const u = Math.min(1, Math.max(0, (t - t0) / ms)); wind(a + (to - a) * (u < .5 ? 2 * u * u : 1 - 2 * (1 - u) ** 2)); if (u < 1) spin = requestAnimationFrame(f); else then?.() }; spin = requestAnimationFrame(f) };
   const stop = () => { cancelAnimationFrame(spin); clearTimeout(loose); clearTimeout(first) };
   R.addEventListener("pointerdown", e => {
-    if (e.button || !e.isPrimary) return; let i = [...R.children].indexOf(e.target.closest("li")); if (!until(i)) i = list().findIndex((_, n) => until(n)); if (i < 0) return;
+    if (e.button || !e.isPrimary || R.classList.contains("snapped")) return; let i = [...R.children].indexOf(e.target.closest("li")); if (!until(i)) i = list().findIndex((_, n) => until(n)); if (i < 0) return;
     stop(); moved = false; const g = R.children[i].lastElementChild; grab = { x: e.clientX, y: e.clientY, i, x0: W.far(until(i) - w), all: g.clientWidth - g.querySelector(".tg").offsetWidth };      // all: 실이 가장 길 때의 길이
   });
   R.addEventListener("pointermove", e => {
@@ -33,7 +33,8 @@ const Thread = ({ rows: R, now: NOW, tag: TAG, list, big, D, T, max }) => {
   R.addEventListener("click", e => { if (moved) e.preventDefault(), e.stopPropagation(), moved = false }, true);
   R.addEventListener("dragstart", e => e.preventDefault());
   return {
-    unwind: () => { stop(); grab = null; pulled = false; if (w) w = 0, R.h = "", NOW.hidden = true; there = 0; R.classList.remove("wind", "still") },
+    halt: () => { stop(); grab = null; pulled = false; w = there = 0; NOW.hidden = true },
+    unwind: () => { stop(); grab = null; pulled = false; if (w) w = 0, R.h = "", NOW.hidden = true; there = 0; R.classList.remove("wind", "still", "snapped") },
     // 처음 열면 한 번 저절로 감아 보인다: 오늘에서 1위의 세일 날까지 갔다가 돌아온다
     demo: () => { const k = until(0); if (still || !k || k > 30 || document.hidden) return; first = setTimeout(() => roll(k, 420 + k * 70, () => loose = setTimeout(() => roll(0, 520), 1300)), 1900) },
   };

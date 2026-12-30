@@ -147,6 +147,20 @@ async def main():
             big.append(await pg.evaluate("(() => { const b = document.querySelector('#tag .big'); return [+getComputedStyle(b).opacity, b.innerText.split('\\n')[0]] })()"))
         await cd.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
         back["당기는 동안 큰 답이 보이나"] = min(o for o, _ in big) > .9 and len({t for _, t in big}) > 1
+        # 못 참겠어요: 가위를 누르면 가격표가 다 떨어지고 답이 바뀐다. 다시 묶으면 처음 답으로 돌아온다
+        await pg.goto(base + "/?snip")
+        await pg.evaluate(paste, "TV 추천해 줘\n1. 삼성 QLED 75Q7F\n2. TCL C755")
+        await pg.wait_for_timeout(2400)
+        tags = "[...document.querySelectorAll('#rows .hg')].filter(h => h.querySelector('.st')).every(h => getComputedStyle(h.querySelector('.tg')).visibility === 'hidden')"
+        say = [await pg.evaluate("document.querySelector('#tag .big').innerText")]
+        if await pg.evaluate("!document.getElementById('cut').hidden"):
+            await pg.evaluate("document.getElementById('cut').click()")
+            await pg.wait_for_timeout(2600)
+            say.append(await pg.evaluate("document.querySelector('#tag .big').innerText"))
+            back["실을 끊으면 가격표가 떨어지나"] = await pg.evaluate(tags) and say[1] != say[0] and await pg.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            await pg.evaluate("document.getElementById('tie').click()")
+            await pg.wait_for_timeout(1500)
+            back["다시 묶으면 돌아오나"] = not await pg.evaluate(tags) and await pg.evaluate("document.querySelector('#tag .big').innerText") == say[0]
         # 다시 올 때: 12월 23일에 알림을 받은 물건은 27일에 실이 나흘 짧아져 있고, 세일이 시작한 1월 1일에는 "9일 참기 성공"
         await c.close()
         c = await b.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR", timezone_id="Asia/Seoul", service_workers="block")

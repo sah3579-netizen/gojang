@@ -132,6 +132,20 @@ class See(unittest.TestCase):
         self.assertEqual(self.run_("S.alt(L,N,D,T)", [o("갤럭시탭", "ss")])["name"], "LG 울트라탭")
         self.assertIsNone(self.run_("S.alt(L,N,D,T)", [o("울트라탭", "lg")]))
 
+    def test_quit(self):
+        """못 참겠어요: 실을 끊으면 같은 물건의 추천 가운데 지금 세일 중이고 가장 앞선 것을, 없으면 없다고 하고 가장 빠른 것을 말한다"""
+        keen = lambda *L: (self.run_("S.keen(L,D,T)", L) or {}).get("say")
+        self.assertEqual(keen(o("갤럭시탭", "ss")), "갤럭시탭")                                         # 2일만 참아요
+        self.assertEqual(keen(o("갤럭시탭", "ss"), dict(o("모르는 탭", "ss"), slug="")), "갤럭시탭")
+        self.assertIsNone(keen(o("울트라탭", "lg")))                                                    # 지금이 세일
+        self.assertIsNone(keen(o("선탭", "far")))                                                       # 그냥 사도 돼요
+        self.assertIsNone(keen(m("갤럭시탭", "ss"), m("버즈", "ss")))                                   # 서로 다른 물건
+        q = self.run_("S.quit(L,N.map(n=>({ai:4,...n})),D,T)", [o("갤럭시탭", "ss")])
+        self.assertEqual((q["a"]["slug"], q["big"]), ("u", ["on", "대신 이건", "지금 세일", "LG 울트라탭. AI 여섯 중 4곳이 추천, 합쳐서 4위. 1월 31일까지 해요"]))
+        self.assertTrue("태블릿 3개 가운데" in q["under"] and 'href="https://www.genrank.com/ko-kr/e/u"' in q["under"])
+        q = self.run_("S.quit(L,N.filter(n=>n.sale!=='lg'),D,T)", [o("갤럭시탭", "ss")])
+        self.assertEqual((q["a"], q["big"]), (None, ["far long", "대신 살 것도", "세일 전이에요", "AI가 추천한 태블릿 1개 가운데 지금 세일하는 것이 없어요. 가장 빠른 것이 갤럭시탭, 2일 뒤예요"]))
+
     def test_mall(self):
         """해마다 하는 세일을 못 찾은 것이 있을 때만 온라인몰 세일을 알려 준다"""
         self.assertEqual(self.run_("S.mall(L,D,T)", [o("갤럭시탭", "ss")]), "")

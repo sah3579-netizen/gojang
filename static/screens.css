@@ -56,6 +56,9 @@
 @media(min-width:560px) and (max-width:899px){
   .fact{margin:4px 0 6px;padding:10px 0}
 }
+@media(max-width:374px){
+  #hint .wide{display:none}
+}
 @media(max-width:350px){
   .t b{font-size:15.5px}
   .t em{font-size:14px}
