@@ -75,13 +75,21 @@ if (self.IntersectionObserver) new IntersectionObserver(([e]) => { near = e.isIn
 let got = null;
 const names = () => got ||= new Promise((ok, no) => { if (self.NAMES) return ok(); const s = document.createElement("script"), fail = () => { got = null; s.remove(); no() }, slow = setTimeout(fail, Notice.giveUp); s.src = D.names; s.onload = () => { clearTimeout(slow); ok() }; s.onerror = () => { clearTimeout(slow); fail() }; document.head.append(s) });
 const book = () => Paste.ready(NAMES).N;
+// 실에 매단 가격표: 감고, 풀고, 흔들리는 일은 thread.js가 한다
+const waits = Waits({ box, S, T, bar: $("bar") });      // 맨 위 "기다리는 중" 한 줄은 waits.js가 한다
+$("bar").onclick = e => { const L = waits.all(); if (!L.length) return; e.preventDefault(); show(L, "wait"); look() };
+// 큰 가격표의 말. 기다리던 것이 드디어 세일이면 "지금이 세일이에요" 대신 "9일 참기 성공"
+const prize = () => { const b = See.best(mine, D, T); return from !== "sample" && b.top && !b.k ? waits.won(waits.all().find(o => o.say === b.hot[0].say)) : 0 };
+const label = () => { const t = See.tag(mine, D, T), n = prize(); return n ? [t[0], waits.day(n), "참기 성공", ...t.slice(3)] : t };
+const thread = Thread({ rows: $("rows"), now: $("now"), tag: $("tag"), list: () => mine, big: k => k ? See.then(mine, D, T, k) : label(), D, T, max: MAX });
+Sway([$("rows"), $("tag"), $("shelf")]);
 const hero = $("see"), note = { try: n => `<b>보기로 넣은 ${n}가지</b>예요.`, sent: n => `<b>받은 ${n}가지</b>예요.`, wait: n => `<b>기다리는 ${n}가지</b>예요.`, pick: n => `<b>고른 ${n}가지</b>예요.`, paste: n => `<b>${n}가지</b>를 찾았어요.`,
   kept: n => { const away = T - (JSON.parse(box.get("mine") || "{}").t ?? T); return `<b>${away ? `${day(away)} 전에` : "아까"} 넣은 ${n}가지</b>예요.` } };
 const src = () => {
-  if (from === "sample") return $("src").innerHTML = `<b>보기</b> <span>AI에게 <a href="${See.GR}/q/${E(D.q)}" rel="noopener">“${E(D.ask)}”</a></span>`;
+  if (from === "sample") return $("src").innerHTML = `<b>보기</b> <span>AI에게 <a href="${See.GR}/q/${E(D.q)}">“${E(D.ask)}”</a></span>`;
   $("src").innerHTML = `<span>${note[from](mine.length)}</span><button type="button" id="edit">고치기</button><button type="button" id="drop">지우기</button>`;
   $("edit").onclick = () => type($("ans").value.trim() || mine.map(o => o.say).join("\n"));
-  $("drop").onclick = () => { if (from === "wait") box.set("wait", null), bar(); box.set("mine", null); pick.clear(); $("ans").value = ""; plain(); show(D.sample, "sample") };
+  $("drop").onclick = () => { if (from === "wait") box.set("wait", null), waits.draw(); box.set("mine", null); pick.clear(); $("ans").value = ""; plain(); show(D.sample, "sample") };
 };
 // 붙여 넣는 칸은 쓸 때만 나온다. 쓰고 있는 동안에는 감추지 않는다
 let before = null;
@@ -95,7 +103,7 @@ const show = (L, how) => {
   if (document.activeElement !== $("ans")) $("ans").hidden = true;
   $("put").textContent = how === "sample" ? "내 AI 답 붙여 넣기" : "다른 답 붙여 넣기";
   if (how === "paste" || how === "pick") box.set("mine", JSON.stringify({ t: T, L }));
-  if (how !== "sample" || !drawn) fill("tag", See.big(See.tag(L, D, T)) + See.one(L, D, T)), unwind(), fill("rows", See.rows(L, D, T));
+  if (how !== "sample" || !drawn) fill("tag", See.big(label()) + See.one(L, D, T)), thread.unwind(), fill("rows", See.rows(L, D, T));
   src(); drawn = how === "sample"; $("msg").textContent = "";
   const b = See.best(L, D, T), now = b.top && !b.k ? [...new Set(b.hot.map(o => o.sale))].filter(s => S[s].u).slice(0, 2) : [];
   // 지금이 세일이면 바로 가서 살 수 있게 세일하는 곳을 열어 주고, 알림은 끝나는 날에
@@ -136,62 +144,15 @@ $("cal").onclick = () => {
   if (far) far.p[2] === "무렵" ? Send.wait(S[far.o.sale].n, feed(far.o.sale), $("msg")) : Send.cal(far.p[0], `${far.o.say} 세일${far.p[2] === "쯤" ? " (어림)" : ""}`, $("msg"), feed(far.o.sale));
   else if (may) Send.wait(S[hot[0].sale].n, feed(hot[0].sale), $("msg"));
   else Send.cal(k ? T + k : See.on(hot[0], D, T)[1] ?? T, `${k ? "" : "마지막 날: "}${L.map(o => o.say).slice(0, 3).join(", ")} 세일${k && z ? " (어림)" : ""}`, $("msg"));
-  if (k || may || far) hold(L);
+  if (k || may || far) { waits.add(L); const p = document.createElement("span"); p.className = "feed"; p.textContent = "맨 위에 걸어 뒀어요. 다음에 열면 실이 짧아져 있어요."; $("msg").append(p) }
 };
-// ---------- 실 감기 ----------
-// 실 길이가 참을 날이다. 가격표를 왼쪽으로 당기면 실이 감기면서 날이 지나가고, 세일 날이 되면 가격표가 이름에 닿으며 빨개진다.
-// 그 아래 큰 답도 함께 그날로 간다("2일만 참아요" → "지금이 세일이에요" → "세일이 끝났어요"). 놓으면 모두 오늘로 도로 풀린다
-const R = $("rows"), NOW = $("now");
-let w = 0, grab = null, spin = 0, loose = 0, moved = false, there = 0;
-let pulled = false;      // 손으로 당긴 것인가
-const until = i => { const p = mine[i] && See.next(mine[i], D, T); return p ? Math.max(0, p[0] - T) : 0 };      // 그 이름의 세일까지 남은 날
-const wind = k => {
-  w = Math.max(0, Math.min(MAX, k)); const k0 = Math.floor(w + 1e-6); R.classList.toggle("wind", w > 0 || !!grab); R.classList.add("still");
-  [...R.children].forEach((li, i) => {
-    const h = mine[i] && See.hang(mine[i], D, T, w), g = li.lastElementChild, t = g.querySelector(".tg"); if (!h || h.c === "no") return;
-    g.style.setProperty("--x", h.x.toFixed(4)); g.classList.toggle("long", h.x > .5); g.firstElementChild.firstElementChild.setAttribute("d", / d="([^"]+)/.exec(W.cord(h.x))[1]);
-    const hit = h.t === "세일 시작!", c = `tg ${h.c}${hit ? " hit" : ""}`; if (t.textContent !== h.t) { t.textContent = h.t; if (hit && grab && navigator.vibrate) navigator.vibrate(18) } if (t.className !== c) t.className = c;
-  });
-  // 손으로 당긴 동안에는 큰 답도 그날의 답으로 바꾼다. 저절로 감아 보일 때는 답을 건드리지 않는다
-  const at = pulled ? k0 : 0; if (at !== there) { const t = See.then(mine, D, T, at), b = $("tag").querySelector(".big"), red = t[0].startsWith("on"); there = at; if (b) { const n = document.createElement("div"); n.innerHTML = See.big(t); if (red !== b.classList.contains("on")) n.firstChild.classList.add("flip"); b.replaceWith(n.firstChild) } }
-  NOW.hidden = w < .02; NOW.innerHTML = `${G(W.md(T + k0))} ${W.wd(T + k0)}<small>${k0 ? `${day(k0)} 뒤` : "오늘"}</small>`;
-};
-const roll = (to, ms, then) => { cancelAnimationFrame(spin); const a = w, t0 = performance.now(), f = t => { const u = Math.min(1, Math.max(0, (t - t0) / ms)); wind(a + (to - a) * (u < .5 ? 2 * u * u : 1 - 2 * (1 - u) ** 2)); if (u < 1) spin = requestAnimationFrame(f); else then?.() }; spin = requestAnimationFrame(f) };
-const unwind = () => { cancelAnimationFrame(spin); clearTimeout(loose); clearTimeout(demo); grab = null; pulled = false; if (w) w = 0, R.h = "", NOW.hidden = true; there = 0; R.classList.remove("wind", "still") };
-R.addEventListener("pointerdown", e => {
-  if (e.button || !e.isPrimary) return; let i = [...R.children].indexOf(e.target.closest("li")); if (!until(i)) i = mine.findIndex((_, n) => until(n)); if (i < 0) return;
-  cancelAnimationFrame(spin); clearTimeout(loose); clearTimeout(demo); moved = false; const g = R.children[i].lastElementChild, x = W.far(until(i) - w);
-  grab = { x: e.clientX, y: e.clientY, i, x0: x, all: g.clientWidth - g.querySelector(".tg").offsetWidth };      // all: 실이 가장 길 때의 길이
-});
-R.addEventListener("pointermove", e => {
-  if (!grab) return; const dx = e.clientX - grab.x; if (!moved) { if (Math.abs(dx) < 7 || Math.abs(dx) < Math.abs(e.clientY - grab.y)) return; moved = pulled = true; R.setPointerCapture(e.pointerId) }
-  wind(until(grab.i) - W.days(Math.max(0, Math.min(1, grab.x0 + dx / grab.all))));      // 잡은 가격표가 손가락을 따라오도록, 실 길이에서 남은 날을 거꾸로 셈한다
-});
-for (const ev of ["pointerup", "pointercancel"]) R.addEventListener(ev, () => { if (!grab) return; grab = null; if (w) loose = setTimeout(() => roll(0, 520, () => pulled = false), 1100) });
-R.addEventListener("click", e => { if (moved) e.preventDefault(), e.stopPropagation(), moved = false }, true);
-R.addEventListener("dragstart", e => e.preventDefault());
-// 처음 열면 한 번 저절로 감아 보인다: 오늘에서 1위의 세일 날까지 갔다가 돌아온다
-let demo = 0;
-const show_off = () => { const k = until(0); if (still || from !== "sample" || !k || k > 30 || document.hidden) return; demo = setTimeout(() => roll(k, 420 + k * 70, () => loose = setTimeout(() => roll(0, 520), 1300)), 1900) };
-// ---------- 맨 위 한 줄 ----------
-// 알림을 받은 것은 "기다리는 중"에 모인다. 사고 나서도 다음 물건이 쌓이고, 며칠 남았는지는 열 때마다 줄어든다
-const waits = () => { try { return (JSON.parse(box.get("wait")) || []).filter(o => o.say && S[o.sale]) } catch { return [] } };
-const hold = L => { box.set("wait", JSON.stringify([...L.map(({ top, ...o }) => o), ...waits().filter(o => !L.some(x => x.say === o.say))].slice(0, 12))); bar(); const p = document.createElement("span"); p.className = "feed"; p.textContent = "맨 위 “기다리는 중”에도 넣었어요."; $("msg").append(p) };
-const bar = () => {
-  const L = waits().map(o => [o, W.next(S[o.sale].p, T)]).filter(x => x[1]).sort((a, b) => a[1][0] - b[1][0]), B = $("bar");
-  if (B.hidden = !L.length) return;
-  // 여기서도 실 길이가 남은 날이라, 열 때마다 짧아져 있다
-  const [k, t] = W.hang(L[0][1], T), x = W.far(W.left(L[0][1], T)); B.innerHTML = `<span><small>기다리는 중${L.length > 1 ? ` ${L.length}가지` : ""}</small>${E(L[0][0].say)}</span><span class="hg" style="--x:${x.toFixed(3)}">${W.cord(x)}<em class="tg ${k}">${t}</em></span>`;
-};
-$("bar").onclick = e => { const L = waits(); if (!L.length) return; e.preventDefault(); show(L, "wait"); look() };
-bar();
 // 단톡방에 알리기: 보내기 전에 어떻게 보이는지 그림과 글을 먼저 보여 준다
 let file = null;
-const chat = () => See.tell(mine, D, T) + " AI한테 물어본 거 있으면 사기 전에 여기 넣어 봐.";
+const chat = () => (prize() ? `${waits.day(prize())} 참기 성공! ` : "") + See.tell(mine, D, T) + " AI한테 물어본 거 있으면 사기 전에 여기 넣어 봐.";
 const box_ = $("card"), can = () => { try { return !!navigator.canShare?.({ files: [file] }) } catch { return false } };
 $("tell").onclick = async () => {
   const b = See.best(mine, D, T), text = chat(), hot = o => b.hot.includes(o) && (b.top || b.may), hue = o => { const c = W.chip(o.sale ? W.next(S[o.sale].p, T) : null, T)[0]; return c === "no" ? "" : c || "no" };
-  const one = b.lead || mine.length === 1 && mine[0].item && mine[0], tag = See.tag(mine, D, T); if (one) tag[3] = tag[3].replace(one.say + ". ", "");
+  const one = b.lead || mine.length === 1 && mine[0].item && mine[0], tag = label(); if (one) tag[3] = tag[3].replace(one.say + ". ", "");
   const rows = mine.filter(o => o !== one).sort((x, y) => hot(y) - hot(x)).map(o => [o.say, W.label(o.sale ? S[o.sale].p : [], T, 0)[1], hue(o), o.slug ? `AI ${o.ai}곳 추천, ${D.things[o.item]} ${o.no}위` : ""]);
   try { file = await Card.draw(tag, rows, [...D.said ? [`${D.said[2]} AI 답 ${D.said[0].toLocaleString()}개 중 세일 시작일을 말한 답은`, `${D.said[1]}개`] : ["AI가 골라 준 거, 지금 사도 돼요?", ""], D.home.replace(/^https?:\/\/|\/$/g, ""), one || rows.slice(0, 3).some(r => r[3]) ? `추천 순위 GenRank.com, ${D.from_}` : ""], one && [D.things[one.item], one.say]) } catch { return Send.tell(text, link(), $("msg")) }
   URL.revokeObjectURL($("cimg").src); $("cimg").src = URL.createObjectURL(file); $("cimg").alt = text; $("ctext").textContent = text; $("cmsg").textContent = "";
@@ -254,7 +215,7 @@ const open = async () => {
       moved ? show(mine, "kept") : fill("rows", See.rows(mine, D, T));
     }).catch(() => {});
   }
-  show(D.sample, "sample"); paint(); show_off();
+  show(D.sample, "sample"); paint(); thread.demo();
 };
 open();
 addEventListener("pageshow", e => { if (e.persisted) { tape.scrollLeft = d * CELL; if (W.today() !== T) location.reload() } });

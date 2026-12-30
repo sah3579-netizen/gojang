@@ -11,6 +11,7 @@
 첫 화면에서는 손가락으로 가격표를 당겨 실이 감기는지, 느린 인터넷과 끊긴 인터넷을 화면에 알리는지도 본다.
 """
 import asyncio
+import datetime as dt
 import functools
 import http.server
 import json
@@ -116,8 +117,43 @@ async def main():
         await pg.wait_for_timeout(200)
         nets["끊겼을 때"] = "인터넷이 끊겼어요" in await pg.evaluate("document.getElementById('band').innerText")
         bad += [f"안 될 때: {k}" for k, v in nets.items() if not v]
+        await c.close()
+        # 실에 매단 것답게: 화면을 넘기면 흔들리다 멎고, 기울이면 기운 쪽으로 기운다
+        c = await b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, locale="ko-KR", timezone_id="Asia/Seoul", service_workers="block")
+        pg, sway = await c.new_page(), "Math.abs(+document.getElementById('shelf').style.getPropertyValue('--sway'))"
+        tilt = "x => dispatchEvent(new DeviceMotionEvent('devicemotion', { accelerationIncludingGravity: { x, y: 8, z: 1 } }))"
+        await pg.goto(base + "/")
+        await pg.wait_for_timeout(1000)
+        await pg.evaluate("scrollBy(0, 300)")
+        await pg.wait_for_timeout(200)
+        a = [await pg.evaluate(sway)]
+        await pg.wait_for_timeout(2600)
+        a.append(await pg.evaluate(sway))
+        await pg.evaluate(tilt, 5)
+        await pg.wait_for_timeout(1800)
+        a.append(await pg.evaluate(sway))
+        back = {"넘기면 흔들리다 멎나": a[0] > .5 and a[1] == 0, "기울이면 기우나": a[2] > 5}
+        # 다시 올 때: 12월 23일에 알림을 받은 물건은 27일에 실이 나흘 짧아져 있고, 세일이 시작한 1월 1일에는 "9일 참기 성공"
+        await c.close()
+        c = await b.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR", timezone_id="Asia/Seoul", service_workers="block")
+        pg = await c.new_page()
+        await pg.clock.install(time=dt.datetime(2026, 12, 23, 0, tzinfo=dt.timezone.utc))
+        see = []
+        for n, day in enumerate((dt.datetime(2026, 12, 23, tzinfo=dt.timezone.utc), dt.datetime(2026, 12, 27, tzinfo=dt.timezone.utc), dt.datetime(2027, 1, 1, tzinfo=dt.timezone.utc))):
+            await pg.clock.set_system_time(day)
+            await pg.goto(f"{base}/?{n}")
+            await pg.clock.run_for(2500)
+            if not n:
+                await pg.evaluate(paste, "1. 갤럭시 워치9")
+                await pg.clock.run_for(1200)
+                await pg.wait_for_timeout(500)
+                await pg.clock.run_for(1200)
+                await pg.evaluate("document.getElementById('cal').click()")
+            see.append(await pg.evaluate("document.getElementById('bar').innerText + ' ' + document.querySelector('#tag .big').innerText"))
+        back["다시 열면 짧아져 있나"], back["참은 날을 세나"] = "4일 짧아졌어요" in see[1], see[2].count("참기 성공") == 2 and see[2].count("9일") == 2
+        bad += [f"다시 올 때: {k} {see}" for k, v in back.items() if not v]
         await b.close()
-    (ROOT / "data/phones.json").write_text(json.dumps({"pages": len(PAGES), "sizes": sums, "net": nets}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    (ROOT / "data/phones.json").write_text(json.dumps({"pages": len(PAGES), "sizes": sums, "net": nets, "back": back}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(f"화면 {len(SIZES)}가지 × 쪽 {len(PAGES)}가지 = {len(SIZES) * len(PAGES)}장면. 걸린 곳 {len(bad)}")
     print("\n".join(bad[:40]))
     return bool(bad)

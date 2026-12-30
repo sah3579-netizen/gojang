@@ -417,7 +417,7 @@ class Site:
 {f'''<section class="in week" id="week"><h2>AI 1위가 바뀌었어요</h2><p>지난번과 1위가 달라진 물건 {len(chg)}가지 가운데 {"곧 세일하는 셋이에요" if len(self.news()) == 3 and all(self.wait(x["s"]) <= LIM for x in self.news()) else "몇 가지예요"}.</p><ol class="rows">{"".join(self.fresh(x) for x in self.news())}</ol><div class="foot">{self.cite()}<p class="all"><a href="{self.u("/week/")}">이번 주에 달라진 것 다 보기</a></p></div></section>''' if chg else ""}
 {self.why()}
 <script id="data" type="application/json">{js(data)}</script>"""
-        self.page("/", f"{NAME}: AI가 추천한 물건, 지금 살까 며칠 참을까", f"챗GPT가 추천해 준 답을 붙여 넣으면 며칠 참으면 세일하는지 찾아 드려요. AI가 1위로 추천한 물건 {len(L)}가지 가운데 {most}가지가 {when.md(self.x + DAY * best)}에 세일해요.", body, js_=("send.js", "paste.js", "see.js", "card.js", "page.js", "home.js"), cls="home",
+        self.page("/", f"{NAME}: AI가 추천한 물건, 지금 살까 며칠 참을까", f"챗GPT가 추천해 준 답을 붙여 넣으면 며칠 참으면 세일하는지 찾아 드려요. AI가 1위로 추천한 물건 {len(L)}가지 가운데 {most}가지가 {when.md(self.x + DAY * best)}에 세일해요.", body, js_=("send.js", "paste.js", "see.js", "card.js", "page.js", "thread.js", "waits.js", "home.js"), cls="home",
                   ld={"@context": "https://schema.org", "@type": "WebSite", "name": NAME, "url": self.origin + "/", "description": "AI가 추천한 물건이 며칠 뒤에 세일하는지 찾아 주는 곳"})
 
     def told(self):
@@ -892,7 +892,7 @@ class Site:
         self.fonts()
         (DIST / "manifest.webmanifest").write_text(js({"name": NAME, "short_name": "곧 세일해요", "lang": "ko", "start_url": self.u("/"), "scope": self.u("/"), "display": "standalone", "background_color": "#ffffff", "theme_color": "#ffffff", "share_target": {"action": self.u("/"), "method": "POST", "enctype": "multipart/form-data", "params": {"title": "title", "text": "text"}}, "icons": [{"src": self.u(f"/icon-{n}.png"), "sizes": f"{n}x{n}", "type": "image/png", "purpose": "any maskable"} for n in (192, 512)]}), encoding="utf-8")
         # 인터넷이 끊겨도 열리게: 첫 화면과 거기 필요한 것만 미리 담고, 나머지는 열어 본 쪽만 담는다
-        keep = [self.u("/")] + [self.file(f) for f in ("style.css", "when.js", "notice.js", "send.js", "paste.js", "see.js", "card.js", "page.js", "home.js", "names.js")] + [self.u("/static/g500.woff2"), self.u("/static/g800.woff2"), self.u("/manifest.webmanifest")]
+        keep = [self.u("/")] + [self.file(f) for f in ("style.css", "when.js", "notice.js", "send.js", "paste.js", "see.js", "card.js", "page.js", "thread.js", "waits.js", "home.js", "names.js")] + [self.u("/static/g500.woff2"), self.u("/static/g800.woff2"), self.u("/manifest.webmanifest")]
         sw = (ROOT / "static/sw.js").read_text(encoding="utf-8").replace("__BASE__", self.u("/")).replace("__KEEP__", js(keep)).replace("__VER__", hashlib.sha1((js(keep) + str(self.x)).encode()).hexdigest()[:8])
         (DIST / "sw.js").write_text(sw, encoding="utf-8")
         (DIST / "static/sw.js").unlink()
