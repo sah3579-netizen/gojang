@@ -1,0 +1,135 @@
+id,name,group,questions,category,sale,search
+tv,TV,가전,electronics-tvs-best-general-2,products-electronics-tvs,,티비 텔레비전
+phone,스마트폰,휴대폰과 컴퓨터,smartphones-available-today-ko,products-electronics-phones,,휴대폰 핸드폰 갤럭시 아이폰
+laptop,노트북,휴대폰과 컴퓨터,electronics-computers-best-general,products-electronics-computers,,대학생 맥북 그램 갤럭시북
+suncream,선크림,화장품,sunscreens-ko,products-beauty-suncare,oliveyoung,자외선차단제
+sneakers,운동화,옷과 신발,sneakers-everyday-wear-ko,products-fashion-shoes,,스니커즈
+robot,로봇청소기,가전,home-vacuums-best-robot-vacuum,products-home-vacuums,,청소기
+earbuds,무선 이어폰,휴대폰과 컴퓨터,electronics-audio-best-general,products-electronics-audio,,에어팟 버즈
+stroller,유모차,아기와 반려동물,baby-strollers-best-strollers,products-baby-strollers,babyfair,
+padding,경량패딩,옷과 신발,fashion-outerwear-best-padding,products-fashion-outerwear,,패딩
+washer,세탁건조기,가전,home-appliances-major-best-washing-machine,products-home-appliances-major,,세탁기 건조기
+lip,립틴트,화장품,beauty-lip-best-general,products-beauty-lip,oliveyoung,틴트
+clothes,SPA 옷,옷과 신발,fashion-casual-transactional-general,products-fashion-casual,,기본 옷
+dryer,드라이기,가전,beauty-devices-best-hair-dryer,products-beauty-devices,,헤어드라이어
+dogfood,강아지 사료,아기와 반려동물,dog-food-brands-trusted-ko,products-pets-dog-food,kpet,사료
+wine,레드와인,먹을 것,food-wine-best-red-wine,products-food-wine,wine,와인
+tablet,태블릿,휴대폰과 컴퓨터,electronics-phones-best-general,products-electronics-phones,,아이패드 갤럭시탭
+running,러닝화,옷과 신발,sports-running-best-general,products-sports-running,,운동화
+mattress,매트리스,집과 부엌,mattresses-overall-ko,products-home-mattresses,,침대
+dish,식기세척기,가전,home-appliances-major-best-dishwasher,products-home-appliances-major,,식세기
+maskpack,마스크팩,화장품,beauty-masks-best-general,products-beauty-masks,oliveyoung,
+campchair,캠핑 의자,여행과 놀이,sports-camping-best-general-2,products-sports-camping,camping,캠핑
+watch,스마트워치,휴대폰과 컴퓨터,electronics-wearables-best-general,products-electronics-wearables,,애플워치 갤럭시워치
+coffee,커피머신,가전,home-coffee-machines-best-fully-automatic,products-home-coffee-machines,,전자동
+icecream,아이스크림,먹을 것,ice-cream-brands-ko,products-food-frozen,,
+phonev,가성비 스마트폰,휴대폰과 컴퓨터,electronics-phones-best-general-2,products-electronics-phones,,휴대폰 핸드폰 자급제
+foldable,폴더블폰,휴대폰과 컴퓨터,electronics-phones-best-general-5,products-electronics-phones,,접는 폰 폴드 플립
+tabletv,가성비 태블릿,휴대폰과 컴퓨터,electronics-phones-best-general-6,products-electronics-phones,,아이패드 갤럭시탭
+laptopv,가성비 노트북,휴대폰과 컴퓨터,budget-laptops-strong-performance-ko,products-electronics-computers,,저렴한
+laptopw,업무용 노트북,휴대폰과 컴퓨터,laptops-everyday-productivity-ko,products-electronics-computers,,사무용 직장인
+gaming,게이밍 노트북,휴대폰과 컴퓨터,electronics-computers-best-general-2,products-electronics-computers,,게임용
+aio,일체형 PC,휴대폰과 컴퓨터,electronics-computers-best-general-3,products-electronics-computers,,올인원 컴퓨터 아이맥
+monitor,사무용 모니터,휴대폰과 컴퓨터,electronics-tvs-best-general-3,products-electronics-tvs,,모니터
+monitorg,게이밍 모니터,휴대폰과 컴퓨터,electronics-gaming-best-general,products-electronics-gaming,,모니터
+headphone,헤드폰,휴대폰과 컴퓨터,noise-cancelling-headphones-available-ko,products-electronics-audio,,노이즈캔슬링 헤드셋
+soundbar,사운드바,휴대폰과 컴퓨터,soundbars-home-theater-setups-ko,products-electronics-speakers,,스피커
+band,스마트밴드,휴대폰과 컴퓨터,electronics-wearables-best-general-4,products-electronics-wearables,,미밴드
+projector,빔프로젝터,휴대폰과 컴퓨터,electronics-projectors-best-general,products-electronics-projectors,,프로젝터
+battery,보조배터리,휴대폰과 컴퓨터,power-banks-ko,products-electronics-power,,충전
+ssd,외장 SSD,휴대폰과 컴퓨터,reliable-external-ssds-hard-drives-ko,products-electronics-storage,,외장하드
+tvv,가성비 TV,가전,budget-tvs-great-performance-ko,products-electronics-tvs,,티비
+tvp,화질 좋은 TV,가전,tvs-picture-quality-ko,products-electronics-tvs,,올레드 OLED 티비
+standbyme,이동식 TV,가전,electronics-tvs-best-general-4,products-electronics-tvs,,스탠바이미 무빙스타일
+fridge,소형 냉장고,가전,home-appliances-major-best-refrigerator,products-home-appliances-major,,냉장고 자취
+kimchi,김치냉장고,가전,home-appliances-major-best-kimchi-refrigerator,products-home-appliances-major,,딤채
+aircon,에어컨,가전,home-appliances-major-transactional-air-conditioner,products-home-appliances-major,,벽걸이
+airwin,창문형 에어컨,가전,home-air-best-portable,products-home-air,,에어컨
+airpure,공기청정기,가전,home-air-best-large-space,products-home-air,,공청기
+airpurev,가성비 공기청정기,가전,air-purifiers-offer-value-money-ko,products-home-air,,공청기
+dehumid,제습기,가전,home-air-best-humidity,products-home-air,,장마
+styler,의류관리기,가전,home-appliances-major-best-clothing-care,products-home-appliances-major,,스타일러 에어드레서
+vacuum,무선청소기,가전,home-vacuums-best-cordless-stick,products-home-vacuums,,청소기
+vacuuml,가벼운 청소기,가전,home-vacuums-best-cordless-stick-2,products-home-vacuums,,무선청소기
+wetvac,물걸레 청소기,가전,home-vacuums-best-wet-dry-mop,products-home-vacuums,,청소기
+fryer,에어프라이어,가전,home-appliances-small-best-air-fryer,products-home-appliances-small,,
+induction,인덕션,가전,home-appliances-major-best-induction,products-home-appliances-major,,전기레인지
+rice,밥솥,가전,home-appliances-small-best-rice-cooker,products-home-appliances-small,,전기밥솥 쿠쿠 쿠첸
+waterpur,정수기,가전,home-water-purifiers-best-general-3,products-home-water-purifiers,,
+massage,안마의자,가전,health-massage-best-massage-chair,products-health-massage,,
+hstyler,멀티 스타일러,가전,beauty-devices-best-general,products-beauty-devices,,에어랩
+curler,고데기,가전,beauty-devices-best-hair-iron,products-beauty-devices,,
+shaver,전기면도기,가전,beauty-grooming-best-electric-shaver,products-beauty-grooming,,면도기
+chair,사무용 의자,집과 부엌,home-furniture-best-office-chair,products-home-furniture,,컴퓨터 의자
+desk,책상,집과 부엌,height-adjustable-desks,products-home-furniture,,모션데스크
+kdesk,초등학생 책상,집과 부엌,desks-elementary-school-kids,products-home-furniture,,학생 책상
+mattressv,가성비 매트리스,집과 부엌,affordable-mattresses-ko,products-home-mattresses,,침대
+famb,패밀리 침대,집과 부엌,home-furniture-best-bed-mattress-2,products-home-furniture,,침대
+sofa,소파,집과 부엌,home-furniture-best-sofa,products-home-furniture,,쇼파
+sofabed,소파베드,집과 부엌,sofa-beds-for-guests,products-home-furniture,,소파
+table,식탁,집과 부엌,home-furniture-best-dining-table,products-home-furniture,,
+furniture,가성비 가구,집과 부엌,furniture-brands-offer-value-money-ko,products-home-furniture,,가구
+curtain,암막 커튼,집과 부엌,home-decor-best-curtain,products-home-decor,,커튼
+pan,프라이팬,집과 부엌,home-cookware-best-frying-pan-2,products-home-cookware,,후라이팬
+tumbler,텀블러,집과 부엌,home-tableware-best-tumbler,products-home-tableware,,스탠리
+suncreamv,가성비 선크림,화장품,sunscreens-offer-value-money-ko,products-beauty-suncare,oliveyoung,자외선차단제
+sunstick,선스틱,화장품,beauty-suncare-best-sun-stick,products-beauty-suncare,oliveyoung,선크림
+cushion,쿠션 팩트,화장품,beauty-base-makeup-best-general-2,products-beauty-base-makeup,oliveyoung,쿠션
+lipbalm,립밤,화장품,beauty-lip-best-general-3,products-beauty-lip,,
+toner,토너,화장품,beauty-toner-best-general-3,products-beauty-toner,oliveyoung,스킨
+tonerpad,토너 패드,화장품,beauty-toner-best-general-4,products-beauty-toner,oliveyoung,패드
+vitc,비타민C 세럼,화장품,beauty-serum-best-general,products-beauty-serum,oliveyoung,세럼
+serumv,수분 세럼,화장품,beauty-serum-transactional-general,products-beauty-serum,oliveyoung,앰플
+cream,수분크림,화장품,beauty-moisturizer-best-general,products-beauty-moisturizer,oliveyoung,
+winterc,고보습 크림,화장품,beauty-moisturizer-best-general-4,products-beauty-moisturizer,oliveyoung,
+cleanser,클렌징폼,화장품,beauty-cleansing-best-general-2,products-beauty-cleansing,oliveyoung,폼클렌징
+cleanoil,클렌징 오일,화장품,beauty-cleansing-best-general,products-beauty-cleansing,oliveyoung,
+shampoo,향 좋은 샴푸,화장품,beauty-haircare-best-general,products-beauty-haircare,oliveyoung,샴푸
+hairloss,탈모 샴푸,화장품,beauty-scalp-best-general,products-beauty-scalp,oliveyoung,샴푸
+treatment,트리트먼트,화장품,beauty-haircare-best-treatment-pack-2,products-beauty-haircare,oliveyoung,
+haircolor,염색약,화장품,beauty-haircare-best-hair-dye,products-beauty-haircare,oliveyoung,
+bodylotion,바디로션,화장품,everyday-body-lotion-brands-ko,products-beauty-body-lotion,oliveyoung,
+bodywash,바디워시,화장품,beauty-bath-best-body-wash,products-beauty-bath,oliveyoung,
+allinone,남자 올인원,화장품,beauty-mens-best-general-2,products-beauty-mens,oliveyoung,
+multivit,종합비타민,화장품,health-vitamins-best-multivitamin-2,products-health-vitamins,,영양제
+probiotic,유산균,화장품,health-vitamins-best-probiotics,products-health-vitamins,,영양제
+heavypad,헤비 패딩,옷과 신발,fashion-outerwear-best-general-2,products-fashion-outerwear,,패딩
+windbreak,바람막이,옷과 신발,fashion-outerwear-best-windbreaker,products-fashion-outerwear,,
+coat,울코트,옷과 신발,fashion-outerwear-best-coat,products-fashion-outerwear,,코트
+thermal,발열내의,옷과 신발,fashion-underwear-best-thermal-underwear,products-fashion-underwear,,히트텍 내복
+thinthermal,얇은 발열내의,옷과 신발,thin-thermal-underwear-under-shirts,products-fashion-thermals,,히트텍
+basics,기본 옷,옷과 신발,basics-brands-offer-great-quality-affordable-prices-ko,products-fashion-underwear,,베이직
+sweat,맨투맨,옷과 신발,fashion-casual-best-general-5,products-fashion-casual,,후드티
+tee,무지 반팔티,옷과 신발,fashion-underwear-transactional-cotton-basics,products-fashion-underwear,,티셔츠
+knit,니트,옷과 신발,knitwear-sweater-brands,products-fashion-knitwear,,스웨터
+linen,린넨 셔츠,옷과 신발,fashion-casual-best-general-6,products-fashion-casual,,셔츠
+jeans,청바지,옷과 신발,jeans-offer-quality-price-ko,products-fashion-denim,,데님
+domestic,도메스틱 브랜드,옷과 신발,fashion-best-general,products-fashion,,무신사
+men20,20대 남자 옷,옷과 신발,fashion-casual-best-general,products-fashion-casual,,캐주얼
+kids,아동복,옷과 신발,kids-clothing-brands-offer-value-money-ko,products-baby-clothing,,키즈
+sneakersv,가성비 운동화,옷과 신발,sneakers-offer-value-money-ko,products-fashion-shoes,,스니커즈
+runningv,가성비 러닝화,옷과 신발,running-shoes-offer-value-money-ko,products-sports-running,,운동화
+walking,워킹화,옷과 신발,fashion-shoes-best-running-shoes,products-fashion-shoes,,운동화
+football,축구화,옷과 신발,sports-team-best-general,products-sports-team,,
+sportswear,운동복,옷과 신발,activewear-brands-offer-quality-price-ko,products-fashion-activewear,,트레이닝복
+runwear,러닝복,옷과 신발,fashion-activewear-transactional-running-wear,products-fashion-activewear,,운동복
+leggings,레깅스,옷과 신발,fashion-activewear-best-leggings,products-fashion-activewear,,요가복
+drawers,드로즈,옷과 신발,fashion-underwear-best-mens-drawers,products-fashion-underwear,,속옷
+backpack,백팩,옷과 신발,fashion-bags-best-backpack,products-fashion-bags,,가방 책가방
+golfwear,골프웨어,옷과 신발,fashion-golfwear-transactional-general,products-fashion-golfwear,,골프
+strollerl,휴대용 유모차,아기와 반려동물,lightweight-strollers-travel-ko,products-baby-strollers,babyfair,유모차
+carseat,카시트,아기와 반려동물,baby-strollers-best-car-seats,products-baby-strollers,babyfair,
+formula,분유,아기와 반려동물,baby-formula-best-general-2,products-baby-formula,,
+diaper,기저귀,아기와 반려동물,diaper-brands-overall-ko,products-baby-diapering,babyfair,
+wipes,아기 물티슈,아기와 반려동물,baby-diapering-best-thick-wipes,products-baby-diapering,babyfair,물티슈
+crib,아기침대,아기와 반려동물,baby-nursery-best-baby-crib-2,products-baby-nursery,babyfair,
+playmat,놀이방 매트,아기와 반려동물,baby-nursery-best-play-mat,products-baby-nursery,babyfair,
+bottle,젖병,아기와 반려동물,baby-feeding-best-baby-bottle,products-baby-feeding,babyfair,
+babylotion,아기 로션,아기와 반려동물,baby-care-transactional-baby-lotion-2,products-baby-care,babyfair,
+catfood,고양이 사료,아기와 반려동물,cat-food-brands-trusted-ko,products-pets-cat-food,catfesta,사료
+litter,고양이 모래,아기와 반려동물,cat-litters-odor-control-ko,products-pets-beds,catfesta,모래
+cattower,캣타워,아기와 반려동물,pets-beds-best-pet-house-2,products-pets-beds,catfesta,
+wineg,선물용 와인,먹을 것,food-wine-best-wine-gift,products-food-wine,wine,와인
+winev,가성비 와인,먹을 것,budget-friendly-wines-ko,products-food-wine,wine,와인
+tent,텐트,여행과 놀이,sports-camping-best-general,products-sports-camping,camping,캠핑
+campgear,캠핑 장비,여행과 놀이,budget-friendly-camping-gear-brands-ko,products-sports-camping,camping,캠핑

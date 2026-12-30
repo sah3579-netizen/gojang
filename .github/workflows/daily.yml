@@ -1,0 +1,61 @@
+name: 날마다 새로 만들기
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "37 15 * * *"      # 밤 0시 37분(한국). 오늘 날짜로 다시 만들고, GenRank.com에 새 주가 나왔으면 받는다
+    - cron: "12 18 * * *"      # 깃허브가 예약을 늦추거나 빠뜨리는 날이 있어 새벽 3시 12분과
+    - cron: "42 20 * * *"      # 5시 42분에 한 번씩 더 본다. 그날 것이 이미 올라가 있으면 바로 끝난다
+  push:
+    branches: [main]
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency: { group: pages, cancel-in-progress: false }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs: { done: "${{ steps.look.outputs.done }}" }
+    env: { SITE: "https://${{ github.repository_owner }}.github.io" }
+    steps:
+      - name: 오늘 것이 벌써 올라가 있나
+        id: look
+        if: github.event_name == 'schedule'
+        run: |
+          if curl -fsSL --max-time 30 "$SITE/${GITHUB_REPOSITORY#*/}/?$GITHUB_RUN_ID" | grep -q "BUILT=\"$(TZ=Asia/Seoul date +%F)\""; then
+            echo "done=yes" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.look.outputs.done != 'yes'
+        uses: actions/checkout@v4
+      - if: steps.look.outputs.done != 'yes'
+        uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - if: steps.look.outputs.done != 'yes'
+        run: pip install -q pillow fonttools brotli
+      - name: GenRank.com에서 새 주 받기 (못 받으면 지난 자료 그대로)
+        if: steps.look.outputs.done != 'yes'
+        env: { GENRANK_API_KEY: "${{ secrets.GENRANK_API_KEY }}" }
+        run: |
+          python3 fetch_week.py || true
+      - name: 받은 자료 남기기
+        if: steps.look.outputs.done != 'yes'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/week.json data/said.json data/paste.json 2>/dev/null || true
+          git diff --cached --quiet || (git commit -qm "새 주 자료" && git pull -q --rebase -X theirs && git push -q)
+      - if: steps.look.outputs.done != 'yes'
+        run: python3 -m unittest discover -s tests
+      - if: steps.look.outputs.done != 'yes'
+        run: python3 build.py --origin "$SITE/${GITHUB_REPOSITORY#*/}"
+      - if: steps.look.outputs.done != 'yes'
+        uses: actions/upload-pages-artifact@v3
+        with: { path: dist }
+  deploy:
+    needs: build
+    if: needs.build.outputs.done != 'yes'
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: "${{ steps.d.outputs.page_url }}" }
+    steps:
+      - { id: d, uses: actions/deploy-pages@v4 }

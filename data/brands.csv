@@ -1,0 +1,32 @@
+sale,words
+galaxybook,갤럭시 ?북
+samsung,삼성(?! ?노트)|samsung(?! notes)|갤럭시|비스포크|bespoke|z ?폴드|z ?플립|^hw-[qs]\d
+gram,lg ?그램|lg ?gram|lg전자 ?그램|^그램 ?(?:\d\d|프로|스타일|pro)
+lg,^lg(?! ?(?:생활|생건|유플|화학|h&h|헬로))|엘지전자|^be[if]3|스탠바이미
+mifan,샤오미|xiaomi|미 ?밴드|레드미|redmi
+apple,맥북|macbook|아이패드|ipad|아이맥(?!스)|imac|맥 ?미니|mac ?mini
+=apple,에어팟|airpods|애플 ?워치|apple ?watch|애플 ?펜슬|아이폰 ?(?:\d|프로|에어|듀오|se)|iphone ?(?:\d|pro|air|duo|se)
+=carrier,캐리어 ?(?:에어컨|클라윈드|냉장고|김치|제습기|인버터|벽걸이|창문형|이동식|\(carrier|[a-z]+-?\d|\d+ ?l)|클라윈드
+dyson,다이슨|dyson
+uniqlo,유니클로|히트텍|에어리즘
+musinsa,무신사 ?(?:스탠|우먼|키즈)|힛탠다드|무탠다드|musinsa standard
+topten,탑텐|topten|온에어
+zara,^자라(?!라|나|다|기|서|요|면|게|날|도록)|zara
+hm,h&m
+nike,나이키|nike|조던
+adidas,아디다스|adidas
+newbalance,뉴발란스|new balance
+baskin,배스킨라빈스|엄마는 외계인
+hanssem,한샘
+ikea,이케아|ikea|nykil|saltsj
+jejuair,제주항공
+jinair,진에어
+airbusan,에어부산
+oliveyoung,라운드랩|토리든|아누아|메디힐|구달|넘버즈인|닥터지|에스트라|마녀공장|클리오|페리페라|롬앤|비플레인|닥터자르트|라로슈포제|세타필|아벤느|피지오겔|일리윤|어노브|^려 |닥터포헤어|라보에이치|웰라쥬|달바|아이소이|바이오더마|유세린|더마토리|스킨푸드|이니스프리|에뛰드|토니모리|릴리바이레드|웨이크메이크|컬러그램|브링그린|바이오힐|코스알엑스|조선미녀|스킨1004|이즈앤트리|아비브|파티온|센텔리안|아로마티카|모로칸오일|미쟝센|로레알 ?파리|메이블린|에스쁘아|투쿨포스쿨|홀리카홀리카|데이지크|딘토|무지개맨션|락토핏|덴프스|비비랩|오쏘몰|푸드올로지|뉴트리원|고려은단|센트룸
+ohouse,^오늘의 ?집
+coupang,^코멧|comet home|^탐사 |^곰곰
+ssgday,^노브랜드
+!oliveyoung,eltamd|supergoop|식물나라|더페이스샵|다이소|러쉬|lush|템버린즈|body shop|시세이도 에어리|더마팩토리|coterie|아쿠아비어
+!wine,costco|코스트코|홈플러스|롯데마트|gs25|^cu
+!camping,알리익스프레스|aliexpress|decathlon|데카트론|탐사
+!babyfair,coterie|healthybaby|^당근|중고나라|^쿠팡|테무

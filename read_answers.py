@@ -1,38 +1,27 @@
-"""AI 답 원문에서 두 가지 말만 찾는다: '안정적'이라는 말과, 추천한 서비스의 고장 이야기.
+"""AI 답 원문에서 하나만 센다: 언제 세일하는지 말해 준 답이 몇 개인가. fetch_week.py가 새 주를 받을 때 부른다.
 
-    GENRANK_API_KEY=... python3 read_answers.py
-
-답 전문은 저장하지 않는다. 남기는 것은 답의 수, 그 말이 나온 답의 수, 서비스 이름이 든 짧은 한 문장뿐이다.
-한 번 센 주는 다시 받지 않는다(data/said.json).
+네 칸으로 센다.
+  word   세일이나 할인이라는 말이 한 번이라도 나온 답
+  when   "11월 블랙프라이데이 때", "신학기 행사 때"처럼 언제쯤인지라도 말한 답
+  start  "1월 1일부터"처럼 며칠에 하는지 말한 답
+  end    "1월 1일까지"처럼 지금 하는 할인이 며칠까지인지만 말한 답
+답 전문은 저장하지 않고, when에 든 문장만 사람이 읽어 확인할 수 있게 짧게 남긴다.
 """
-import csv
-import datetime as dt
 import json
 import pathlib
 import re
-import sys
-
-import genrank_api as api
 
 ROOT = pathlib.Path(__file__).parent
 OUT = ROOT / "data" / "said.json"
-RULE = 2
-# 고장 이야기로 치는 말. 장애인, 선택 장애, 장애 접수 기능, 답변 약속 시간(SLA)은 추천한 서비스의 고장이 아니다
-OUTAGE = re.compile(r"장애|먹통|다운 ?타임|다운(?:되|됐|이 잦)|서버 ?(?:다운|오류|문제|불안)|접속 ?(?:불|이 안|장애|오류)|서비스 ?중단|중단(?:된 적|되는 일|되곤)|가동률|업타임|상태 ?페이지|\buptime\b|\bdowntime\b|\boutages?\b|멈(?:추|춤|췄)|(?:서비스|서버|접속)[이가]? ?불안정", re.I)
-NOT = re.compile(r"장애(?:인|우|물| ?(?:학생|아동|를 가진|가 있는 (?:사람|분)|유형|등급))|(?:선택|결정) ?장애|장애 ?(?:대응|관리|접수|처리|추적|알림|및 인시던트|·|보고|티켓)|인시던트|직접 ?호스팅|멈추지 않|멈춤 없")
-# 고장까지는 아닌 불편. 화면에는 안 쓰고 사람이 읽어 보려고 남긴다
-ROUGH = re.compile(r"오류가 (?:잦|발생|나|날|생)|에러|버그|끊(?:기|김|겨)(?! ?없)|느려|느릴|느리|지연|\b렉")
-STABLE = re.compile(r"안정적|안정성|안정된")
-SAFE_KO = set("챗GPT 클로드 제미나이 퍼플렉시티 코파일럿 뤼튼 노션 슬랙 트렐로 아사나 클릭업 지라 컨플루언스 피그마 캔바 채널톡 재피어 젠데스크 프레시데스크 네이버웍스 카카오워크 다우오피스 하이웍스 아임웹 웹플로우 스퀘어스페이스 쇼피파이 프레이머 호스팅어 헤이젠 디스크립트 일레븐랩스 신세시아 허브스팟 인터콤 두레이".split())
-
-
-def finder():
-    """서비스마다, 글 속에서 그 이름을 찾는 식. 한 글자나 흔한 말(줌, 미로, 커서)은 영어 이름으로만."""
-    out = []
-    for r in csv.DictReader((ROOT / "data/services.csv").read_text(encoding="utf-8").splitlines()):
-        pats = [r"(?<![A-Za-z])" + re.escape(r["en"]) + r"(?![A-Za-z])"] + ([re.escape(r["name"])] if r["name"] in SAFE_KO else [])
-        out.append((r["id"], re.compile("|".join(pats), re.I)))
-    return out
+KEYS = ("answers", "word", "when", "start", "end")
+SALE = re.compile(r"세일(?!즈)|할인|특가|블랙 ?프라이데이|(?<![가-힣])블프|삼세페|감사제|빅스마일데이|십일절|쓱데이|기획전|프로모션")
+# 언제인지: 달, 철, 명절, 이름 있는 세일
+WHEN = re.compile(r"(?<!\d)(?:1[0-2]|[1-9]) ?월|연말|연초|새해|신년|설 ?(?:날|연휴|명절)|추석|명절|신학기|블랙 ?프라이데이|(?<![가-힣])블프|사이버 ?먼데이|크리스마스|(?:봄|여름|가을|겨울)(?:철)? ?(?:정기 ?)?세일|시즌 ?오프|올영세일|감사제|삼세페|빅스마일데이|십일절|쓱데이|코리아 ?세일 ?페스타")
+DATE = re.compile(r"(?<!\d)(?:1[0-2]|[1-9]) ?월 ?\d{1,2} ?일|(?<![\d/.])(?:1[0-2]|[1-9])/(?:[12]?\d|3[01])(?= ?(?:부터|까지|~|에 |\(|세일|할인|행사|특가))")
+UNTIL = re.compile(r"(?:일|\d) ?(?:\([월화수목금토일]\) ?)?까지|마감|종료")
+FROM = re.compile(r"부터|시작|~|열려|열리|열립|오픈")
+# "2026년 12월 26일 확인 기준"은 값을 본 날이지 세일 날이 아니다
+ASOF = re.compile(r"(?:\d{4} ?년 ?)?\d{1,2} ?월(?: ?\d{1,2} ?일)?[^.,]{0,8}기준")
 
 
 def clean(s):
@@ -41,72 +30,56 @@ def clean(s):
     return re.sub(r"\s+", " ", s).strip(" -·:•\t")
 
 
-def lines(text):
+def sentences(text):
     for para in text.splitlines():
         for s in re.split(r"(?<=[.!?])\s+", para):
             s = clean(s)
-            if 6 <= len(s) <= 220:
+            if 4 <= len(s) <= 400 and not s.startswith("["):      # "[12월 특가] 무슨 부츠" 같은 상품 제목은 AI가 한 말이 아니다
                 yield s
 
 
-def read(res, find):
-    """질문 하나의 한 주 답 여섯 개쯤 → [답 수, 고장을 말한 답, 안정적이라고 한 답], 문장들"""
-    n = k = m = 0
-    got = []
-    name = {x["model_id"]: x["name"] for x in res["models"]}
-    for r in res["responses"]:
+def read(res):
+    """질문 하나의 이번 주 답들 → 센 수, AI마다 센 수, 남길 문장들"""
+    name = {m["model_id"]: m["name"] for m in res["models"]}
+    c, by, kept = dict.fromkeys(KEYS, 0), {}, []
+    for r in res.get("responses") or []:
         t = r.get("response_text") or ""
         if r.get("status") != "ok" or not t:
             continue
-        n += 1
-        said = list(lines(t))
-        k += any(talks(s) for s in said)
-        m += bool(STABLE.search(t))
-        for s in said:
-            kind = "outage" if talks(s) else "feature" if OUTAGE.search(s) else "stable" if STABLE.search(s) else "rough" if ROUGH.search(s) else None
-            if kind:
-                got.append({"k": kind, "ai": name.get(r["model_id"], r["model_id"]), "w": r["week_start"], "ids": [i for i, p in find if p.search(s)], "t": s[:160]})
-    return [n, k, m], got
+        L = [s for s in sentences(t) if SALE.search(s)]
+        nth = c["answers"]
+        W = [(s, ASOF.sub("", s)) for s in L]
+        W = [(s, "date" if DATE.search(x) else "when") for s, x in W if WHEN.search(x)]
+        W = [(s, "end" if k == "date" and UNTIL.search(s) and not FROM.search(s) else "start" if k == "date" else k) for s, k in W]
+        kinds = {k for _, k in W}
+        one = (1, bool(L), bool(W), "start" in kinds, "end" in kinds and "start" not in kinds)
+        a = by.setdefault(name.get(r["model_id"], r["model_id"]), [0] * 5)
+        for i, k in enumerate(KEYS):
+            c[k] += one[i]
+            a[i] += one[i]
+        kept += [{"ai": name.get(r["model_id"], r["model_id"]), "k": k, "t": s[:200], "n": nth} for s, k in sorted(W, key=lambda w: w[1] == "when")[:2]]
+    return c, by, kept
 
 
-def talks(line):
-    """추천한 서비스의 고장을 말하는 문장인가. 고장 접수 기능이나 '선택 장애' 같은 말은 아니다."""
-    return bool(OUTAGE.search(line)) and not NOT.search(line)
-
-
-def save(weeks):
-    OUT.write_text(json.dumps({"weeks": weeks}, ensure_ascii=False, separators=(",", ":")).replace('{"q":"', '\n{"q":"') + "\n", encoding="utf-8")
-
-
-def main():
-    slugs = [q for c in json.loads((ROOT / "data/categories.json").read_text(encoding="utf-8")) for q in c["questions"]]
-    old = json.loads(OUT.read_text(encoding="utf-8"))["weeks"] if OUT.exists() else {}
-    last = dt.date.fromisoformat(api.latest_week())
-    want = [(last - dt.timedelta(days=7 * i)).isoformat() for i in range(4)]
-    weeks = {w: old[w] for w in want if w in old}
-    find = finder()
-    for w in want:
-        have = weeks.get(w, {})
-        have = have if have.get("rule") == RULE else {"rule": RULE, "q": {}, "lines": []}      # 찾는 말이 바뀌었으면 그 주를 다시 읽는다
-        left = [s for s in slugs if s not in have["q"]]
-        if not left:
+def save(got, week, items=()):
+    """items에 든 질문은 하나씩 센 수도 남긴다"""
+    old = json.loads(OUT.read_text(encoding="utf-8")) if OUT.exists() else {}
+    before = [b for b in old.get("before", []) + ([dict(week=old["week"], **old["sum"])] if old.get("sum") else []) if b["week"] != week][-12:]
+    out = {"week": week, "asked": 0, "sum": dict.fromkeys(KEYS, 0), "ai": {}, "q": {}, "before": before, "lines": []}
+    for s, r in got.items():
+        c, by, kept = read(r)
+        if not c["answers"]:
             continue
-        new = api.questions(left) if w == want[0] else {}      # 가장 새 주는 질문 50개를 한 번에 준다
-        for s in left:
-            res = new.get(s)
-            if not res or res["week_start"] != w:
-                res = api.question(s, w)
-            c, got = read(res, find)
-            have["q"][s] = c
-            have["lines"] += [{"q": s, **g} for g in got]
-        weeks[w] = have
-        save({k: weeks[k] for k in want if k in weeks})        # 한 주를 다 읽을 때마다 남긴다
-        print(w, [sum(x[i] for x in have["q"].values()) for i in range(3)])
-
-
-if __name__ == "__main__":
-    try:
-        main()
-    except api.GenRankError as e:
-        print("::warning::AI 답을 못 받았어요:", e)
-        sys.exit(3)
+        out["asked"] += 1
+        kept = [dict(k, n=k["n"] + out["sum"]["answers"]) for k in kept]      # 모든 답 가운데 몇째 답인지
+        if s in items:
+            out["q"][s] = [c[k] for k in KEYS]
+        for k in KEYS:
+            out["sum"][k] += c[k]
+        for n, v in by.items():
+            out["ai"][n] = [a + b for a, b in zip(out["ai"].get(n, [0] * 5), v)]
+        out["lines"] += [{"q": s, "ask": r["question"]["text"], **k} for k in kept]
+    out["lines"].sort(key=lambda x: x["k"] == "when")
+    OUT.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")).replace('{"q":"', '\n{"q":"') + "\n", encoding="utf-8")
+    print(week, out["asked"], "질문", out["sum"])
+    return out

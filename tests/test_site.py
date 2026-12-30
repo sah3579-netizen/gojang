@@ -1,405 +1,214 @@
-"""python3 -m unittest discover -s tests"""
+"""만든 사이트가 약속을 지키는지: 링크, 출처, 날짜 말, 자료 표."""
+import csv
 import datetime as dt
 import html
 import json
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 import unittest
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent
+ROOT = pathlib.Path(__file__).parent.parent
 sys.path.insert(0, str(ROOT))
-import build  # noqa: E402
-import month  # noqa: E402
+import build
+import guess
+import when
 
-DIST = ROOT / "dist"
-SAMPLE = not (ROOT / "data/incidents.json").exists()
-FILES = ("week.sample.json", "incidents.sample.json") if SAMPLE else ("week.json", "incidents.json")
-
-
-def rec(*spans, since="2026-11-01T00:00Z", read="2026-12-29T02:30Z"):
-    return {"since": since, "read": read, "ok": True, "how": "", "from": "", "items": [[str(i), a, b, "t", ""] for i, (a, b) in enumerate(spans)]}
+T = dt.date(2026, 12, 29)
 
 
-class Hours(unittest.TestCase):
-    """점 하나는 한국 시각의 한 시간. 창은 11월 29일 0시부터 12월 29일 0시까지."""
-    w = build.Window("2026-12-29 11:30")
+class Dates(unittest.TestCase):
+    def test_table(self):
+        """날짜 표: 세일이 모두 있고, 시작이 끝보다 앞이고, 출처와 확인한 날이 있다"""
+        sales = {r["id"] for r in build.rows("sales.csv")}
+        for r in build.rows("dates.csv"):
+            self.assertIn(r["sale"], sales)
+            self.assertTrue(r["source"].startswith("http"), r)
+            self.assertTrue(guess.day(r["checked"]))
+            if r["end"]:
+                self.assertLessEqual(guess.day(r["start"]), guess.day(r["end"]), r)
+                self.assertLess((guess.day(r["end"]) - guess.day(r["start"])).days, 100, r)
+            if r["state"] == "알림":
+                self.assertGreaterEqual(guess.day(r["end"]) or guess.day(r["start"]) + dt.timedelta(90), guess.day(r["checked"]), "알림은 앞날에만 " + str(r))
 
-    def hours(self, *spans, **k):
-        return build.read_record(rec(*spans, **k), self.w)
+    def test_rules(self):
+        d = dt.date
+        self.assertEqual(guess.by_date(d(2026, 3, 1)), d(2027, 3, 1))
+        self.assertEqual(guess.by_weekday(d(2026, 5, 29)), d(2027, 5, 28))          # 금요일은 금요일로
+        self.assertEqual(guess.by_date(d(2028, 2, 29)), d(2029, 2, 28))
+        L = [(d(2024, 5, 31), d(2024, 6, 6), "", ""), (d(2025, 5, 30), d(2025, 6, 5), "", ""), (d(2026, 5, 29), d(2026, 6, 4), "", "")]
+        self.assertEqual(guess.ahead(L, T), [(d(2027, 5, 28), d(2027, 6, 3), "쯤", 0)])
 
-    def test_window(self):
-        self.assertEqual((self.w.days[0], self.w.days[-1]), (dt.date(2026, 11, 29), dt.date(2026, 12, 28)))
-        self.assertEqual(self.w.label, "11월 29일~12월 28일")
+    def test_told_beats_guess(self):
+        """회사가 알린 날이 있으면 어림을 섞지 않는다"""
+        P = [p for p in guess.calendar(T)["samsung"] if p[2] != "지남"]
+        self.assertEqual([(str(p[0]), str(p[1]), p[2]) for p in P], [("2027-01-01", "2027-02-15", "알림")])
 
-    def test_one_minute_lights_one_dot(self):
-        self.assertEqual(self.hours(("2026-12-01T03:10Z", "2026-12-01T03:11Z"))["hours"], 1)
-        self.assertEqual(self.hours(("2026-12-01T03:59Z", "2026-12-01T04:01Z"))["hours"], 2)
+    def test_about_is_earned(self):
+        """'쯤'은 지난 자료로 시험해 열에 일곱 넘게 나흘 안에 든 말이다"""
+        S = [x for x in guess.score() if x[5]]
+        self.assertGreater(len(S), 10)
+        self.assertGreater(sum(x[4] <= guess.NEAR for x in S) / len(S), .7)
 
-    def test_overlap_counts_once(self):
-        r = self.hours(("2026-12-01T03:00Z", "2026-12-01T06:00Z"), ("2026-12-01T05:00Z", "2026-12-01T07:00Z"))
-        self.assertEqual(r["hours"], 4)
-
-    def test_edges_are_cut(self):
-        r = self.hours(("2026-11-20T00:00Z", "2026-11-28T17:00Z"), ("2026-12-28T13:00Z", None))
-        self.assertEqual(sorted(r["cells"]), [0, 1, 718, 719])
-
-    def test_workday(self):
-        # 월요일 낮 10시(한국)는 일하는 시간, 토요일과 성탄절 낮은 아니다
-        self.assertEqual(self.hours(("2026-12-07T01:00Z", "2026-12-07T02:00Z"))["work"], 1)
-        self.assertEqual(self.hours(("2026-12-05T01:00Z", "2026-12-05T02:00Z"), ("2026-12-25T01:00Z", "2026-12-25T02:00Z"))["work"], 0)
-
-    def test_too_little_known_is_not_counted(self):
-        self.assertIsNone(self.hours(since="2026-12-20T00:00Z"))
-        self.assertFalse(self.hours(since="2026-12-10T00:00Z")["full"])
-        self.assertTrue(self.hours(since="2026-12-01T00:00Z")["full"])
-        self.assertIsNone(build.read_record({"since": None, "items": []}, self.w))
-        self.assertIsNone(self.hours(read="2026-12-20T00:00Z"))
-
-    def test_open_incident_ends_where_reading_ended(self):
-        self.assertEqual(self.hours(("2026-12-27T03:00Z", None), read="2026-12-27T06:00Z")["hours"], 3)
-
-    def test_the_30_days_before(self):
-        r = self.hours(("2026-11-10T00:00Z", "2026-11-10T05:00Z"), ("2026-11-28T14:00Z", "2026-11-28T16:00Z"), since="2026-10-01T00:00Z")
-        self.assertEqual((r["hours"], r["before"]), (1, 6))
-        self.assertIsNone(self.hours(since="2026-11-20T00:00Z")["before"])
-
-    def test_without_the_longest(self):
-        r = self.hours(("2026-12-01T00:00Z", "2026-12-04T00:00Z"), ("2026-12-03T23:00Z", "2026-12-04T02:00Z"))
-        self.assertEqual((r["hours"], r["top"], r["rest"]), (74, 72, 3))
-
-    def test_kind(self):
-        for t, k in (("Users unable to log in", "로그인"), ("Elevated errors on Claude Opus", "AI 답변"), ("Zoom Phone call quality", "통화와 회의"), ("Some plugin API calls are failing", "개발자 기능"), ("Kling video generations failing", "그림과 영상 만들기"),
-                     ("Slower response in some helpdesks", "느려짐"), ("Email notifications delayed", "메일과 알림"), ("Something odd", "그 밖")):
-            self.assertEqual(build.kind(t), k, t)
-
-
-class Merge(unittest.TestCase):
-    w = build.Window("2026-12-29 11:30")
-
-    def make(self, names, records):
-        week = {"categories": {"a": {"questions": [{"slug": "q", "text": "t", "answers": 24, "names": [{"slug": s, "name": n, "n": k} for s, n, k in names]}]}}}
-        services = [{"id": i, "name": i, "en": i, "match": m, "record": r} for i, m, r in (("one", "One|One Pro", "r1"), ("two", "Two (둘)", "r2"), ("none", "None", ""))]
-        return build.merge([{"key": "a", "name": "품목", "genrank": ["x"], "questions": ["q"]}], week, services, [{"id": "r1"}, {"id": "r2"}], {"records": records}, self.w)[0]
-
-    def test_no_record_is_never_zero_hours(self):
-        c = self.make([("n", "None", 9), ("t", "Two (둘)", 3)], {"r2": rec()})
-        self.assertIsNone(c["rows"][0]["s"]["rec"])
-        self.assertIn("아직 못 붙였어요", build.facts(c)[0]["t"])
-
-    def test_same_answer_not_counted_twice(self):
-        # 한 답이 'One'과 'One Pro'를 함께 불러도 한 번으로 친다
-        c = self.make([("o", "One", 9), ("p", "One Pro", 4)], {"r1": rec()})
-        self.assertEqual(c["rows"][0]["n"], 9)
-
-    def test_other_products_of_the_same_company_are_left_out(self):
-        week = {"categories": {"a": {"questions": [{"slug": "q", "text": "t", "answers": 24, "names": [{"slug": "c", "name": "Chat", "n": 9}, {"slug": "k", "name": "Kode", "n": 8}]}]}}}
-        base = {"en": "", "record": "r"}
-        services = [{"id": "chat", "name": "챗", "match": "Chat", "own": "Chat", "other": "Kode|API", **base}, {"id": "kode", "name": "코드", "match": "Kode", "own": "Kode", "other": "Chat|API", **base}]
-        items = [["1", "2026-12-01T00:00Z", "2026-12-01T03:00Z", "Errors in Chat", ""], ["2", "2026-12-02T00:00Z", "2026-12-02T05:00Z", "Kode is slow", ""], ["3", "2026-12-03T00:00Z", "2026-12-03T01:00Z", "Errors in Kode and Chat", ""],
-                 ["4", "2026-12-04T00:00Z", "2026-12-04T02:00Z", "Elevated errors", ""], ["5", "2026-12-05T00:00Z", "2026-12-05T09:00Z", "API usage page", ""], ["6", "2026-12-06T00:00Z", "2026-12-08T00:00Z", "PHP security release", ""]]
-        c = build.merge([{"key": "a", "name": "품목", "genrank": ["x"], "questions": ["q"]}], week, services, [{"id": "r"}], {"records": {"r": {**rec(), "items": items}}}, self.w)[0]
-        self.assertEqual({r["s"]["id"]: r["s"]["rec"]["hours"] for r in c["rows"]}, {"chat": 3 + 1 + 2, "kode": 5 + 1 + 2})
-
-    def test_empty_category(self):
-        c = self.make([], {})
-        self.assertEqual((c["rows"], build.facts(c)), ([], []))
+    def test_order(self):
+        """세일마다 앞날이 날짜 차례이고, 오늘보다 앞서 끝난 것은 앞날이 아니다"""
+        for i in range(0, 400, 7):
+            x = T + dt.timedelta(i)
+            for s, P in guess.calendar(x).items():
+                A = [p for p in P if p[2] != "지남"]
+                self.assertEqual(A, sorted(A, key=lambda p: p[0]))
 
 
 class Pages(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        subprocess.run([sys.executable, "build.py", "--origin", "https://example.org/gojang", "--week", FILES[0], "--incidents", FILES[1]], cwd=ROOT, check=True, capture_output=True)
-        cls.html = {f: f.read_text(encoding="utf-8") for f in DIST.rglob("*.html")}
+        build.DIST = pathlib.Path(tempfile.mkdtemp())          # 보고 있던 dist는 건드리지 않는다
+        cls.addClassCleanup(lambda d=build.DIST: (shutil.rmtree(d, ignore_errors=True), setattr(build, "DIST", ROOT / "dist")))
+        cls.site = build.main(["--today", str(T), "--origin", "https://example.org/sale", "--no-og"])
+        cls.html = {p: (build.DIST / p.strip("/") / "index.html").read_text(encoding="utf-8") for p in cls.site.pages}
 
-    def test_each_page_has_own_words(self):
-        titles = []
-        for f, t in self.html.items():
-            if f.name == "404.html":
-                continue
-            titles.append(re.search(r"<title>(.*?)</title>", t).group(1))
-            self.assertRegex(t, r'<meta name="description" content=".{20,}?"')
-            og = re.search(r'og:image" content="https://example\.org/gojang/(.*?)"', t).group(1)
-            self.assertTrue((DIST / og).exists(), og)
-        self.assertEqual(len(titles), len(set(titles)))
+    def test_links(self):
+        """안쪽 링크가 모두 있는 쪽으로 간다"""
+        for p, h in self.html.items():
+            for u in re.findall(r'href="(/sale/[^"#?]*)', h):
+                f = build.DIST / u[len("/sale/"):]
+                if "/static/" in u or u.endswith((".png", ".webmanifest")):
+                    continue
+                self.assertTrue((f / "index.html").exists(), (p, u))
 
-    def test_links_inside(self):
-        for f, t in self.html.items():
-            for h in re.findall(r'href="/gojang(/[^"#?]*)"', t):
-                g = DIST / h.strip("/")
-                self.assertTrue(g.is_file() or (g / "index.html").is_file(), (f.name, h))
+    def test_genrank(self):
+        """추천 이름마다 GenRank.com 링크가 있고, 쪽마다 출처와 잰 주가 보인다"""
+        for i in self.site.items:
+            h = self.html[f'/p/{i["id"]}/']
+            top = h.split("내가 쓰는 AI는")[0]
+            self.assertEqual(top.count(f"{build.GR}/e/"), len(i["names"]), i["id"])
+            self.assertTrue(f'{build.GR}/q/{i["slug"]}"' in top, i["id"])
+        for p, h in self.html.items():
+            self.assertTrue("GenRank.com" in h and self.site.span() in h, p)
+            # 등수를 늘어놓은 자리마다 바로 위나 아래에, 어느 주 자료인지와 GenRank.com으로 가는 링크
+            for m in re.finditer(r'<(?:ol class="(?:rk|swap|rows)"|ol class="rk|div id="shelf"|div class="also"><div)', h):
+                near = h[max(0, m.start() - 6000):m.start()]
+                near = near[max(0, near.rfind("<h2")):] + h[m.start():].split("</section>")[0] * (p == "/")
+                self.assertTrue('class="cite"' in near or "같이 많이 봐요" in near, (p, m.group()))
+        for s in self.site.sales:
+            h = self.html[f"/sale/{s}/"]
+            if "이 세일에 나오는 AI 추천" in h:
+                self.assertEqual(h.count(f"{build.GR}/e/"), h.split('class="rk by3">')[1].split("</ol>")[0].count("<li>"), s)
 
-    def test_source_and_period_on_every_page(self):
-        for f, t in self.html.items():
-            self.assertRegex(t, r'출처: <a href="https://www\.genrank\.com/ko-kr"[^>]*>GenRank\.com</a>')
-            self.assertIn("네 주", t)
+    def test_meta(self):
+        """제목과 설명이 쪽마다 다르고 비어 있지 않다"""
+        for tag in ("<title>(.*?)</title>", '<meta name="description" content="(.*?)">'):
+            L = [html.unescape(re.search(tag, h).group(1)) for h in self.html.values()]
+            self.assertEqual(len(L), len(set(L)), [x for x in L if L.count(x) > 1][:3])
+            self.assertTrue(all(len(x) > 8 for x in L))
 
-    def test_every_share_leads_to_genrank(self):
-        """AI 답 비율을 적은 곳은 그 이름의 GenRank.com 쪽으로 가는 길이다: 대신 쓸 곳(화면이 만든다), 안 되면 여기로, 열 곳."""
-        t = (DIST / "index.html").read_text(encoding="utf-8")
-        d = json.loads(re.search(r'id="d">(.*?)</script>', t, re.S).group(1))
-        for i, x in d["only"]["items"].items():
-            self.assertTrue(all(x["to"].get(a[0]) for a in x["alts"]), i)
-        for g in d["spare"]:
-            self.assertTrue(all(u["gr"].startswith("https://www.genrank.com/ko-kr/e/") for u in g["u"]), g["job"])
-        rows = re.search(r'id="duos">(.*?)</ol>', t, re.S).group(1).split("<li")[1:]
-        self.assertTrue(all(re.search(r'<a class="gr" href="https://www\.genrank\.com/ko-kr/e/[^"]+"[^>]*>AI 답 \d+%</a>', r) for r in rows))
+    def test_first_screen(self):
+        """스크립트가 없어도 첫 화면에 가격표가 달린 보기, 붙여 넣는 단추, 며칠 참을지, 그날의 가격표들이 차례로 있다"""
+        h = self.html["/"]
+        i, L, k = self.site.sample()
+        self.assertTrue(h.index('id="ans"') < h.index('id="rows"') < h.index('id="put"') < h.index('id="tag"') < h.index('id="tape"') < h.index('id="shelf"'))
+        self.assertTrue(all(html.escape(n["name"]) in h.split('id="shelf"')[0] for n in L))
+        self.assertTrue(f'“{html.escape(i["ask"])}”' in h and f'{i["name"]} {"새 " if i["was"] else ""}1위' in h.split('id="put"')[0])      # 첫 화면에서 말하는 물건은 하나뿐이다
+        if shutil.which("node"):      # 보기를 그대로 붙여 넣으면 같은 셋이 나온다
+            js = "const P=require(process.argv[1]);let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const [t,D]=JSON.parse(s);console.log(JSON.stringify(P.find(t,D).map(o=>o.say)))})"
+            text = i["ask"] + "\n이런 제품이 좋아요.\n" + "\n".join(f"{n}. {x['name']}" for n, x in enumerate(L, 1))
+            got = subprocess.run(["node", "-e", js, str(ROOT / "static/paste.js")], input=json.dumps([text, self.site.known()]), capture_output=True, text=True, check=True).stdout
+            self.assertEqual(json.loads(got), [x["name"] for x in L])
+        self.assertTrue('id="bar"' in h and " hidden></a>" in h.split('id="bar"')[1][:80])
+        c = sum(self.site.red(i, k) for i in self.site.items)
+        self.assertTrue(f"{c}가지가 세일" in h)
+        self.assertEqual(h.count('class="t on"'), c)
+        if shutil.which("node"):
+            top = h.split('id="put"')[0]
+            self.assertTrue('class="big ' in h.split('id="tape"')[0] and top.count('class="gr"') == len(L) and top.count('class="tg ') == len(L))
+            self.assertEqual(top.count(build.STRING), top.count('class="tg ') - top.count('class="tg no"'))      # 이름과 가격표를 잇는 실: see.js와 build.py가 같은 것을 그린다
 
-    def test_dots_match_the_written_number(self):
-        """처음 받은 글에 켜져 있는 점, 화면이 켜는 점, 글로 적은 시간이 모두 같다."""
-        seen = 0
-        for f, t in self.html.items():
-            if f.parent.parent.name != "s":
-                continue
-            d = json.loads(re.search(r'id="d">(.*?)</script>', t, re.S).group(1))
-            (r,) = d["recs"].values()
-            on = {h for i in r["h"] for h in range(i[0], i[1])}
-            self.assertEqual(len(on), int(re.search(r'<span id="n">(\d+)</span>', t).group(1)), f)
-            self.assertEqual(len(on), re.search(r'id="lit" d="([^"]*)"', t).group(1).count("h0"), f)
-            self.assertTrue(all(0 <= h < 720 for h in on))
-            seen += 1
-        self.assertGreater(seen, 20)
+    def test_new_first(self):
+        """첫 화면 아래의 새 1위 셋: 이름에 가격표가 달리고, 무엇이 바뀌었는지와 GenRank.com의 그 이름으로 가는 링크가 있다"""
+        chg = self.site.changes()
+        if not chg:
+            return
+        h = self.html["/"].split('id="week"')[1].split("</section>")[0]
+        for i in self.site.news():
+            self.assertTrue(all(html.escape(x) in h for x in (i["names"][0]["name"], i["was"]["name"], i["name"] + " 새 1위", f'/p/{i["id"]}/')), i["id"])
+        self.assertEqual((h.count("<li>"), h.count('class="tg '), h.count(f"{build.GR}/e/")), (min(3, len(chg)),) * 3)
 
-    def test_red_days_are_the_same_everywhere(self):
-        """큰 숫자, 달력의 빨간 칸, 화면에 넘긴 자료로 센 빨간 날이 모두 같다."""
-        t = (DIST / "index.html").read_text(encoding="utf-8")
-        d = json.loads(re.search(r'id="d">(.*?)</script>', t, re.S).group(1))
-        red = {i for s in d["month"]["seats"] for i, m in d["recs"][d["cats"][s["c"]]["items"][s["pick"]]["r"]]["m"] if m >= 60}
-        self.assertEqual(len(red), int(re.search(r'<span id="n">(\d+)</span>일', t).group(1)))
-        self.assertEqual(red, {int(i) for i in re.findall(r'class="day red" data-d="(\d+)"', t)})
-        self.assertEqual(len(re.findall(r'class="day[^"]*" data-d="', t)), len(d["month"]["days"]))
-        ten = re.search(r'id="ten">(.*?)</ol>', t, re.S).group(1).split("<li>")[1:]
-        self.assertEqual(len(ten), len(d["month"]["seats"]))
-        for s, li in zip(d["month"]["seats"], ten):
-            c = d["cats"][s["c"]]
-            x = c["items"][s["pick"]]
-            one = {i for i, m in d["recs"][x["r"]]["m"] if m >= 60}
-            self.assertEqual(len(one), int(re.search(r'class="h" href="[^"]+"><b>(\d+)</b>일', li).group(1)))
-            self.assertEqual({i * 10 for i in one}, {int(a) for a in re.findall(r"M(\d+) 0h9", li.split('class="on"')[1])})
-            self.assertIn(f'>{int(x["n"] / c["total"] * 100 + .5)}%</a>', li)
+    def test_every_tag_has_a_source(self):
+        """첫 화면 가격표마다 GenRank.com 원래 순위로 가는 링크가 있다"""
+        for i in self.site.items:
+            self.assertTrue(f'{build.GR}/q/{i["slug"]}"' in self.html["/"], i["id"])
 
-    def test_an_hour_of_a_working_day_makes_it_red(self):
-        """평일 9~18시에 한 시간 넘게 걸려 있어야 빨간 날이다. 밤, 주말, 공휴일은 세지 않고, 겹친 글은 한 번만 센다."""
-        w = build.Window("2026-12-29 11:30")
-        self.assertEqual(len(w.workdays), 20)                                    # 11월 30일~12월 28일의 평일에서 성탄절을 뺀 날
-        r = lambda *x: build.read_record(rec(*x), w)["min"]
-        at = lambda day: w.workdays.index(day - 29 if day > 28 else day + 1)       # 12월 day일의 차례
-        self.assertEqual(r(("2026-12-07T02:58Z", "2026-12-07T17:33Z")), {at(7): 362})      # 11:58부터 퇴근까지
-        self.assertEqual(r(("2026-12-07T10:00Z", "2026-12-07T23:00Z")), {})                # 저녁 7시부터 다음 날 아침 8시
-        self.assertEqual(r(("2026-12-05T01:00Z", "2026-12-06T01:00Z"), ("2026-12-25T01:00Z", "2026-12-25T05:00Z")), {})
-        self.assertEqual(r(("2026-12-08T01:00Z", "2026-12-08T02:00Z"), ("2026-12-08T01:30Z", "2026-12-08T02:30Z")), {at(8): 90})
-        self.assertEqual(month.days({"min": {0: 59, 1: 60}}), 1)
+    def test_week(self):
+        """1위가 바뀐 물건은 전의 것과 새것이 다 보인다"""
+        h, c = self.html["/week/"], self.site.changes()
+        for i in c:
+            self.assertTrue(html.escape(i["was"]["name"]) in h and html.escape(i["names"][0]["name"]) in h, i["id"])
+            self.assertNotEqual(i["was"]["slug"], i["names"][0]["slug"])
+        self.assertTrue(f"바뀐 물건 {len(c)}가지" in h or not c)
 
-    def test_page_and_browser_use_the_same_rule(self):
-        js = (ROOT / "static/month.js").read_text(encoding="utf-8")
-        n = lambda k: int(re.search(rf"\b{k} = (\d+)", js).group(1))
-        self.assertEqual((n("OPEN"), n("OPEN") + n("DAY"), n("RED")), (month.OPEN, month.CLOSE, month.RED))
+    def test_brands(self):
+        """상표 쪽: 그 상표 이름만 있고, 이름마다 GenRank.com 링크가 있다"""
+        self.assertGreater(len(self.site.makers), 60)
+        for m in self.site.makers:
+            h = self.html[f"/b/{m['key']}/"]
+            self.assertEqual(h.count(f"{build.GR}/e/"), min(24, len(m["in"])), m["key"])
+            self.assertTrue(all(m["re"].search(x["name"]) for _, _, x in m["in"]))
+        s = {m["key"]: m["s"] for m in self.site.makers}
+        self.assertEqual([s[k] for k in ("samsung", "apple", "philips", "roborock", "roundlab", "cybex")], ["samsung", "apple", "", "seolbig", "oliveyoung", "babyfair"])
+        self.assertEqual([m["key"] for m in self.site.makers if any("닥터브라운" in x["name"] for _, _, x in m["in"])], [])
 
-    def test_calendar_rows(self):
-        """줄마다 월요일부터 금요일까지이고, 일하는 날이 한 번씩 차례로 나온다."""
-        for at in ("2026-12-29 11:30", "2027-01-04 09:00", "2027-01-11 09:00", "2027-02-01 09:00"):
-            w = build.Window(at)
-            five = month.weeks(w)
-            self.assertTrue(all(len(x) == 5 and x[0][0].weekday() == 0 for x in five))
-            self.assertLessEqual(len(five), 6)
-            self.assertEqual([i for x in five for _, i in x if isinstance(i, int)], list(range(len(w.workdays))))
+    def test_more_ais(self):
+        """GenRank.com이 AI를 늘리면(1월 10일 주부터 둘) "여섯"이라는 말도 따라 바뀐다"""
+        s = self.site
+        old = s.week
+        s2 = build.Site.__new__(build.Site)
+        keep = json.loads(json.dumps(old))
+        keep["ais"] += ["Grok 5", "Perplexity Sonar"]
+        real = build.Site.__init__
+        f = ROOT / "data/week.json"
+        read = pathlib.Path.read_text
+        try:
+            pathlib.Path.read_text = lambda self_, *a, **k: json.dumps(keep) if self_ == f else read(self_, *a, **k)
+            real(s2, T, "https://example.org/sale", "/sale")
+        finally:
+            pathlib.Path.read_text = read
+        self.assertEqual((s2.of, s2.six), (8, "여덟"))
+        self.assertEqual([build.ai(n) for n in s2.ais[-2:]], ["그록", "퍼플렉시티"])
 
-    def test_words_come_before_drawings(self):
-        """첫 글의 앞 5,000자 안에 제목, 무엇을 하는 곳인지, 자료 옆 GenRank.com 링크와 측정 주, 누를 것들이 있다. 그림은 뒤에 온다."""
-        t = (DIST / "index.html").read_text(encoding="utf-8")
-        front = t[:5000]
-        for w in ("<h1>", "어디가 끊겼는지", "지금 되는 곳", "안 되는 걸 누르세요", 'href="https://www.genrank.com/ko-kr"', 'data-i="chatgpt"', "네 주"):
-            self.assertIn(w, front)
-        self.assertEqual(set(re.findall(r'data-i="([^"]+)"', t)), {f.parent.name for f in self.html if f.parent.parent.name == "s"})
+    def test_old_data_is_told(self):
+        """새 주를 두 주 넘게 못 받으면 맨 위 띠에 적힌다"""
+        s = self.site
+        self.assertTrue(" hidden" in s.band())
+        x, s.x = s.x, guess.day(s.week["to"]) + dt.timedelta(20)
+        try:
+            self.assertTrue(" hidden" not in s.band() and "못 받았어요" in s.band())
+        finally:
+            s.x = x
 
-    def test_a_way_to_go_on_when_it_is_down(self):
-        """안 될 때: 서비스마다 물을 상태 페이지와 여는 주소가 있고, 대신 쓸 곳은 같은 일을 하는 곳이며 AI 답에 많이 나온 차례다."""
-        d = json.loads(re.search(r'id="d">(.*?)</script>', (DIST / "index.html").read_text(encoding="utf-8"), re.S).group(1))
-        I = d["only"]["items"]
-        some = 0
-        for i, x in I.items():
-            self.assertTrue(x["open"].startswith("https://") and x["url"].startswith("https://"), i)
-            self.assertRegex(x["ping"], r"^https://[^/]+/(favicon\.ico|robots\.txt)$", i)
-            self.assertEqual(x["ping"].split("/")[2], x["open"].split("/")[2], i)
-            re.compile(x["p"])
-            rank = [a[3] if a[3] >= 0 else a[1] for a in x["alts"]]             # AI가 나란히 많이 적은 차례, 아직 모르면 AI 답에 많이 나온 차례
-            self.assertEqual(rank, sorted(rank, reverse=True), i)
-            self.assertNotIn(i, [a[0] for a in x["alts"]])
-            self.assertTrue(all(a[0] in I and a[2] <= x["h"] for a in x["alts"]), i)
-            self.assertTrue(not x["r"] or x["r"] in d["recs"], i)              # 지난 고장 때로 돌아가 물을 때 쓰는 기록
-            some += bool(x["alts"])
-        self.assertGreater(some, 35)
-        self.assertGreaterEqual(len(I["chatgpt"]["alts"]), 3)
+    def test_for_ai(self):
+        """AI가 읽어 가는 글에 세일이 다 있고, 어림한 날은 어림이라고 적는다"""
+        t = (build.DIST / "llms.txt").read_text(encoding="utf-8")
+        self.assertEqual(t.split("## 더 보기")[0].count("\n- "), len(self.site.sales))
+        for s in self.site.sales:
+            p = self.site.nxt(s)
+            if p and p[2] == "쯤":
+                self.assertTrue(re.search(re.escape(self.site.full(s)) + r" \(.*어림한 날", t), s)
 
-    def test_drawings_come_last(self):
-        for f, t in self.html.items():
-            self.assertLess(t.index("<h1"), 2600, f)
-            self.assertNotIn("<symbol", t[:t.index("</main>")], f)
+    def test_plain_words(self):
+        """가격, 최저가, 보장 같은 말을 하지 않는다"""
+        for p, h in self.html.items():
+            t = re.sub(r"<script.*?</script>|<[^>]+>", " ", h, flags=re.S)
+            for w in ("최저가", "보장", "무조건", "역대급", "undefined", "None", "NaN"):
+                self.assertNotIn(w, t, p)
 
-    def test_there_is_a_calmer_place_to_move_to(self):
-        """바꿔 앉힐 곳은 같은 품목에서 AI 답에 나온 곳이고, 30일 치 기록이 있고, 빨간 날이 더 적다."""
-        d = json.loads(re.search(r'id="d">(.*?)</script>', (DIST / "index.html").read_text(encoding="utf-8"), re.S).group(1))
-        red = lambda x: sum(m >= 60 for _, m in d["recs"][x["r"]]["m"])
-        whole = lambda x: d["recs"][x["r"]]["z"] - d["recs"][x["r"]]["k"] >= 624
-        broken = [c for c in d["cats"] if red(c["items"][0])]
-        if not broken:
-            self.skipTest("30일 동안 빨간 날이 하루도 없었다")
-        self.assertTrue(any(whole(x) and x["n"] > 0 and x["j"] == c["items"][0]["j"] and red(x) < red(c["items"][0]) for c in broken for x in c["items"][1:]))
-
-    def test_a_stand_in_does_the_same_job(self):
-        """대신 쓸 곳은 같은 일을 하는 곳이다: 재피어(자동화) 자리에 글라이드(앱 만들기)를 권하지 않는다."""
-        cats = {c["key"]: c for c in json.loads((ROOT / "data/categories.json").read_text(encoding="utf-8"))}
-        mixed = {k: c["jobs"] for k, c in cats.items() if "jobs" in c}
-        d = json.loads(re.search(r'id="d">(.*?)</script>', (DIST / "index.html").read_text(encoding="utf-8"), re.S).group(1))
-        for c in d["cats"]:
-            key = c["url"].strip("/").split("/")[-1]
-            for x in c["items"]:
-                self.assertEqual(x["j"], mixed.get(key, {}).get(x["id"], ""))
-                self.assertTrue(key not in mixed or x["j"], (key, x["id"], "무슨 일을 하는 곳인지 안 적혀 있음"))
-
-    def test_home_screen_icon(self):
-        m = json.loads((DIST / "manifest.webmanifest").read_text(encoding="utf-8"))
-        self.assertEqual((m["name"], m["start_url"]), ("나만 안 돼요?", "/gojang/"))
-        for i in m["icons"]:
-            self.assertTrue((DIST / i["src"].removeprefix("/gojang/")).exists())
-
-    def test_opens_without_internet(self):
-        """한 번 열어 본 뒤에는 인터넷이 끊겨도 첫 화면이 열린다. 미리 담는 것이 모두 진짜로 있고, 빈칸이 남지 않았다."""
-        t = (DIST / "sw.js").read_text(encoding="utf-8")
-        self.assertNotRegex(t, r"__[A-Z]+__")
-        keep = json.loads(re.search(r"KEEP = (\[.*?\])", t).group(1))
-        self.assertIn("/gojang/", keep)
-        for u in keep:
-            f = DIST / u.split("?")[0].removeprefix("/gojang/")
-            self.assertTrue((f / "index.html" if f.is_dir() else f).exists(), u)
-        home = (DIST / "index.html").read_text(encoding="utf-8")
-        for u in re.findall(r'(?:src|href)="(/gojang/static/[^"]+)"', home):
-            self.assertIn(u, keep)
-
-    def test_example_is_a_real_outage(self):
-        """'고장 난 날에는?'이 데려가는 때는 진짜로 고장 글이 걸려 있던 일하는 시간이고, 그때 정상이던 대신 쓸 곳이 있다."""
-        t = (DIST / "index.html").read_text(encoding="utf-8")
-        i, h = re.search(r'id="ex" data-id="([^"]+)" data-h="(\d+)"', t).groups()
-        d, h = json.loads(re.search(r'id="d">(.*?)</script>', t, re.S).group(1)), int(h)
-        at = lambda k: any(a <= h < b for a, b, *_ in d["recs"][k]["h"])
-        x = d["only"]["items"][i]
-        self.assertTrue(at(x["r"]))
-        self.assertTrue(9 <= h % 24 < 18 and not d["off"][h // 24])
-        self.assertTrue(any(r and not at(r) for r in (d["only"]["items"][j]["r"] for j, *_ in x["alts"])))
-
-    def test_one_swap_is_the_best_single_swap(self):
-        """'하나만 바꾸면'의 날 수가, 열 자리에서 한 자리만 바꾸는 모든 경우 가운데 가장 적다."""
-        t = (DIST / "index.html").read_text(encoding="utf-8")
-        if not int(re.search(r'<span id="n">(\d+)</span>일', t).group(1)):
-            self.skipTest("줄일 빨간 날이 없다")
-        a, b, n, m = re.search(r'id="one">(.+?) 안 될 때 (.+?)(?:을|를) 쓰면 <i>(\d+)→(\d+)일', t).groups()
-        d = json.loads(re.search(r'id="d">(.*?)</script>', t, re.S).group(1))
-        on = lambda x: {i for i, m in d["recs"][x["r"]]["m"] if m >= 60}
-        whole = lambda x: d["recs"][x["r"]]["z"] - d["recs"][x["r"]]["k"] >= 624
-        seats = [[x for x in c["items"] if x["j"] == c["items"][0]["j"]] for c in d["cats"]]        # 같은 일을 하는 곳끼리만
-        every = {(s[0]["name"], x["name"]): len(set().union(on(x), *[on(o[0]) for j, o in enumerate(seats) if j != i])) for i, s in enumerate(seats) for x in s[1:] if whole(x)}
-        self.assertEqual(every[a, b], int(m))
-        self.assertEqual(min(every.values()), int(m))
-        self.assertLess(int(m), int(n))
-
-    def test_where_to_ask_now(self):
-        """지금 괜찮은지 물을 길이 서비스마다 있거나, 없으면 직접 열어 볼 링크가 있다."""
-        for f, t in self.html.items():
-            if 'id="d">' in t:
-                d = json.loads(re.search(r'id="d">(.*?)</script>', t, re.S).group(1))
-                for r in (d.get("recs") or d["items"]).values():
-                    if "l" in r:
-                        self.assertRegex(r["l"], r"^(page|slack|better|google:.+)?$", f)
-                        self.assertTrue(r["url"].startswith("https://"), f)
-            if f.parent.parent.name == "s":
-                self.assertRegex(t, rf'id="only" data-one="{f.parent.name}"', f)
-                self.assertRegex(t, r'class="still">[^<]*<a href="https://', f)
-
-    def test_now_page_has_every_recorded_service_and_a_way_on(self):
-        """지금 고장 난 곳: 기록이 있는 서비스가 모두 있고, 저마다 상태 페이지 링크와 대신 쓸 곳을 고를 품목이 있다."""
-        t = (DIST / "now/index.html").read_text(encoding="utf-8")
-        d = json.loads(re.search(r'id="d">(.*?)</script>', t, re.S).group(1))
-        self.assertEqual(set(d["items"]), {f.parent.name for f in self.html if f.parent.parent.name == "s"})
-        self.assertEqual(set(re.findall(r'id="lamp-([^"]+)"', t)), set(d["items"]))
-        self.assertTrue(all(any(i == j for c in d["cats"] for j, *_ in c["ids"]) for i in d["items"]))
-
-    def test_official_price_link(self):
-        """서비스 쪽마다 그 회사의 공식 요금 쪽으로 가는 길이 있다."""
-        for f, t in self.html.items():
-            if f.parent.parent.name == "s":
-                self.assertRegex(t, r'<a href="https://[^"]+" rel="noopener">[^<]+ 요금 보러 가기', f)
-
-    def test_spare_shares_the_least_outage(self):
-        """안 되면 여기로: 같이 고장 난 시간은 두 곳의 고장 글을 겹쳐 센 것과 같고, 적힌 예비는 그 시간이 가장 적은 곳이다(모르는 곳은 뒤로, 같으면 AI 답에 많이 나온 곳)."""
-        t = (DIST / "index.html").read_text(encoding="utf-8")
-        d = json.loads(re.search(r'id="d">(.*?)</script>', t, re.S).group(1))
-        on = lambda i: (lambda r: {h for a, b, *_ in d["recs"][r]["h"] for h in range(a, b)} if r else None)(d["only"]["items"][i]["r"])
-        rows = re.search(r'id="duos">(.*?)</ol>', t, re.S).group(1).split("<li")[1:]
-        self.assertEqual(len(rows), len(d["spare"]))
-        for g, li in zip(d["spare"], rows):
-            cells = [on(u["id"]) for u in g["u"]]
-            for i, x in enumerate(cells):
-                for j, y in enumerate(cells):
-                    self.assertEqual(g["b"][i][j], len(x & y) if x is not None and y is not None else -1, (g["job"], i, j))
-            i = g["i"]
-            a, b = re.findall(r'class="who"><b>([^<]+)</b>', li)
-            self.assertEqual(a, g["u"][i]["name"])
-            k = next(j for j, u in enumerate(g["u"]) if u["name"] == b)
-            rank = lambda j: (g["b"][i][j] < 0, g["b"][i][j], -g["t"][i][j])
-            self.assertEqual(rank(k), min(rank(j) for j in range(len(g["u"])) if j != i))
-            h = g["b"][i][k]
-            self.assertIn("공개하지 않는" if h < 0 else f"{h}시간" if h else "난 적 없음", li)
-            R = [d["recs"].get(d["only"]["items"][g["u"][x]["id"]]["r"]) for x in (i, k)]
-            if all(R):                                                          # 며칠 치를 견줬는지 부풀리지 않는다
-                n = round((min(r["z"] for r in R) - max(r["k"] for r in R)) / 24)
-                self.assertIn("지난 30일" if n >= 26 else f"기록이 있는 {n}일", li)
-                self.assertIn('class="lanes"', li)
-
-    def test_every_question_has_a_page(self):
-        for c in json.loads((ROOT / "data" / FILES[0]).read_text(encoding="utf-8"))["categories"].values():
-            for q in c["questions"]:
-                t = (DIST / "q" / q["slug"] / "index.html").read_text(encoding="utf-8")
-                self.assertIn(f'https://www.genrank.com/ko-kr/q/{q["slug"]}"', t)
-
-    def test_a_link_to_the_source_beside_every_count(self):
-        """AI 답에 나온 수가 적힌 줄마다 그 자료가 나온 GenRank.com 쪽으로 가는 링크가 있다."""
-        for f, t in self.html.items():
-            for li in re.findall(r"<li>(?:(?!</li>).)*?\d+/\d+</span>.*?</li>", t, re.S) + re.findall(r'<li><span class="who">.*?</li>', t, re.S):
-                self.assertRegex(li, r'href="https://www\.genrank\.com/ko-kr/e/', f)
-
-    def test_quotes_are_said_word_for_word(self):
-        p = ROOT / "data/said.json"
-        if not p.exists():
-            self.skipTest("아직 없음")
-        said = {l["t"] for v in json.loads(p.read_text(encoding="utf-8"))["weeks"].values() for l in v["lines"]}
-        t = (DIST / "index.html").read_text(encoding="utf-8")
-        for q in re.findall(r'class="quote">“(.*?)”</p>', t):
-            self.assertIn(html.unescape(q), said)
-        # 'N개 중 n개'의 n은 그 품목의 질문에서 나온 답만 센 것
-        cats = {q: c["key"] for c in json.loads((ROOT / "data/categories.json").read_text(encoding="utf-8")) for q in c["questions"]}
-        lines = [{**l, "w": w} for w, v in json.loads(p.read_text(encoding="utf-8"))["weeks"].items() for l in v["lines"]]
-        for s, total, n in re.findall(r'이렇게 말한 답이 (\d+)개 중 (\d+)개.*?href="/gojang/s/([^/]+)/"', t, re.S) and [(m[2], int(m[0]), int(m[1])) for m in re.findall(r'이렇게 말한 답이 (\d+)개 중 (\d+)개.*?href="/gojang/s/([^/]+)/"', t, re.S)]:
-            by = {}
-            for l in lines:
-                if l["k"] == "stable" and l["ids"] == [s] and re.search("안정적|안정성|안정된", l["t"]):
-                    by.setdefault(cats[l["q"]], set()).add((l["q"], l["w"], l["ai"]))
-            self.assertIn(n, {len(v) for v in by.values()})
-
-    def test_all_of_mine(self):
-        """내 것만: 품목마다 AI 답에 가장 많이 나온 것을 합친 시간이 화면의 점과 같다."""
-        t = (DIST / "mine/index.html").read_text(encoding="utf-8")
-        d = json.loads(re.search(r'id="d">(.*?)</script>', t, re.S).group(1))
-        item = {i["id"]: i for i in d["items"]}
-        on = {h for i in d["first"] for a, b, *_ in d["recs"][item[i]["r"]]["h"] for h in range(a, b)}
-        self.assertEqual(len(on), int(re.search(r'id="n2">(\d+)시간', t).group(1)))
-        self.assertEqual(len(on), re.search(r'id="lit" d="([^"]*)"', t).group(1).count("h0"))
-        self.assertGreater(len(d["first"]), 5)
-        self.assertEqual(set(re.findall(r'data-i="([^"]+)"', t)), set(item))
-
-    def test_no_key_anywhere(self):
-        for f in [x for x in ROOT.rglob("*") if x.is_file() and x.suffix in {".py", ".js", ".json", ".html", ".md", ".yml", ".csv", ".css"}]:
-            self.assertIsNone(re.search(r"grk_[A-Za-z0-9]{8,}", f.read_text(encoding="utf-8")), f)
+    def test_no_key(self):
+        """키가 저장소 어디에도 없다"""
+        for f in ROOT.rglob("*"):
+            if f.is_file() and f.suffix in (".py", ".js", ".json", ".csv", ".md", ".yml", ".html") and ".git/" not in str(f):
+                self.assertNotRegex(f.read_text(encoding="utf-8", errors="ignore"), r"grk_[A-Za-z0-9]{12,}", f)
 
 
 if __name__ == "__main__":

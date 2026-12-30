@@ -1,6 +1,2 @@
-__pycache__/
-.cache/
 dist/
-*.pyc
-data/week.sample.json
-data/incidents.sample.json
+__pycache__/

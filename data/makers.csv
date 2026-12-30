@@ -1,0 +1,93 @@
+key,name,words
+samsung,삼성,삼성(?! ?노트)|samsung|갤럭시|비스포크|galaxy
+lg,LG,^lg(?! ?(?:생활|생건|유플|화학|h&h|헬로))|엘지전자|스탠바이미|^그램 ?(?:\d\d|프로|스타일)
+apple,애플,애플|apple|아이폰|iphone|아이패드|ipad|맥북|macbook|아이맥(?!스)|imac|에어팟|airpods|맥 ?미니|mac ?mini
+sony,소니,소니|sony
+xiaomi,샤오미,샤오미|xiaomi|미 ?밴드|레드미|redmi
+lenovo,레노버,레노버|lenovo
+asus,에이수스,에이수스|asus
+msi,MSI,^msi
+hp,HP,^hp(?![a-z])
+tcl,TCL,^tcl
+hisense,하이센스,하이센스|hisense
+roborock,로보락,로보락|roborock
+dreame,드리미,드리미|dreame
+ecovacs,에코백스,에코백스|ecovacs
+narwal,나르왈,나르왈|narwal
+dyson,다이슨,다이슨|dyson
+philips,필립스,필립스|philips
+jbl,JBL,^jbl
+bose,보스,^bose|^보스(?=\s)
+sennheiser,젠하이저,젠하이저|sennheiser
+anker,앤커,앤커|anker|사운드코어|soundcore
+qcy,QCY,^qcy
+cuckoo,쿠쿠,쿠쿠
+cuchen,쿠첸,쿠첸
+coway,코웨이,코웨이
+skmagic,SK매직,sk ?매직|sk ?magic
+winix,위닉스,위닉스
+carrier,캐리어,캐리어
+shinil,신일,신일
+panasonic,파나소닉,파나소닉|panasonic
+braun,브라운,(?<!닥터)브라운(?! 프리미엄)|braun
+delonghi,드롱기,드롱기|de'?longhi
+tefal,테팔,테팔|tefal
+unix,유닉스,유닉스
+jmw,JMW,^jmw
+midea,마이디어,마이디어|midea
+ikea,이케아,이케아|ikea|nykil|saltsj
+hanssem,한샘,한샘
+iloom,일룸,일룸
+desker,데스커,데스커
+sidiz,시디즈,시디즈|sidiz
+zinus,지누스,지누스|zinus
+simmons,시몬스,시몬스
+uniqlo,유니클로,유니클로|히트텍|에어리즘
+musinsa,무신사 스탠다드,무신사 ?(?:스탠|우먼|키즈)|힛탠다드|무탠다드|musinsa standard
+spao,스파오,스파오|spao
+topten,탑텐,탑텐|topten
+hm,H&M,^h&m
+zara,자라,^자라(?!라|나|다|기|서|요|면|게|날|도록)|^zara
+nike,나이키,나이키|nike|조던
+adidas,아디다스,아디다스|adidas
+newbalance,뉴발란스,뉴발란스|new balance
+asics,아식스,아식스|asics
+hoka,호카,호카|hoka
+puma,푸마,푸마|puma
+northface,노스페이스,노스페이스|north face
+arcteryx,아크테릭스,아크테릭스|arc'?teryx
+covernat,커버낫,커버낫
+andar,안다르,안다르
+xexymix,젝시믹스,젝시믹스
+roundlab,라운드랩,라운드랩|round ?lab
+torriden,토리든,토리든|torriden
+drg,닥터지,닥터지|dr\.? ?g(?![a-z])
+mediheal,메디힐,메디힐|mediheal
+illiyoon,일리윤,일리윤
+snature,에스네이처,에스네이처
+abib,아비브,아비브|abib
+innisfree,이니스프리,이니스프리
+cosrx,코스알엑스,코스알엑스|cosrx
+physiogel,피지오겔,피지오겔|physiogel
+aestura,에스트라,에스트라|aestura
+goodal,구달,구달|goodal
+tonymoly,토니모리,토니모리
+etude,에뛰드,에뛰드|etude
+clio,클리오,클리오
+anua,아누아,아누아|anua
+laneige,라네즈,라네즈|laneige
+rien,리안,^리안
+cybex,싸이벡스,싸이벡스|cybex
+joie,조이,^조이(?!로)
+besuper,베베숲,베베숲
+royalcanin,로얄캐닌,로얄캐닌|royal canin
+hills,힐스,힐스|hill'?s
+helinox,헬리녹스,헬리녹스|helinox
+naturehike,네이처하이크,네이처하이크|naturehike
+montes,몬테스,몬테스
+baskin,배스킨라빈스,배스킨라빈스|엄마는 외계인
+livart,리바트,리바트
+jakomo,자코모,자코모
+matinkim,마뗑킴,마뗑 ?킴|matin ?kim
+levis,리바이스,리바이스|levi'?s
+thisisneverthat,디스이즈네버댓,디스이즈네버댓|thisisneverthat
