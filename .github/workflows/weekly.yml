@@ -2,7 +2,8 @@ name: 새로 읽고 다시 만들기
 on:
   workflow_dispatch:
   schedule:
-    - cron: "37 21 * * *"      # 매일 아침 6시 37분(한국). GenRank.com에 새 주가 나왔으면 받고, 고장 기록은 어제까지로 민다
+    - cron: "12 18 * * *"      # 새벽 3시 12분(한국). GenRank.com에 새 주가 나왔으면 받고, 고장 기록은 어제까지로 민다
+    - cron: "37 21 * * *"      # 깃허브가 예약을 늦추거나 빠뜨리는 날이 있어 아침 6시 37분에 한 번 더 본다
   push:
     branches: [main]
 permissions:
@@ -55,7 +56,7 @@ jobs:
       - name: 자료가 하나도 없으면 멈추기
         run: test -f data/week.json && test -f data/incidents.json
       - run: python3 -m unittest discover -s tests
-      - run: python3 build.py --origin "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}"
+      - run: python3 build.py --origin "https://${{ github.repository_owner }}.github.io/${GITHUB_REPOSITORY#*/}"      # 예약으로 돌 때는 event.repository가 비어 있다
       - uses: actions/upload-pages-artifact@v3
         with: { path: dist }
   deploy:

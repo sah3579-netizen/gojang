@@ -85,7 +85,7 @@ python3 -m unittest discover -s tests          # 시험 73개
 
 ## GenRank.com API를 부르는 곳
 
-부르는 코드는 [`genrank_api.py`](genrank_api.py)에 있어요. [`weekly.yml`](.github/workflows/weekly.yml)이 **매일 아침 6시 37분에 저절로 돌아요.** 새 측정 주가 있는지 보고, 있으면 받아서 저장하고, 고장 기록은 어제까지의 30일로 밀고, 시험을 거쳐 사이트를 다시 만들어요. 못 받으면 저장해 둔 지난 자료로 만들어요. 마지막으로 받은 때와 결과는 `data/status.json`에 남아요.
+부르는 코드는 [`genrank_api.py`](genrank_api.py)에 있어요. [`weekly.yml`](.github/workflows/weekly.yml)이 **날마다 새벽 3시 12분과 아침 6시 37분에 저절로 돌아요.** 깃허브가 예약을 늦추거나 빠뜨리는 날이 있어 두 번 걸었어요. 새 측정 주가 있는지 보고, 있으면 받아서 저장하고, 고장 기록은 어제까지의 30일로 밀고, 시험을 거쳐 사이트를 다시 만들어요. 못 받으면 저장해 둔 지난 자료로 만들어요. 마지막으로 받은 때와 결과는 `data/status.json`에 남아요.
 
 | 주소 (`https://www.genrank.com/api/v2`) | 무엇에 쓰나 |
 |---|---|
