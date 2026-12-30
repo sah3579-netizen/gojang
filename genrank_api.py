@@ -15,6 +15,15 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+SITE = "https://www.genrank.com/ko-kr"
+
+
+def page_of(kind, key):
+    """그 자료가 나온 GenRank.com 쪽의 주소. 화면에 추천 이름이나 등수를 적는 곳마다 바로 옆에 이 링크를 단다(빠진 곳이 없는지 tests/test_site.py의 test_genrank_links가 본다).
+    kind: "e"는 제품과 상표, "q"는 질문, "c"는 카테고리"""
+    return f"{SITE}/{kind}/{urllib.parse.quote(key)}"
+
+
 BASE = "https://www.genrank.com/api/v2"
 GAP = 2.2  # 분당 30번 한도 안에서 천천히
 

@@ -43,7 +43,7 @@ LOOK = r"""() => {
 
 
 async def pull(ctx, page):
-    """둘째 이름의 가격표를 손가락으로 왼쪽으로 당긴다. 가격표가 손가락을 따라오고, 날짜가 지나가고, 놓으면 오늘로 풀리나"""
+    """둘째 이름의 가격표를 손가락으로 왼쪽으로 당긴다. 가격표가 손가락을 따라오고, 날짜가 지나가고, 큰 답도 그날의 답이 되고, 놓으면 오늘로 풀리나"""
     spot = "[...document.querySelectorAll('#rows .tg')].map(e => { const r = e.getBoundingClientRect(); return [r.x, r.y, e.textContent] })"
     a, cdp = await page.evaluate(spot), await ctx.new_cdp_session(page)
     n = max(range(len(a)), key=lambda i: a[i][0])      # 실이 가장 긴 것
@@ -52,11 +52,11 @@ async def pull(ctx, page):
     for i in range(1, 21):
         await cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": x - i * 5, "y": y}]})
         await page.wait_for_timeout(16)
-    b, day = await page.evaluate(spot), await page.evaluate("document.getElementById('now').innerText")
+    b, day, big = await page.evaluate(spot), await page.evaluate("document.getElementById('now').innerText"), await page.evaluate("document.querySelector('#tag .big').innerText")
     await cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
     await page.wait_for_timeout(2300)
-    c = await page.evaluate(spot)
-    return abs(a[n][0] - 100 - b[n][0]) < 24 and "일 뒤" in day and [v[2] for v in a] == [v[2] for v in c]
+    c, now = await page.evaluate(spot), await page.evaluate("document.querySelector('#tag .big').innerText")
+    return abs(a[n][0] - 100 - b[n][0]) < 24 and "일 뒤" in day and [v[2] for v in a] == [v[2] for v in c] and big != now
 
 
 async def main():

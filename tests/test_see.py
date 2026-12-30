@@ -120,6 +120,10 @@ class See(unittest.TestCase):
         self.assertEqual([h(k)["c"] for k in (0, 2, 48)], ["soon", "on", ""])
         x = [h(k)["x"] for k in (0, .5, 1, 1.5, 2, 9)]
         self.assertTrue(x == sorted(x, reverse=True) and x[0] == .1 and x[4] == x[5] == 0, x)      # 이틀이면 10분의 1
+        # 큰 답도 당긴 날의 답이 된다
+        big = lambda k: self.run_(f"S.then(L,D,T,{k})", [o("갤럭시탭", "ss"), o("아이패드", "ap", 2, 5)])
+        self.assertEqual([big(k)[:3] for k in (0, 1, 2, 40)], [["soon", "2일만", "참아요"], ["soon", "하루만", "참아요"], ["on", "지금이", "세일이에요"], ["on", "지금이", "세일이에요"]])
+        self.assertEqual(big(48), ["far", "세일이", "끝났어요", "갤럭시탭. 2월 15일까지였어요"])
         self.assertEqual(h(3, o("모르는 것", "")), {"c": "no", "t": "날짜 못 찾음", "x": 0})
         self.assertEqual(h(2, o("그램", "gr"))["t"], "1월 초 무렵")      # 날을 모르는 세일은 "시작"이라고 하지 않는다
 

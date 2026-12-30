@@ -7,7 +7,7 @@ for (const el of document.querySelectorAll(".big[data-p]")) { const p = W.next(P
 // 인터넷이 끊겼거나 며칠째 새로 만들지 못한 화면이면 맨 위에 띠로 알린다
 const band = () => {
   const b = $("band"), x = BUILT ? W.num(BUILT) : T, off = !navigator.onLine; b.dataset.old ??= b.hidden ? "" : b.textContent;
-  b.textContent = off ? `인터넷이 끊겼어요. ${W.md(x)}에 만든 화면을 보고 있어요.` : T - x > 2 ? `${W.md(x)}에 만든 화면이에요. 그 뒤에 새로 알려진 세일은 빠졌을 수 있어요.` : b.dataset.old; b.hidden = !b.textContent;
+  b.textContent = off ? Notice.offline(W.md(x)) : T - x > 2 ? Notice.stale(W.md(x)) : b.dataset.old; b.hidden = !b.textContent;
 };
 band(); addEventListener("online", band); addEventListener("offline", band);
 const g = document.querySelector(".go[data-p]");

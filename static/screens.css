@@ -1,0 +1,69 @@
+/* 화면 너비마다 달라지는 것. build.py가 style.css 끝에 붙인다.
+   휴대폰 320~559px  한 칸: 물음 → AI 답과 가격표 → 큰 답 → 줄자 → 가격표 세 줄
+   태블릿 560~899px  한 칸 그대로, 누르는 곳만 넉넉하게
+   노트북 900px~     두 칸: 왼쪽에 물음과 큰 답, 오른쪽에 AI 답과 가격표. 붙여 넣은 것과 답이 한눈에 들어온다
+   아주 좁은 화면 ~350px (접은 폴더블)  가격표 세 장이 한 줄에 들어가게 글자만 줄인다. 14px보다 작아지지 않는다 */
+@media(min-width:900px){
+  .in{width:min(1040px,100%)}
+  .one.in{width:min(640px,100%)}
+  .pull{height:104px}
+  .d{padding-top:30px}
+  .d u{bottom:10px}
+  .groups{margin-inline:0;padding-inline:0;-webkit-mask-image:none;mask-image:none}
+  .hero{display:grid;grid-template-columns:1fr 480px;grid-template-areas:"ask put" "out put";grid-template-rows:auto 1fr;gap:0 56px;align-items:start;padding-block:34px 10px}
+  .ask{grid-area:ask}
+  .put{grid-area:put}
+  .out{grid-area:out}
+  .hero h1{font-size:68px}
+  .lead{font-size:20px;margin-top:16px}
+  .fact{font-size:17.5px;margin:8px 0 0;padding:9px 0}
+  .fact b{font-size:21px}
+  .bar .tg{font-size:16px}
+  .paper{padding:20px 22px 10px}
+  .src{font-size:16.5px}
+  .rows b{font-size:23px}
+  .rows li{padding:17px 0 11px}
+  .rows .tg{font-size:19px}
+  .hg{margin-right:-34px}
+  .by,.hg small{font-size:16px}
+  .out .big{padding:30px 20px 24px 62px}
+  .out .big b{font-size:70px}
+  .out .big.long b{font-size:54px}
+  .out .big span{font-size:18px}
+  .step{grid-template-columns:52px 260px 52px;justify-content:center}
+  .far{padding-top:70px;padding-bottom:20px}
+  .far p{font-size:18px}
+  .shelf{padding-top:40px}
+  #shelf{grid-template-columns:repeat(6,minmax(0,1fr));gap:18px 13px}
+  #shelf .t{min-height:130px;padding:28px 6px 13px}
+  #shelf .t b{font-size:21px}
+  #shelf .t .gk{font-size:15px;line-height:30px}
+  #shelf .t em{font-size:18px}
+  #shelf .t.on em{font-size:20px}
+  .also{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .one .also{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #wide{width:480px}
+  .week,.why{display:grid;grid-template-columns:1fr 480px;gap:0 56px;align-content:start;margin-top:104px}
+  .week h2,.why h2{font-size:46px}
+  .week p,.why p{font-size:18px}
+  .week .cite{font-size:16px}
+  .week .rows{grid-column:2;grid-row:1/9;margin-top:6px}
+  .week .foot{border:0;padding-top:20px}
+  .why .dots{grid-column:2;grid-row:1/9;margin-top:8px}
+  .why p,.why h2{grid-column:1}
+  .why .zero{font-size:21px}
+}
+@media(min-width:560px) and (max-width:899px){
+  .fact{margin:4px 0 6px;padding:10px 0}
+}
+@media(max-width:350px){
+  .t b{font-size:15.5px}
+  .t em{font-size:14px}
+  .t.on em{font-size:15px}
+  .acts button{font-size:14px}
+  .top{font-size:14px}
+  .top nav{gap:6px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}

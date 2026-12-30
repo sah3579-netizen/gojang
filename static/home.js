@@ -73,7 +73,7 @@ if (self.IntersectionObserver) new IntersectionObserver(([e]) => { near = e.isIn
 // ---------- 살 것 목록 ----------
 // 이름표 천여 개는 처음 화면을 그린 뒤에 받는다
 let got = null;
-const names = () => got ||= new Promise((ok, no) => { if (self.NAMES) return ok(); const s = document.createElement("script"), fail = () => { got = null; s.remove(); no() }, slow = setTimeout(fail, 15e3); s.src = D.names; s.onload = () => { clearTimeout(slow); ok() }; s.onerror = () => { clearTimeout(slow); fail() }; document.head.append(s) });
+const names = () => got ||= new Promise((ok, no) => { if (self.NAMES) return ok(); const s = document.createElement("script"), fail = () => { got = null; s.remove(); no() }, slow = setTimeout(fail, Notice.giveUp); s.src = D.names; s.onload = () => { clearTimeout(slow); ok() }; s.onerror = () => { clearTimeout(slow); fail() }; document.head.append(s) });
 const book = () => Paste.ready(NAMES).N;
 const hero = $("see"), note = { try: n => `<b>보기로 넣은 ${n}가지</b>예요.`, sent: n => `<b>받은 ${n}가지</b>예요.`, wait: n => `<b>기다리는 ${n}가지</b>예요.`, pick: n => `<b>고른 ${n}가지</b>예요.`, paste: n => `<b>${n}가지</b>를 찾았어요.`,
   kept: n => { const away = T - (JSON.parse(box.get("mine") || "{}").t ?? T); return `<b>${away ? `${day(away)} 전에` : "아까"} 넣은 ${n}가지</b>예요.` } };
@@ -109,17 +109,17 @@ const show = (L, how) => {
 };
 const urgent = () => { const o = See.alt(mine, book(), D, T); if (o) $("alt").innerHTML = See.other(o, D, T), $("alt").hidden = false };
 // 안 될 때는 붙여 넣은 칸 바로 아래에, 무엇이 안 됐고 무엇을 하면 되는지
-const oops = (html, again) => { $("oops").hidden = false; $("oops").innerHTML = `<span>${html}</span>`; $("paper").hidden = $("out").hidden = true; $("ans").hidden = false; mine = []; from = "none"; if (again) { const b = document.createElement("button"); b.type = "button"; b.textContent = "다시 하기"; b.onclick = again; $("oops").append(b) } };
+const oops = (html, again) => { $("oops").hidden = false; $("oops").innerHTML = `<span>${html}</span>`; $("paper").hidden = $("out").hidden = true; $("ans").hidden = false; mine = []; from = "none"; if (again) { const b = document.createElement("button"); b.type = "button"; b.textContent = Notice.again; b.onclick = again; $("oops").append(b) } };
 // 가격표가 달린 답과 "며칠 참아요"가 한 화면에 들어오게. 목록이 길면 답이 보이는 데까지만
 const look = () => { const a = $("box").getBoundingClientRect(), z = ($("out").hidden ? $("box") : $("tag")).getBoundingClientRect(); scrollBy({ top: Math.min(a.top - 12, Math.max(a.top - 12, z.bottom - innerHeight + 16)), behavior: still ? "auto" : "smooth" }) };
 const line = o => ({ say: o.say, sale: o.sale || "", tie: o.tie || "", ...(o.hit ? { no: o.hit.no, item: o.hit.item, slug: o.hit.slug, ai: o.hit.ai } : {}), ...(o.top ? { top: 1 } : {}) });
 const read = async (text, how = "paste") => {
   if (!text.trim()) return;
   // 느린 인터넷: 1초 넘게 걸리면 기다리고 있다고 적고, 15초가 넘으면 못 받은 것으로 본다
-  const late = setTimeout(() => { $("oops").hidden = false; $("oops").innerHTML = "<span>물건 이름표를 받고 있어요. 인터넷이 느린 것 같아요.</span>" }, 1000);
-  try { await names(); clearTimeout(late) } catch { clearTimeout(late); return oops("<b>물건 이름표를 못 받았어요.</b> 인터넷이 되는지 보고 다시 눌러 주세요.", () => read(text, how)) }
+  const late = setTimeout(() => { $("oops").hidden = false; $("oops").innerHTML = `<span>${Notice.slow}</span>` }, Notice.slowAfter);
+  try { await names(); clearTimeout(late) } catch { clearTimeout(late); return oops(Notice.failed, () => read(text, how)) }
   const L = Paste.find(text, NAMES).map(line);
-  L.length ? show(L, how) : oops("<b>아는 물건 이름을 못 찾았어요.</b> 제품이나 상표 이름이 들어 있는 답을 붙여 넣어 주세요.");
+  L.length ? show(L, how) : oops(Notice.none);
 };
 [...$("try").querySelectorAll("button:not(#type)")].forEach((b, k) => b.onclick = () => { $("ans").value = D.tries[k]; read(D.tries[k], "try").then(look) });
 $("type").onclick = () => type("", "버즈4 프로처럼 제품 이름만 적어도 돼요.");
@@ -139,31 +139,35 @@ $("cal").onclick = () => {
   if (k || may || far) hold(L);
 };
 // ---------- 실 감기 ----------
-// 실 길이가 참을 날이다. 가격표를 왼쪽으로 당기면 실이 감기면서 날이 지나가고, 세일 날이 되면 가격표가 이름에 닿으며 빨개진다. 놓으면 오늘로 도로 풀린다
+// 실 길이가 참을 날이다. 가격표를 왼쪽으로 당기면 실이 감기면서 날이 지나가고, 세일 날이 되면 가격표가 이름에 닿으며 빨개진다.
+// 그 아래 큰 답도 함께 그날로 간다("2일만 참아요" → "지금이 세일이에요" → "세일이 끝났어요"). 놓으면 모두 오늘로 도로 풀린다
 const R = $("rows"), NOW = $("now");
-let w = 0, grab = null, spin = 0, loose = 0, moved = false;
+let w = 0, grab = null, spin = 0, loose = 0, moved = false, there = 0;
+let pulled = false;      // 손으로 당긴 것인가
 const until = i => { const p = mine[i] && See.next(mine[i], D, T); return p ? Math.max(0, p[0] - T) : 0 };      // 그 이름의 세일까지 남은 날
 const wind = k => {
   w = Math.max(0, Math.min(MAX, k)); const k0 = Math.floor(w + 1e-6); R.classList.toggle("wind", w > 0 || !!grab); R.classList.add("still");
   [...R.children].forEach((li, i) => {
     const h = mine[i] && See.hang(mine[i], D, T, w), g = li.lastElementChild, t = g.querySelector(".tg"); if (!h || h.c === "no") return;
-    g.style.setProperty("--x", h.x.toFixed(4)); g.classList.toggle("long", h.x > .45); g.firstElementChild.firstElementChild.setAttribute("d", / d="([^"]+)/.exec(W.cord(h.x))[1]);
+    g.style.setProperty("--x", h.x.toFixed(4)); g.classList.toggle("long", h.x > .5); g.firstElementChild.firstElementChild.setAttribute("d", / d="([^"]+)/.exec(W.cord(h.x))[1]);
     const hit = h.t === "세일 시작!", c = `tg ${h.c}${hit ? " hit" : ""}`; if (t.textContent !== h.t) { t.textContent = h.t; if (hit && grab && navigator.vibrate) navigator.vibrate(18) } if (t.className !== c) t.className = c;
   });
+  // 손으로 당긴 동안에는 큰 답도 그날의 답으로 바꾼다. 저절로 감아 보일 때는 답을 건드리지 않는다
+  const at = pulled ? k0 : 0; if (at !== there) { const t = See.then(mine, D, T, at), b = $("tag").querySelector(".big"), red = t[0].startsWith("on"); there = at; if (b) { const n = document.createElement("div"); n.innerHTML = See.big(t); if (red !== b.classList.contains("on")) n.firstChild.classList.add("flip"); b.replaceWith(n.firstChild) } }
   NOW.hidden = w < .02; NOW.innerHTML = `${G(W.md(T + k0))} ${W.wd(T + k0)}<small>${k0 ? `${day(k0)} 뒤` : "오늘"}</small>`;
 };
 const roll = (to, ms, then) => { cancelAnimationFrame(spin); const a = w, t0 = performance.now(), f = t => { const u = Math.min(1, Math.max(0, (t - t0) / ms)); wind(a + (to - a) * (u < .5 ? 2 * u * u : 1 - 2 * (1 - u) ** 2)); if (u < 1) spin = requestAnimationFrame(f); else then?.() }; spin = requestAnimationFrame(f) };
-const unwind = () => { cancelAnimationFrame(spin); clearTimeout(loose); clearTimeout(demo); grab = null; if (w) w = 0, R.h = "", NOW.hidden = true; R.classList.remove("wind", "still") };
+const unwind = () => { cancelAnimationFrame(spin); clearTimeout(loose); clearTimeout(demo); grab = null; pulled = false; if (w) w = 0, R.h = "", NOW.hidden = true; there = 0; R.classList.remove("wind", "still") };
 R.addEventListener("pointerdown", e => {
   if (e.button || !e.isPrimary) return; let i = [...R.children].indexOf(e.target.closest("li")); if (!until(i)) i = mine.findIndex((_, n) => until(n)); if (i < 0) return;
   cancelAnimationFrame(spin); clearTimeout(loose); clearTimeout(demo); moved = false; const g = R.children[i].lastElementChild, x = W.far(until(i) - w);
   grab = { x: e.clientX, y: e.clientY, i, x0: x, all: g.clientWidth - g.querySelector(".tg").offsetWidth };      // all: 실이 가장 길 때의 길이
 });
 R.addEventListener("pointermove", e => {
-  if (!grab) return; const dx = e.clientX - grab.x; if (!moved) { if (Math.abs(dx) < 7 || Math.abs(dx) < Math.abs(e.clientY - grab.y)) return; moved = true; R.setPointerCapture(e.pointerId) }
+  if (!grab) return; const dx = e.clientX - grab.x; if (!moved) { if (Math.abs(dx) < 7 || Math.abs(dx) < Math.abs(e.clientY - grab.y)) return; moved = pulled = true; R.setPointerCapture(e.pointerId) }
   wind(until(grab.i) - W.days(Math.max(0, Math.min(1, grab.x0 + dx / grab.all))));      // 잡은 가격표가 손가락을 따라오도록, 실 길이에서 남은 날을 거꾸로 셈한다
 });
-for (const ev of ["pointerup", "pointercancel"]) R.addEventListener(ev, () => { if (!grab) return; grab = null; if (w) loose = setTimeout(() => roll(0, 520), 1100) });
+for (const ev of ["pointerup", "pointercancel"]) R.addEventListener(ev, () => { if (!grab) return; grab = null; if (w) loose = setTimeout(() => roll(0, 520, () => pulled = false), 1100) });
 R.addEventListener("click", e => { if (moved) e.preventDefault(), e.stopPropagation(), moved = false }, true);
 R.addEventListener("dragstart", e => e.preventDefault());
 // 처음 열면 한 번 저절로 감아 보인다: 오늘에서 1위의 세일 날까지 갔다가 돌아온다
@@ -224,7 +228,7 @@ const sift = () => {
   // 올영세일, 로보락 세일처럼 세일이나 상표 이름으로 찾는 사람이 더 많다
   const hit = w ? [...Object.keys(S).filter(s => flat(S[s].n + S[s].o + S[s].m).includes(w)).map(s => [`/sale/${s}/`, S[s].n, S[s].p]), ...D.makers.filter(m => flat(m[1]).includes(w)).map(([k, name, s]) => [`/b/${k}/`, `${name} 세일`, s ? S[s].p : []])].slice(0, 5) : [];
   $("sales").hidden = !hit.length; $("sales").innerHTML = hit.map(([u, name, P]) => { const [c, t] = W.chip(W.next(P, T), T); return `<a href="${BASE}${u}${TAIL}"><b>${E(name)}</b><em class="chip ${c}">${t}</em></a>` }).join("");
-  const ok = n > 0 || hit.length > 0 || group === "*" && !word; $("none").hidden = ok; $("none").textContent = ok ? "" : "아직 없는 물건이에요. 다른 말로 찾아보거나 갈래에서 골라 주세요.";
+  const ok = n > 0 || hit.length > 0 || group === "*" && !word; $("none").hidden = ok; $("none").textContent = ok ? "" : Notice.empty;
 };
 $("q").addEventListener("focus", () => names().then(() => { for (const [name, , item] of NAMES.names) { const i = I.find(x => x.id === item); if (i && !i.k) i.f += " " + name.toLowerCase() } for (const i of I) i.k = 1; if (word) sift() }).catch(() => {}), { once: true });
 $("q").addEventListener("input", e => { word = e.target.value.trim().toLowerCase(); sift() });

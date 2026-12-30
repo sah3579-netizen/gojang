@@ -99,8 +99,8 @@ class Pages(unittest.TestCase):
                 self.assertEqual(h.count(f"{build.GR}/e/"), h.split('class="rk by3">')[1].split("</ol>")[0].count("<li>"), s)
 
     def test_meta(self):
-        """제목과 설명이 쪽마다 다르고 비어 있지 않다"""
-        for tag in ("<title>(.*?)</title>", '<meta name="description" content="(.*?)">'):
+        """제목, 설명, 공유 그림이 쪽마다 다르고 비어 있지 않다"""
+        for tag in ("<title>(.*?)</title>", '<meta name="description" content="(.*?)">', '<meta property="og:image" content="(.*?)">'):
             L = [html.unescape(re.search(tag, h).group(1)) for h in self.html.values()]
             self.assertEqual(len(L), len(set(L)), [x for x in L if L.count(x) > 1][:3])
             self.assertTrue(all(len(x) > 8 for x in L))

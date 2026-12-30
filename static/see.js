@@ -57,10 +57,15 @@ const See = (() => {
     if (n === 1 && !k) { const p = on(L[0], D, T); return ["on", "지금이", "세일이에요", `${who}${p[1] === null ? "" : `. ${W.md(p[1])}까지 해요`}${w}`] }
     return k ? ["soon", k === 1 ? `하루${b.z || "만"}` : `${k}일${b.z || "만"}`, "참아요", `${day}, ${who}${w}`] : ["on", "지금이", "세일이에요", who.replace("세일해요", "세일 중이에요") + w];
   };
+  // 실을 k일 감았을 때의 큰 가격표. 그새 세일이 끝났고 다음 날짜를 모르면 "그냥 사도 돼요"가 아니라 끝났다고 한다
+  const then = (L, D, T, k) => {
+    const o = lead(L, D) || L[0], p = k && o && !next(o, D, T + k) && next(o, D, T);
+    return p ? ["far", "세일이", "끝났어요", `${o.say}. ${W.md(W.end(p))}까지였어요`] : tag(L, D, T + k);
+  };
   // 큰 가격표 아래 두 줄: 무엇을 보고 골랐고 나머지는 어떤지, 그 순위가 GenRank.com의 어느 쪽에서 온 어느 주의 것인지
   const one = (L, D, T) => {
     const o = lead(L, D); if (!o) return "";
-    const b = best(L, D, T), n = L.length, cite = `<p class="cite">추천 순위: <a href="${E((D.qs || {})[o.item] || GR)}" rel="noopener">GenRank.com ${E(D.things[o.item])}</a>${D.from_ ? ` <span class="nb">${G(D.from_)}</span>` : ""}. <a class="nb" href="${D.base}/how/${D.tail}#rank">합친 방법</a></p>`, say = x => `<p class="one-pick">AI 추천이 가장 앞선 것으로 골랐어요. ${G(x)}</p>${cite}`;
+    const b = best(L, D, T), n = L.length, cite = `<p class="cite">추천 순위: <a href="${E((D.qs || {})[o.item] || GR)}">GenRank.com ${E(D.things[o.item])}</a>${D.from_ ? ` <span class="nb">${G(D.from_)}</span>` : ""}. <a class="nb" href="${D.base}/how/${D.tail}#rank">합친 방법</a></p>`, say = x => `<p class="one-pick">AI 추천이 가장 앞선 것으로 골랐어요. ${G(x)}</p>${cite}`;
     const m = most(L, D, T);
     if (!b.hot.length) {      // 앞선 것은 곧 세일하지 않지만 다른 것이 곧 세일하면, 그것도 알려 준다
       const x = [...m.hot].sort((a, c) => (a.no || 99) - (c.no || 99))[0], p = x && (m.may ? may : on)(x, D, T + m.k);
@@ -83,9 +88,9 @@ const See = (() => {
   // one: 한 물건을 견주는 목록이면 줄마다 "태블릿"을 되풀이하지 않는다
   const row = (o, D, T, one) => {
     const S = D.sales[o.sale], p = next(o, D, T), h = hang(o, D, T);
-    const by = o.slug ? `<span class="by"><a class="gr" href="${GR}/e/${encodeURIComponent(o.slug)}" rel="noopener">GenRank ${one ? "" : E(D.things[o.item]) + " "}${o.new ? "새 " : ""}${o.no}위</a><span>AI ${o.ai}곳 추천</span></span>` : "";
+    const by = o.slug ? `<span class="by"><a class="gr" href="${GR}/e/${encodeURIComponent(o.slug)}">GenRank ${one ? "" : E(D.things[o.item]) + " "}${o.new ? "새 " : ""}${o.no}위</a><span>AI ${o.ai}곳 추천</span></span>` : "";
     const sl = p ? `<small><a class="sl" href="${D.base}/sale/${o.sale}/${D.tail}">${E(W.place(S.n, p))}</a>${S.w && S.w.length < 16 ? `. ${E(S.w)}` : ""}</small>` : "";
-    return `<li><p class="nm"><b>${E(o.say)}</b>${by}</p><div class="hg${h.x > .45 ? " long" : ""}" style="--x:${h.x.toFixed(3)}">${p ? W.cord(h.x) : ""}<em class="tg ${h.c}">${h.t}</em>${sl}</div></li>`;
+    return `<li><p class="nm"><b>${E(o.say)}</b>${by}</p><div class="hg${h.x > .5 ? " long" : ""}" style="--x:${h.x.toFixed(3)}">${p ? W.cord(h.x) : ""}<em class="tg ${h.c}">${h.t}</em>${sl}</div></li>`;
   };
   const rows = (L, D, T) => { const kin = o => (D.kin || {})[o.item] || o.item, one = L.length > 1 && L.every(o => !o.slug || kin(o) === kin(L.find(x => x.slug))); return L.map(o => row(o, D, T, one)).join("") };
   // 한 달 안에 세일이 없을 때 알림을 걸 다음 세일: 답으로 고른 것의, 아니면 목록에서 가장 빠른 것의
@@ -97,7 +102,7 @@ const See = (() => {
     const it = Object.keys(c).sort((a, b) => c[b] - c[a])[0];
     return it && N.filter(n => n.item === it && !L.some(o => o.slug === n.slug) && on(n, D, T)).sort((a, b) => a.no - b.no)[0] || null;
   };
-  const other = (o, D, T) => o ? `기다리기 싫으면 <a href="${GR}/e/${encodeURIComponent(o.slug)}" rel="noopener">${E(W.jo(o.name, "\0이", "\0가")).replace("\0", "</a>")} 지금 세일 중이에요. ${E(D.things[o.item])} ${o.no}위예요.` : "";
+  const other = (o, D, T) => o ? `기다리기 싫으면 <a href="${GR}/e/${encodeURIComponent(o.slug)}">${E(W.jo(o.name, "\0이", "\0가")).replace("\0", "</a>")} 지금 세일 중이에요. ${E(D.things[o.item])} ${o.no}위예요.` : "";
   // 해마다 하는 세일을 못 찾은 것에는: 상표를 가리지 않는 온라인몰 세일 가운데 가장 가까운 것
   const mall = (L, D, T) => {
     if (L.every(o => next(o, D, T))) return "";
@@ -125,6 +130,6 @@ const See = (() => {
       return `- ${o.say}: ` + (p[2] === "무렵" ? `${W.part(p[0])} 무렵 세일 ${who}, 어림한 때` : p[0] <= T ? `지금 세일 중 ${who}${p[1] === null ? "" : `, ${W.md(p[1])}까지`}` : `${W.md(p[0])}${z(p)}부터 세일 ${who}${z(p) ? ", 지난 해들로 어림한 날" : ""}`) + ai;
     }).join("\n") + `\n값과 할인율은 나도 몰라. 모르는 값은 지어내지 말고 모른다고 해 줘.\n이 날짜까지 따져서 지금 살지, 기다릴지, 다른 것을 살지 다시 골라 줘.${top && k ? ` 알림을 걸 수 있으면 ${W.md(T + k)} 아침에 알려 줘.` : ""}\n${L.some(o => o.slug) ? "추천 순위 출처: GenRank.com\n" : ""}날짜 출처: ${url}`;
   };
-  return { E, G, GR, on, may, next, lead, later, one, best, tag, big, hang, row, rows, alt, other, mall, tell, back };
+  return { E, G, GR, on, may, next, lead, later, one, best, tag, then, big, hang, row, rows, alt, other, mall, tell, back };
 })();
 if (typeof module !== "undefined") module.exports = See;

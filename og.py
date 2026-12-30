@@ -94,6 +94,8 @@ def draw(site, dist):
     if s:
         card(dist / "og/said.png", f"AI가 준 답 {s['answers']:,}개 가운데", "on" if s["start"] else "far", "세일 날을", f"알려 준 답 {s['start']:,}개", f"GenRank.com {when.md(guess.day(site.said['week']))} 주 자료로 셌어요")
     card(dist / "og/cal.png", "회사가 알린 날과 어림한 날을 나눠 적은", "soon", "세일 달력", f"{site.x.year if site.x.month < 12 else site.x.year + 1}년", "달마다, 물건마다 다음 세일 날짜")
+    for name, words in site.cards.items():      # 갈래, 달, 이번 주처럼 물건 하나가 아닌 쪽들
+        card(dist / f"og/{name}.png", *words)
     for i in site.items:
         s = i["s"]
         c, a, b, t = when.big(site.nxt(s), site.x, site.sales[s]["name"] if s else "", site.short(i))
