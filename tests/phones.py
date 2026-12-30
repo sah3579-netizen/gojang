@@ -127,7 +127,7 @@ async def main():
         await pg.evaluate("scrollBy(0, 300)")
         await pg.wait_for_timeout(200)
         a = [await pg.evaluate(sway)]
-        await pg.wait_for_timeout(2600)
+        await pg.wait_for_timeout(3600)
         a.append(await pg.evaluate(sway))
         await pg.evaluate(tilt, 5)
         await pg.wait_for_timeout(1800)

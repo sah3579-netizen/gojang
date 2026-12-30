@@ -2,6 +2,14 @@
 
     python3 build.py                                  # 오늘 날짜로
     python3 build.py --today 2026-12-29 --origin http://localhost:8000 --base ""
+
+따로 열리는 주소마다 HTML 하나를 미리 만든다. 제목, 설명, 공유 그림은 쪽마다 다르고(head.py), 이름과 등수 옆에는 그 자료가 나온 GenRank.com 쪽 링크를 단다(of).
+    /                 home()       첫 화면. 이름마다 제품 쪽 /e/, 가격표 134장마다 질문 쪽 /q/
+    /p/{물건}/        one()        GenRank.com 질문 하나에 한 쪽. 추천 이름 열 개마다 /e/, 잰 주는 cite()
+    /b/{상표}/        brand()      상표 하나에 한 쪽. 그 상표의 제품마다 /e/
+    /c/{갈래}/        group()      카테고리를 묶은 갈래. 카테고리마다 /c/
+    /sale/{세일}/     sale()       세일 하나에 한 쪽. 그 세일에 나오는 AI 추천마다 /e/
+    /month/{달}/  /week/  /said/  /how/
 """
 import csv
 import datetime as dt
@@ -19,6 +27,7 @@ import genrank_api
 import guess
 import head
 import when
+from words import ALSO, FAMILY, GROUP, MALLS, NUM, READ, SHOPS, SMALL, STORES, WIDE, ai, fold, ko, tidy
 
 ROOT = pathlib.Path(__file__).parent
 DIST = ROOT / "dist"
@@ -28,17 +37,7 @@ KST = dt.timezone(dt.timedelta(hours=9))
 DAY = dt.timedelta(days=1)
 LIM = 30            # 이 안에 세일하면 "참아요", 더 멀면 "그냥 사도 돼요"
 TOP = 5             # 1위가 아니어도 이 등수 안에 세일하는 것이 있으면 노란 가격표
-MALLS = ("seolbig", "gmarket", "naver", "coupang", "11st", "ssgday")
-SMALL = "oliveday"
-SHOPS = MALLS + ("oliveyoung", "ohouse", "29cm", "dept", "abcmart", "wine", "babyfair", "kpet", "catfesta", "camping")      # 여러 상표를 함께 파는 곳
-FAMILY = {"galaxybook": "samsung", "gram": "lg", "mifan": "xiaomi"}      # 제 이름의 세일이 따로 있는 물건과 그 상표
-READ = {"aestura": "에스트라", "royal canin": "로얄캐닌", "dr. elsey": "닥터엘시", "joolz": "줄즈", "inglesina": "잉글레시나", "hisense": "하이센스", "sidiz": "시디즈", "braun": "브라운", "hp ": "HP", "le creuset": "르크루제", "cetaphil": "세타필", "romand": "롬앤", "häagen": "하겐다즈", "stanley": "스탠리", "sony": "소니", "decathlon": "데카트론", "loro piana": "로로피아나", "steam": "스팀"}
-# 어느 상표든 파는 가게의 세일: 온라인몰은 모두에, 백화점과 편집숍은 옷과 신발에
-STORES = {"옷과 신발": ("dept", "musinsa", "29cm"), "집과 부엌": ("ohouse",)}
-AIS = (("gpt", "챗GPT"), ("gemini", "제미나이"), ("claude", "클로드"), ("google|overview|ai mode", "구글 AI 개요"), ("naver.*(tab|탭)|ai ?tab|ai ?탭", "네이버 AI 탭"), ("naver|브리핑|brief", "네이버 AI 브리핑"), ("grok", "그록"), ("perplexity", "퍼플렉시티"), ("copilot", "코파일럿"))
-NUM = dict(enumerate("하나 둘 셋 넷 다섯 여섯 일곱 여덟 아홉 열".split(), 1))
 WEEK = 7
-GROUP = {"휴대폰과 컴퓨터": "digital", "가전": "appliance", "집과 부엌": "home", "화장품": "beauty", "옷과 신발": "fashion", "아기와 반려동물": "family", "먹을 것": "food", "여행과 놀이": "fun"}
 e = html.escape
 
 
@@ -50,55 +49,53 @@ def js(x):
     return json.dumps(x, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
 
 
-def ai(name):
-    """GenRank.com이 적은 AI 이름을 사람들이 부르는 말로"""
-    return next((k for w, k in AIS if re.search(w, name, re.I)), name)
-
-
 def num(d):
     """1970년부터 센 날수. when.js가 쓰는 날짜"""
     return d and (d - dt.date(1970, 1, 1)).days
 
 
-def fold(x):
-    """달력 파일은 한 줄이 75바이트를 넘으면 나누고, 이어지는 줄은 빈칸으로 시작한다(RFC 5545)"""
-    out, n = "", 0
-    for c in x:
-        w = len(c.encode())
-        if n + w > 74:
-            out, n = out + "\r\n ", 1
-        out, n = out + c, n + w
-    return out
-
-
-# 물건을 부르는 다른 말. items.csv의 찾는 말 가운데 상표나 너무 넓은 말("갤럭시", "캠핑")을 뺀 것
-ALSO = set("티비 텔레비전 휴대폰 핸드폰 자외선차단제 스니커즈 세탁기 건조기 틴트 헤어드라이어 사료 와인 식세기 헤드셋 프로젝터 외장하드 공청기 전기레인지 전기밥솥 면도기 모션데스크 쇼파 후라이팬 폼클렌징 샴푸 내복 티셔츠 스웨터 셔츠 데님 트레이닝복 요가복 책가방 물티슈 모래 패딩 코트 커튼 세럼 청소기 모니터 에어컨 유모차".split())
-
-WIDE = set("브랜드 옷 장비 가구 PC 패드 팩트 크림 오일 매트 의자 침대 스타일러".split())      # 이름 끝에 있지만 그 물건만 뜻하지는 않는 말
-
-
-# 영어로만 적힌 이름에서 우리말로 부르는 낱말. 제품 번호는 그대로 둔다
-KO = {k: v for p in "samsung 삼성, galaxy 갤럭시, buds 버즈, watch 워치, tab 탭, apple 애플, iphone 아이폰, airpods 에어팟, google 구글, pixel 픽셀, sony 소니, bravia 브라비아, bose 보스, quietcomfort 콰이어트컴포트, headphones 헤드폰, sennheiser 젠하이저, momentum 모멘텀, xiaomi 샤오미, redmi 레드미, pad 패드, smart 스마트, band 밴드, active 액티브, monitor 모니터, the 더, freestyle 프리스타일, gen 세대, dyson 다이슨, supersonic 슈퍼소닉, neural 뉴럴, hair 헤어, dryer 드라이어, dreame 드리미, adidas 아디다스, adizero 아디제로, evo 에보, nike 나이키, golf 골프, asics 아식스, novablast 노바블라스트, hoka 호카, clifton 클리프톤, lenovo 레노버, asus 에이수스, hisense 하이센스, panasonic 파나소닉, braun 브라운, series 시리즈, sidiz 시디즈, ikea 이케아, locknlock 락앤락, zojirushi 조지루시, aestura 에스트라, atobarrier 아토베리어, cream 크림, cetaphil 세타필, spao 스파오, decathlon 데카트론, patagonia 파타고니아, orijen 오리젠, acana 아카나, royal 로얄, canin 캐닌, indoor 인도어, inglesina 잉글레시나, joolz 줄즈, sonos 소노스, arc 아크, hp HP, victus 빅터스, canada 캐나다, goose 구스, arc'teryx 아크테릭스, loro 로로, piana 피아나, häagen-dazs 하겐다즈, pro 프로, max 맥스, ultra 울트라, plus 플러스, mini 미니, air 에어, lite 라이트".split(", ") for k, v in [p.split(" ")]}
-
-
-def ko(n):
-    """Samsung Galaxy Buds 4 Pro → 갤럭시 버즈 4 프로. 부르는 말만 바꾸고, 누르면 가는 GenRank.com 쪽은 그대로다"""
-    n = re.sub(r"갤럭시(?=탭|북|버즈|워치|핏|링)", "갤럭시 ", n)
-    w = n.split(" ")
-    if not re.search("[가-힣]", n) and w[0].lower() in KO:
-        n = " ".join(re.sub(r"^[A-Za-z]+(?=\d*$)", lambda m: KO.get(m.group().lower(), m.group()), x) for x in w)
-        n = re.sub(r"(\d)(?:nd|rd|th) 세대", r"\1세대", n).replace("삼성 Electronics", "삼성전자").replace("헤어 드라이어", "헤어드라이어").replace("로얄 캐닌", "로얄캐닌").replace("캐나다 구스", "캐나다구스").replace("로로 피아나", "로로피아나")
-    return re.sub(r"^삼성 (?=갤럭시 )|^애플 (?=아이폰|아이패드|아이맥|에어팟|맥북)", "", n)
-
-
-def tidy(x):
-    """GenRank.com의 이름은 "갤럭시탭"과 "갤럭시 탭", "Galaxy Buds"와 "갤럭시 버즈"가 섞여 있다. 한 화면에서 어긋나 보이지 않게 맞춘다"""
-    if isinstance(x, dict):
-        return {k: ko(v) if k == "name" and isinstance(v, str) else tidy(v) for k, v in x.items()}
-    return [tidy(v) for v in x] if isinstance(x, list) else x
-
-
 class Site:
+    # ---------- 쪽 하나 만들기 ----------
+    def page(self, path, title, desc, body, og="home", ld=None, js_=("send.js", "page.js"), cls="", card=None):
+        if card:
+            og = path.strip("/").replace("/", "-")
+            self.cards[og] = card
+        d = DIST / path.strip("/")
+        d.mkdir(parents=True, exist_ok=True)
+        body = re.sub(r"(\d월) (?=\d)", "\\1\u00a0", body)              # "1월"과 "14일"이 두 줄로 갈라지지 않게
+        nav = "".join(f'<a href="{self.u(p)}"{" aria-current=page" if p == path else ""}>{t}</a>' for p, t in (("/week/", "이번 주"), ("/b/", "상표"), ("/sale/", "세일 달력")))
+        (d / "index.html").write_text(
+            f'<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">{head.tags(self.origin + path, title, desc, f"{self.origin}/og/{og}.png")}'
+            f'<meta name="theme-color" content="#ffffff"><link rel="icon" href="{self.u("/icon-192.png")}"><link rel="apple-touch-icon" href="{self.u("/icon-192.png")}"><link rel="manifest" href="{self.u("/manifest.webmanifest")}">'
+            f'<link rel="preload" href="{self.u("/static/g800.woff2")}" as="font" type="font/woff2" crossorigin><link rel="preload" href="{self.u("/static/g500.woff2")}" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="{self.file("style.css")}">'
+            + (f'<script type="application/ld+json">{js(ld)}</script>' if ld else "")
+            + f'</head><body class="{cls}"><header class="top in"><a class="logo" href="{self.u("/")}">{NAME}</a><nav>{nav}</nav></header>{self.band()}<main>{body}</main>'
+            f'<footer class="in"><p>추천 차례의 출처: <a href="{GR}">GenRank.com</a> {self.span()}. 날마다 새벽에 새로 만들어요. 광고나 제휴 링크는 없어요. <a class="nb" href="{self.u("/how/")}">날짜 보는 법</a></p></footer>'
+            f'<script>const BASE="{(self.at.count("/") - 1) * "../" + "." if self.rel else self.base}",TAIL="{'index.html' if self.rel else ''}",BUILT="{'' if self.rel else self.x}"</script><script src="{self.file("when.js")}"></script><script src="{self.file("notice.js")}"></script>' + "".join(f'<script src="{self.file(f)}"></script>' for f in js_) + "</body></html>", encoding="utf-8")
+        self.pages.append(path)
+
+    def one(self, i):
+        self.at = f'/p/{i["id"]}/'
+        s = i["s"]
+        S = self.sales.get(s)
+        li = "".join(f'<li><b>{n}</b><span><a href="{of("e", x["slug"])}">{e(x["name"])}</a><small>{self.said_by(x, i)}</small></span>{self.chip(x["sale"])}</li>' for n, x in enumerate(i["names"], 1))
+        q = of("q", i["slug"]) if i["slug"] else of("c", i["category"])
+        c = (self.said.get("q") or {}).get(i["slug"])
+        hush = f' 이번 주 AI가 이 말에 준 답 {c[0]}개 가운데 세일 날을 말한 답은 {"없었어요" if not c[2] else f"{c[2]}개예요"}.' if c and c[0] else ""
+        st = self.strips(s)
+        ans = self.answer(i)
+        body = f"""<article class="in one"><p class="crumb"><a href="{self.u("/")}">‹ 다른 물건 보기</a></p><h1>{e(i["name"])}, 지금 살까요?</h1>
+{self.big(s, self.short(i))}<p class="tip">AI {self.six}에게 <a href="{q}">“{e(i["ask"])}”</a>라고 물으면 <b>{e(when.jo(i["names"][0]["name"], chr(0) + "을", chr(0) + "를")).replace(chr(0), "</b>")} 가장 많이 추천해요. {self.streak(i)}</p>{self.tip(i)}{"" if s else f'<p class="tip">{self.mall(i["group"], "그래도 기다린다면 상표를 가리지 않는 가게 세일을 노려 보세요. 다음은")}</p>'}
+<div class="go"{self.attr(s)} data-n="{e(S["name"] if S else "")}" data-i="{e(i["name"])}" data-w="{e(i["names"][0]["name"])}" data-f="sale.ics" data-u="{e(S["url"] if S else "")}"><button id="cal" type="button">알림 받기</button><button id="tell" type="button">단톡방에 알리기</button></div><p id="msg" role="status"></p>
+{self.proof(i)}{self.cut(s)}<h2>AI가 많이 추천한 차례</h2>{self.cite(q, i["name"])}<ol class="rk">{li}</ol>
+<p class="small">차례는 답 앞쪽에 나올수록 높게 친 점수로 매겨요. 그래서 나온 횟수의 차례와 조금 달라요.{hush}{f' <a href="{of("c", i["category"])}">{e(self.cat[i["category"]])} 순위 더 보기</a>' if i["category"] in self.cat else ""}</p>{self.by(i)}{self.kin(i)}
+{f"<h2>{e(S['name'])}, 해마다 이때였어요</h2>{st}" if st else ""}
+{f'''<p class="small"><a href="{self.u('/sale/' + s + '/')}">{e(S['name'])} 더 보기</a>. {e(S['what'])}{"" if S['what'].endswith("요") else " 할인이에요"}.{" " + e(S['who']) + "." if S['who'] else ""} 날짜 출처: {self.sources(s)}</p>''' if S else ""}
+{f'<p class="small">{self.mall(i["group"])}</p>' if s and s not in MALLS else ""}{self.others(i)}</article>"""
+        self.page(f'/p/{i["id"]}/', f'{i["name"]} 세일 언제? {when.big(self.nxt(s), self.x, "", "", LIM)[1]} {when.big(self.nxt(s), self.x, "", "", LIM)[2]} | {NAME}', ans, body, og="p-" + i["id"],
+                  ld={"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": f'{i["name"]} 세일은 언제 하나요?', "acceptedAnswer": {"@type": "Answer", "text": ans}}]})
+
+    # ---------- 자료 읽기 ----------
     def __init__(self, today, origin, base, rel=False):
         self.x, self.origin, self.base, self.rel, self.at = today, origin.rstrip("/"), base.rstrip("/"), rel, "/"
         f = ROOT / "data/said.json"
@@ -233,24 +230,6 @@ class Site:
 
     def file(self, n):
         return self.u(f"/static/{n}" if self.rel else f"/static/{n}?v={hashlib.sha1((DIST / 'static' / n).read_bytes()).hexdigest()[:8]}")
-
-    def page(self, path, title, desc, body, og="home", ld=None, js_=("send.js", "page.js"), cls="", card=None):
-        if card:
-            og = path.strip("/").replace("/", "-")
-            self.cards[og] = card
-        d = DIST / path.strip("/")
-        d.mkdir(parents=True, exist_ok=True)
-        body = re.sub(r"(\d월) (?=\d)", "\\1\u00a0", body)              # "1월"과 "14일"이 두 줄로 갈라지지 않게
-        nav = "".join(f'<a href="{self.u(p)}"{" aria-current=page" if p == path else ""}>{t}</a>' for p, t in (("/week/", "이번 주"), ("/b/", "상표"), ("/sale/", "세일 달력")))
-        (d / "index.html").write_text(
-            f'<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">{head.tags(self.origin + path, title, desc, f"{self.origin}/og/{og}.png")}'
-            f'<meta name="theme-color" content="#ffffff"><link rel="icon" href="{self.u("/icon-192.png")}"><link rel="apple-touch-icon" href="{self.u("/icon-192.png")}"><link rel="manifest" href="{self.u("/manifest.webmanifest")}">'
-            f'<link rel="preload" href="{self.u("/static/g800.woff2")}" as="font" type="font/woff2" crossorigin><link rel="preload" href="{self.u("/static/g500.woff2")}" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="{self.file("style.css")}">'
-            + (f'<script type="application/ld+json">{js(ld)}</script>' if ld else "")
-            + f'</head><body class="{cls}"><header class="top in"><a class="logo" href="{self.u("/")}">{NAME}</a><nav>{nav}</nav></header>{self.band()}<main>{body}</main>'
-            f'<footer class="in"><p>추천 차례의 출처: <a href="{GR}">GenRank.com</a> {self.span()}. 날마다 새벽에 새로 만들어요. 광고나 제휴 링크는 없어요. <a class="nb" href="{self.u("/how/")}">날짜 보는 법</a></p></footer>'
-            f'<script>const BASE="{(self.at.count("/") - 1) * "../" + "." if self.rel else self.base}",TAIL="{'index.html' if self.rel else ''}",BUILT="{'' if self.rel else self.x}"</script><script src="{self.file("when.js")}"></script><script src="{self.file("notice.js")}"></script>' + "".join(f'<script src="{self.file(f)}"></script>' for f in js_) + "</body></html>", encoding="utf-8")
-        self.pages.append(path)
 
     def span(self):
         a, b = guess.day(self.week["from"]), guess.day(self.week["to"])
@@ -592,27 +571,6 @@ class Site:
         z = "쯤" if p[2] == "쯤" else " 무렵" if p[2] == "무렵" else ""
         when_ = f"{a.year}년 {when.part(a) if z == ' 무렵' else when.md(a)}{z}" + (f"부터 {when.md(b)}까지" if b and not z else "부터")
         return f"AI가 가장 많이 추천한 {i['name']}, {when.jo(n, '은', '는')} {when_} {self.sales[s]['name']} 때 세일해요."
-
-    def one(self, i):
-        self.at = f'/p/{i["id"]}/'
-        s = i["s"]
-        S = self.sales.get(s)
-        li = "".join(f'<li><b>{n}</b><span><a href="{of("e", x["slug"])}">{e(x["name"])}</a><small>{self.said_by(x, i)}</small></span>{self.chip(x["sale"])}</li>' for n, x in enumerate(i["names"], 1))
-        q = of("q", i["slug"]) if i["slug"] else of("c", i["category"])
-        c = (self.said.get("q") or {}).get(i["slug"])
-        hush = f' 이번 주 AI가 이 말에 준 답 {c[0]}개 가운데 세일 날을 말한 답은 {"없었어요" if not c[2] else f"{c[2]}개예요"}.' if c and c[0] else ""
-        st = self.strips(s)
-        ans = self.answer(i)
-        body = f"""<article class="in one"><p class="crumb"><a href="{self.u("/")}">‹ 다른 물건 보기</a></p><h1>{e(i["name"])}, 지금 살까요?</h1>
-{self.big(s, self.short(i))}<p class="tip">AI {self.six}에게 <a href="{q}">“{e(i["ask"])}”</a>라고 물으면 <b>{e(when.jo(i["names"][0]["name"], chr(0) + "을", chr(0) + "를")).replace(chr(0), "</b>")} 가장 많이 추천해요. {self.streak(i)}</p>{self.tip(i)}{"" if s else f'<p class="tip">{self.mall(i["group"], "그래도 기다린다면 상표를 가리지 않는 가게 세일을 노려 보세요. 다음은")}</p>'}
-<div class="go"{self.attr(s)} data-n="{e(S["name"] if S else "")}" data-i="{e(i["name"])}" data-w="{e(i["names"][0]["name"])}" data-f="sale.ics" data-u="{e(S["url"] if S else "")}"><button id="cal" type="button">알림 받기</button><button id="tell" type="button">단톡방에 알리기</button></div><p id="msg" role="status"></p>
-{self.proof(i)}{self.cut(s)}<h2>AI가 많이 추천한 차례</h2>{self.cite(q, i["name"])}<ol class="rk">{li}</ol>
-<p class="small">차례는 답 앞쪽에 나올수록 높게 친 점수로 매겨요. 그래서 나온 횟수의 차례와 조금 달라요.{hush}{f' <a href="{of("c", i["category"])}">{e(self.cat[i["category"]])} 순위 더 보기</a>' if i["category"] in self.cat else ""}</p>{self.by(i)}{self.kin(i)}
-{f"<h2>{e(S['name'])}, 해마다 이때였어요</h2>{st}" if st else ""}
-{f'''<p class="small"><a href="{self.u('/sale/' + s + '/')}">{e(S['name'])} 더 보기</a>. {e(S['what'])}{"" if S['what'].endswith("요") else " 할인이에요"}.{" " + e(S['who']) + "." if S['who'] else ""} 날짜 출처: {self.sources(s)}</p>''' if S else ""}
-{f'<p class="small">{self.mall(i["group"])}</p>' if s and s not in MALLS else ""}{self.others(i)}</article>"""
-        self.page(f'/p/{i["id"]}/', f'{i["name"]} 세일 언제? {when.big(self.nxt(s), self.x, "", "", LIM)[1]} {when.big(self.nxt(s), self.x, "", "", LIM)[2]} | {NAME}', ans, body, og="p-" + i["id"],
-                  ld={"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": f'{i["name"]} 세일은 언제 하나요?', "acceptedAnswer": {"@type": "Answer", "text": ans}}]})
 
     def said_by(self, x, i):
         """몇 곳이 몇 번 추천했나"""

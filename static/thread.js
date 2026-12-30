@@ -44,7 +44,7 @@ const Sway = boxes => {
   const lim = (x, m) => Math.max(-m, Math.min(m, x)), put = x => { for (const b of boxes) b.style.setProperty("--sway", x) };
   let a = 0, v = 0, lean = 0, run = 0, t0 = 0, y = scrollY;
   const step = t => {
-    const dt = Math.min(.032, Math.max(.004, (t - t0) / 1e3)); t0 = t; v += ((lean - a) * 62 - v * 2.8) * dt; a = lim(a + v * dt, 12);
+    const dt = Math.min(.032, Math.max(.004, (t - t0) / 1e3)); t0 = t; v += ((lean - a) * 62 - v * 3.4) * dt; a = lim(a + v * dt, 12);
     const go = Math.abs(v) + Math.abs(a - lean) * 6 > .6; if (!go) a = lean, v = 0; put(a.toFixed(2)); run = go ? requestAnimationFrame(step) : 0;
   };
   const push = () => { if (!run) t0 = performance.now(), run = requestAnimationFrame(step) };

@@ -13,64 +13,7 @@ let d = 0, was = -1, group = "", word = "", all = false, picking = false, wide =
 let mine = D.sample, from = "sample";      // 지금 보고 있는 목록과, 그것이 어디서 왔는지: 보기, 붙여 넣기, 고르기, 지난번 것, 받은 링크
 const SIX = 6, FEW = innerWidth < 900 ? 18 : 24, pick = new Set();      // 처음에는 여섯 장만 걸어 둔다
 
-// ---------- 줄자 ----------
-const starts = D.used.flatMap(s => S[s].p.filter(p => p[2] !== "무렵" && p[0] > T && p[0] <= T + MAX).map(p => [p[0] - T, s, p])).sort((a, b) => a[0] - b[0]);
-const days = [...new Set(starts.map(s => s[0]))], tape = $("tape");
-tape.innerHTML = `<div class="case">오늘<br>부터</div>` + Array.from({ length: MAX + 1 }, (_, i) => { const t = W.at(T + i); return `<div class="d${i > 99 ? " x" : ""}${days.includes(i) ? " s" : ""}">${i}${t.getUTCDate() === 1 ? `<u>${t.getUTCMonth() + 1}월</u>` : ""}</div>` }).join("") + `<div class="tail"></div>`;
-// 화면 너비를 칸으로 똑 나눈다. 양쪽 끝에서 숫자가 반쪽으로 잘리지 않게. 바늘은 왼쪽 넷째 칸(넓은 화면에서는 글이 시작하는 곳)에 두어 앞날이 더 많이 보인다
-let CELL = 32;
-const size = () => { const w = tape.clientWidth, n = Math.round(w / 32), a = w < 900 ? 3 : Math.round((w - 1040) / 64) + 3, S = tape.parentElement.style; CELL = w / n; S.setProperty("--cell", CELL + "px"); S.setProperty("--pin", (a + .5) * CELL + "px"); tape.dataset.cell = CELL };
-size(); addEventListener("resize", () => { size(); tape.scrollLeft = d * CELL });
-const say = () => {
-  const c = I.filter(i => red(i, d)).length, st = starts.filter(s => s[0] === d), z = p => p[2] === "쯤" ? "쯤" : "";
-  // "1월 중순 무렵"으로만 아는 세일까지 저절로 당겨졌으면 날짜도 그렇게만 적는다
-  const v = See.best(mine, D, T), rough = v.may && v.k === d && d;
-  $("day").innerHTML = rough ? `<b>${G(W.part(See.may(v.hot[0], D, T + d)[0]))} 무렵</b>${day(d)}쯤 뒤` : `<b>${G(W.md(T + d))} ${W.wd(T + d)}</b>${d ? `${day(d)} 뒤` : "오늘"}`;
-  $("cnt").textContent = c ? `${c}가지가 세일해요` : "세일이 없어요";
-  $("start").innerHTML = st.length ? ` 이날 시작하는 세일: <b>${st.slice(0, 3).map(s => E(st.length > 1 ? S[s[1]].m : S[s[1]].n) + (z(s[2]) ? "(쯤)" : "")).join(", ")}</b>${st.length > 3 ? ` 말고도 ${st.length - 3}가지` : ""}` : "";
-  $("reds").textContent = c ? `이날 세일 ${c}가지` : `물건 ${I.length}가지`;
-  $("prev").disabled = !d; $("next").disabled = !days.some(x => x > d);
-  tape.setAttribute("aria-valuenow", d); tape.setAttribute("aria-valuetext", `${d ? day(d) + " 뒤" : "오늘"}, ${c}가지 세일`);
-};
-// 고른 갈래와 찾는 말에 드는가. "*"는 줄자가 가리키는 날 세일하는 것만
-const fit = i => (!group || (group === "*" ? red(i, d) : i.g === group)) && (!word || i.f.includes(word));
-const paint = () => {
-  let hit = 0, n = 0;
-  for (const i of I) {
-    const b = $("t-" + i.id), r = red(i, d), a = r ? 0 : alt(i, d), c = r ? "on" : a ? "sub" : "", old = b.dataset.c ?? c, sel = pick.has(i.id);
-    b.dataset.c = c; b.className = `t ${c}${sel ? " pick" : ""}${c === "on" && old !== "on" && was >= 0 ? " hit" : ""}`; if (c === "on" && old !== "on") hit++;
-    b.lastElementChild.textContent = a ? `${a}위가 세일` : W.label(i.s[0] ? S[i.s[0]].p : [], T, d)[1];
-    const g = b.firstElementChild; if (picking) g.setAttribute("role", "button"), g.setAttribute("aria-pressed", sel); else g.removeAttribute("role"), g.removeAttribute("aria-pressed");
-    b.hidden = wide ? !fit(i) || !all && !picking && n++ >= FEW : n++ >= SIX;
-  }
-  $("shelf").classList.toggle("calm", wide && group === "*");      // 다 세일하는 것뿐이면 빨강을 한 단계 낮춘다
-  const left = !wide || all || picking ? 0 : n - FEW; $("more").hidden = left < 1; $("more").textContent = `${left}가지 더 보기`;
-  $("nred").textContent = I.filter(i => red(i, d)).length; $("empty").hidden = !wide || group !== "*" || I.some(fit);
-  if (hit && was >= 0 && navigator.vibrate && navigator.userActivation?.hasBeenActive) navigator.vibrate(12);
-  was = d;
-};
-const set = k => { k = Math.max(0, Math.min(MAX, k)); if (k === d && was >= 0) return; d = k; say(); paint() };
-let auto = 0, drag = null;
-const go = (k, ms = 520) => {
-  cancelAnimationFrame(auto); const a = tape.scrollLeft, b = k * CELL, t0 = performance.now();
-  if (still || !ms) { tape.scrollLeft = b; return set(k) }
-  tape.classList.add("free");
-  const f = t => { const u = Math.min(1, Math.max(0, (t - t0) / ms)); tape.scrollLeft = a + (b - a) * (1 - (1 - u) ** 3); if (u < 1) auto = requestAnimationFrame(f); else { tape.classList.remove("free"); tape.scrollLeft = b; set(k) } };
-  auto = requestAnimationFrame(f);
-};
-tape.addEventListener("scroll", () => set(Math.round(tape.scrollLeft / CELL)), { passive: true });
-for (const ev of ["touchstart", "wheel", "pointerdown"]) tape.addEventListener(ev, () => { cancelAnimationFrame(auto); tape.classList.remove("free") }, { passive: true });
-tape.addEventListener("pointerdown", e => { if (e.pointerType === "mouse") { drag = [e.clientX, tape.scrollLeft]; tape.setPointerCapture(e.pointerId); tape.classList.add("free", "drag") } });
-tape.addEventListener("pointermove", e => { if (drag) tape.scrollLeft = drag[1] - (e.clientX - drag[0]) });
-for (const ev of ["pointerup", "pointercancel"]) tape.addEventListener(ev, () => { if (drag) { drag = null; tape.classList.remove("drag"); go(Math.round(tape.scrollLeft / CELL), 160) } });
-tape.addEventListener("keydown", e => { const k = { ArrowRight: d + 1, ArrowLeft: d - 1, ArrowUp: d + 7, ArrowDown: d - 7, PageUp: d + 30, PageDown: d - 30, Home: 0, End: MAX }[e.key]; if (k !== undefined) { e.preventDefault(); go(Math.max(0, Math.min(MAX, k)), 120) } });
-$("next").onclick = () => go(days.find(x => x > d) ?? d); $("prev").onclick = () => go([0, ...days].filter(x => x < d).pop() ?? 0);
-// 줄자는 답 아래에 있다. 눈에 들어올 때 답에 나온 날까지 저절로 당겨져서, 그날 또 무엇이 세일하는지 보여 준다
-let goal = 0, near = false;
-const want = k => { goal = k; if (near || !self.IntersectionObserver) goal = null, go(k, 700) };
-if (self.IntersectionObserver) new IntersectionObserver(([e]) => { near = e.isIntersecting; if (near && goal !== null) { const k = goal; goal = null; setTimeout(() => go(k, 900), still ? 0 : 250) } }, { threshold: .9 }).observe(tape);
-
-// ---------- 살 것 목록 ----------
+// ---------- 붙여 넣은 답 ----------
 // 이름표 천여 개는 처음 화면을 그린 뒤에 받는다
 let got = null;
 const names = () => got ||= new Promise((ok, no) => { if (self.NAMES) return ok(); const s = document.createElement("script"), fail = () => { got = null; s.remove(); no() }, slow = setTimeout(fail, Notice.giveUp); s.src = D.names; s.onload = () => { clearTimeout(slow); ok() }; s.onerror = () => { clearTimeout(slow); fail() }; document.head.append(s) });
@@ -146,6 +89,63 @@ $("cal").onclick = () => {
   else Send.cal(k ? T + k : See.on(hot[0], D, T)[1] ?? T, `${k ? "" : "마지막 날: "}${L.map(o => o.say).slice(0, 3).join(", ")} 세일${k && z ? " (어림)" : ""}`, $("msg"));
   if (k || may || far) { waits.add(L); const p = document.createElement("span"); p.className = "feed"; p.textContent = "맨 위에 걸어 뒀어요. 다음에 열면 실이 짧아져 있어요."; $("msg").append(p) }
 };
+// ---------- 줄자 ----------
+const starts = D.used.flatMap(s => S[s].p.filter(p => p[2] !== "무렵" && p[0] > T && p[0] <= T + MAX).map(p => [p[0] - T, s, p])).sort((a, b) => a[0] - b[0]);
+const days = [...new Set(starts.map(s => s[0]))], tape = $("tape");
+tape.innerHTML = `<div class="case">오늘<br>부터</div>` + Array.from({ length: MAX + 1 }, (_, i) => { const t = W.at(T + i); return `<div class="d${i > 99 ? " x" : ""}${days.includes(i) ? " s" : ""}">${i}${t.getUTCDate() === 1 ? `<u>${t.getUTCMonth() + 1}월</u>` : ""}</div>` }).join("") + `<div class="tail"></div>`;
+// 화면 너비를 칸으로 똑 나눈다. 양쪽 끝에서 숫자가 반쪽으로 잘리지 않게. 바늘은 왼쪽 넷째 칸(넓은 화면에서는 글이 시작하는 곳)에 두어 앞날이 더 많이 보인다
+let CELL = 32;
+const size = () => { const w = tape.clientWidth, n = Math.round(w / 32), a = w < 900 ? 3 : Math.round((w - 1040) / 64) + 3, S = tape.parentElement.style; CELL = w / n; S.setProperty("--cell", CELL + "px"); S.setProperty("--pin", (a + .5) * CELL + "px"); tape.dataset.cell = CELL };
+size(); addEventListener("resize", () => { size(); tape.scrollLeft = d * CELL });
+const say = () => {
+  const c = I.filter(i => red(i, d)).length, st = starts.filter(s => s[0] === d), z = p => p[2] === "쯤" ? "쯤" : "";
+  // "1월 중순 무렵"으로만 아는 세일까지 저절로 당겨졌으면 날짜도 그렇게만 적는다
+  const v = See.best(mine, D, T), rough = v.may && v.k === d && d;
+  $("day").innerHTML = rough ? `<b>${G(W.part(See.may(v.hot[0], D, T + d)[0]))} 무렵</b>${day(d)}쯤 뒤` : `<b>${G(W.md(T + d))} ${W.wd(T + d)}</b>${d ? `${day(d)} 뒤` : "오늘"}`;
+  $("cnt").textContent = c ? `${c}가지가 세일해요` : "세일이 없어요";
+  $("start").innerHTML = st.length ? ` 이날 시작하는 세일: <b>${st.slice(0, 3).map(s => E(st.length > 1 ? S[s[1]].m : S[s[1]].n) + (z(s[2]) ? "(쯤)" : "")).join(", ")}</b>${st.length > 3 ? ` 말고도 ${st.length - 3}가지` : ""}` : "";
+  $("reds").textContent = c ? `이날 세일 ${c}가지` : `물건 ${I.length}가지`;
+  $("prev").disabled = !d; $("next").disabled = !days.some(x => x > d);
+  tape.setAttribute("aria-valuenow", d); tape.setAttribute("aria-valuetext", `${d ? day(d) + " 뒤" : "오늘"}, ${c}가지 세일`);
+};
+// 고른 갈래와 찾는 말에 드는가. "*"는 줄자가 가리키는 날 세일하는 것만
+const fit = i => (!group || (group === "*" ? red(i, d) : i.g === group)) && (!word || i.f.includes(word));
+const paint = () => {
+  let hit = 0, n = 0;
+  for (const i of I) {
+    const b = $("t-" + i.id), r = red(i, d), a = r ? 0 : alt(i, d), c = r ? "on" : a ? "sub" : "", old = b.dataset.c ?? c, sel = pick.has(i.id);
+    b.dataset.c = c; b.className = `t ${c}${sel ? " pick" : ""}${c === "on" && old !== "on" && was >= 0 ? " hit" : ""}`; if (c === "on" && old !== "on") hit++;
+    b.lastElementChild.textContent = a ? `${a}위가 세일` : W.label(i.s[0] ? S[i.s[0]].p : [], T, d)[1];
+    const g = b.firstElementChild; if (picking) g.setAttribute("role", "button"), g.setAttribute("aria-pressed", sel); else g.removeAttribute("role"), g.removeAttribute("aria-pressed");
+    b.hidden = wide ? !fit(i) || !all && !picking && n++ >= FEW : n++ >= SIX;
+  }
+  $("shelf").classList.toggle("calm", wide && group === "*");      // 다 세일하는 것뿐이면 빨강을 한 단계 낮춘다
+  const left = !wide || all || picking ? 0 : n - FEW; $("more").hidden = left < 1; $("more").textContent = `${left}가지 더 보기`;
+  $("nred").textContent = I.filter(i => red(i, d)).length; $("empty").hidden = !wide || group !== "*" || I.some(fit);
+  if (hit && was >= 0 && navigator.vibrate && navigator.userActivation?.hasBeenActive) navigator.vibrate(12);
+  was = d;
+};
+const set = k => { k = Math.max(0, Math.min(MAX, k)); if (k === d && was >= 0) return; d = k; say(); paint() };
+let auto = 0, drag = null;
+const go = (k, ms = 520) => {
+  cancelAnimationFrame(auto); const a = tape.scrollLeft, b = k * CELL, t0 = performance.now();
+  if (still || !ms) { tape.scrollLeft = b; return set(k) }
+  tape.classList.add("free");
+  const f = t => { const u = Math.min(1, Math.max(0, (t - t0) / ms)); tape.scrollLeft = a + (b - a) * (1 - (1 - u) ** 3); if (u < 1) auto = requestAnimationFrame(f); else { tape.classList.remove("free"); tape.scrollLeft = b; set(k) } };
+  auto = requestAnimationFrame(f);
+};
+tape.addEventListener("scroll", () => set(Math.round(tape.scrollLeft / CELL)), { passive: true });
+for (const ev of ["touchstart", "wheel", "pointerdown"]) tape.addEventListener(ev, () => { cancelAnimationFrame(auto); tape.classList.remove("free") }, { passive: true });
+tape.addEventListener("pointerdown", e => { if (e.pointerType === "mouse") { drag = [e.clientX, tape.scrollLeft]; tape.setPointerCapture(e.pointerId); tape.classList.add("free", "drag") } });
+tape.addEventListener("pointermove", e => { if (drag) tape.scrollLeft = drag[1] - (e.clientX - drag[0]) });
+for (const ev of ["pointerup", "pointercancel"]) tape.addEventListener(ev, () => { if (drag) { drag = null; tape.classList.remove("drag"); go(Math.round(tape.scrollLeft / CELL), 160) } });
+tape.addEventListener("keydown", e => { const k = { ArrowRight: d + 1, ArrowLeft: d - 1, ArrowUp: d + 7, ArrowDown: d - 7, PageUp: d + 30, PageDown: d - 30, Home: 0, End: MAX }[e.key]; if (k !== undefined) { e.preventDefault(); go(Math.max(0, Math.min(MAX, k)), 120) } });
+$("next").onclick = () => go(days.find(x => x > d) ?? d); $("prev").onclick = () => go([0, ...days].filter(x => x < d).pop() ?? 0);
+// 줄자는 답 아래에 있다. 눈에 들어올 때 답에 나온 날까지 저절로 당겨져서, 그날 또 무엇이 세일하는지 보여 준다
+let goal = 0, near = false;
+const want = k => { goal = k; if (near || !self.IntersectionObserver) goal = null, go(k, 700) };
+if (self.IntersectionObserver) new IntersectionObserver(([e]) => { near = e.isIntersecting; if (near && goal !== null) { const k = goal; goal = null; setTimeout(() => go(k, 900), still ? 0 : 250) } }, { threshold: .9 }).observe(tape);
+
 // 단톡방에 알리기: 보내기 전에 어떻게 보이는지 그림과 글을 먼저 보여 준다
 let file = null;
 const chat = () => (prize() ? `${waits.day(prize())} 참기 성공! ` : "") + See.tell(mine, D, T) + " AI한테 물어본 거 있으면 사기 전에 여기 넣어 봐.";
