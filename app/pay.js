@@ -47,7 +47,7 @@ const Pay = ({ box: B, stage: S, card: C, rope: R, word: H, note: N, tag, later 
   C.addEventListener("keydown", e => { if (/^(?:Enter| |ArrowUp)$/.test(e.key)) e.preventDefault(), push() });
   B.addEventListener("close", () => { removeEventListener("devicemotion", move); self.speechSynthesis?.cancel() });
   const open = async caught => {
-    t = tag(); wait = t[0].startsWith("soon"); C.innerHTML = See.big([t[0], t[1], t[2], t[3].split(". ")[0]]); H.hidden = true; B.classList.remove("done", "ok"); N.textContent = Pay.how; y = v = goal = 0; done = -9999; B.showModal(); draw(); wake();
+    t = tag(); wait = t[0].startsWith("soon"); C.innerHTML = See.big([t[0], t[1], t[2], t[3].split(". ")[0]]); H.hidden = true; B.classList.remove("done", "ok"); N.textContent = Pay.how; y = v = goal = 0; done = -9999; B.showModal(); if (caught) document.activeElement?.blur(); draw(); wake();
     if (!caught) try { await self.DeviceMotionEvent?.requestPermission?.() } catch {}      // 아이폰은 물어보고 나서야 움직임을 알려 준다
     removeEventListener("devicemotion", move); addEventListener("devicemotion", move);
   };

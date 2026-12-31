@@ -37,7 +37,12 @@ const Thread = ({ rows: R, now: NOW, tag: TAG, list, big, D, T, max }) => {
   const twang = i => {
     const li = R.children[i], path = li && li.querySelector(".st path"), k = until(i); if (!path || R.classList.contains("snapped") || !list()[i] || !See.next(list()[i], D, T)) return;
     Pluck.play(Math.max(0, k - w)); if (navigator.vibrate) navigator.vibrate(12); if (still) return;
-    const d = path.getAttribute("d"), m = d.match(/[\d.]+/g).map(Number), t0 = performance.now(), f = now => { const t = (now - t0) / 1e3, a = t < .9 && !grab ? 11 * Math.exp(-t * 4.2) * Math.sin(t * 74) : 0; path.setAttribute("d", a ? `M${m[0]} 0C${m[2]} ${m[3] + a} ${m[4]} ${m[5] - a} 100 18` : d); if (a) requestAnimationFrame(f) }; requestAnimationFrame(f);
+    const g = li.querySelector(".hg"), tg = g.querySelector(".tg"), t0 = path.t0 = performance.now();
+    const f = now => {      // 실은 위아래로, 가격표는 좌우로 떤다. 또 튕기면 앞의 떨림은 그만두고, 당기는 중이면 그 길이를 따른다
+      if (path.t0 !== t0) return; const d = / d="([^"]+)/.exec(W.cord(+g.style.getPropertyValue("--x")))[1], m = d.match(/[\d.]+/g).map(Number), t = Math.max(0, now - t0) / 1e3, a = t < 1 && !grab ? 17 * Math.exp(-t * 3.8) * Math.cos(t * 78) : 0;
+      if (!a) { path.setAttribute("d", d); return tg.style.removeProperty("--sway") }
+      path.setAttribute("d", `M${m[0]} 0C${m[2]} ${m[3] + a} ${m[4]} ${m[5] + a * .8} 100 18`); tg.style.setProperty("--sway", (a * .3).toFixed(2)); requestAnimationFrame(f);
+    }; requestAnimationFrame(f);
   };
   R.addEventListener("click", e => { if (!moved && !e.target.closest("a,button")) twang([...R.children].indexOf(e.target.closest("li"))) });
   R.addEventListener("click", e => { if (moved) e.preventDefault(), e.stopPropagation(), moved = false }, true);
