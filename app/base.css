@@ -1,0 +1,46 @@
+/* 첫 화면의 바탕. build.py가 쪽마다 첫 HTML의 <style>에 그대로 넣는다. 나머지 꾸밈은 design.css.
+   가게에서 보는 것으로만 그린다: 모서리를 자른 종이 가격표, 거기 맨 실, 노란 줄자. 번지는 색, 그림자, 이모지, 둥근 카드의 격자는 쓰지 않는다.
+   빛깔이 곧 답이다: 노랑은 곧 세일, 빨강은 지금 세일, 먹색은 그냥 사도 됨.
+   390×844에서  옆 여백 18px · 물음 48px은 67px 자리 · 가격표 세 줄은 315px · 붙여 넣기 단추는 697px · 큰 답 56px은 823px */
+:root{color-scheme:light;--ink:#17181a;--sub:#4a5056;--tape:#ffd51e;--red:#dd2c18;--tag:#eceae4;--line:#d9d6ce}
+body{background:#fff;color:var(--ink);font:500 16px/1.5 G,N,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;letter-spacing:-.02em;word-break:keep-all;overflow-wrap:anywhere;overflow-x:clip}
+.in{width:min(600px,100%);margin-inline:auto;padding-inline:18px}
+
+/* 물음: 화면 너비의 8분의 1 크기 */
+.hero{padding-top:17px;overflow-x:clip}
+h1 span,.lead span{display:block}
+h1 span{white-space:nowrap}
+.hero h1{font-size:min(12.4vw,60px);line-height:1.12;font-weight:800;letter-spacing:-.045em}
+.lead{margin-top:10px;font-size:clamp(14px,4.35vw,17px);line-height:1.45}
+
+/* 가격표: 왼쪽 두 모서리를 자르고 실 구멍을 낸 종이 */
+.tg{position:relative;flex:none;font-style:normal;font-weight:800;font-size:17px;line-height:20px;letter-spacing:-.03em;white-space:nowrap;padding:8px 13px 8px 25px;background:var(--tag);clip-path:polygon(9px 0,100% 0,100% 100%,9px 100%,0 calc(100% - 9px),0 9px)}
+.tg:before{content:"";position:absolute;left:10px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:#fff}
+.tg.soon{background:var(--tape)}
+.tg.on{background:var(--red);color:#fff}
+
+/* 실: --x가 참을 날이라 길수록 오래 참는다 */
+.st{position:relative;z-index:1;flex:var(--x) 1 0;min-width:13px;height:40px;margin-right:-14px;overflow:visible;fill:none;stroke:var(--ink);stroke-width:1.6;stroke-linecap:round}
+
+/* 큰 답: 같은 가격표를 화면 너비만큼 키운 것 */
+.big{position:relative;padding:26px 16px 20px 54px;background:var(--ink);color:#fff;clip-path:polygon(28px 0,100% 0,100% 100%,28px 100%,0 76%,0 24%)}
+.big:before{content:"";position:absolute;left:18px;top:50%;width:18px;height:18px;margin-top:-9px;border-radius:50%;background:#fff}
+.big b{display:block;font-size:min(14.6vw,66px);line-height:1.04;font-weight:800;letter-spacing:-.055em;white-space:nowrap}
+.big span{display:block;font-size:16.5px;font-weight:700;line-height:1.5;margin-top:12px}
+.big.on{background:var(--red)}
+.big.soon{background:var(--tape);color:var(--ink)}
+.puts{display:grid;grid-template-columns:3fr 2fr}
+.puts button{min-height:58px;background:var(--ink);color:#fff;font-weight:800;font-size:18px;letter-spacing:-.03em}
+.puts button+button{background:var(--tape);color:var(--ink)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* 노트북 900px부터 두 칸: 왼쪽에 물음과 큰 답, 오른쪽에 AI 답과 가격표. 그 사이 너비는 한 칸 그대로 */
+@media(min-width:900px){
+  .in{width:min(1040px,100%)}
+  .hero{display:grid;grid-template-columns:1fr 480px;grid-template-areas:"ask put" "out put";grid-template-rows:auto 1fr;gap:0 56px;align-items:start;padding-block:34px 10px}
+  .ask{grid-area:ask}
+  .put{grid-area:put}
+  .out{grid-area:out}
+  .hero h1{font-size:68px}
+  .lead{font-size:20px;margin-top:16px}
+}

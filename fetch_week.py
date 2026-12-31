@@ -15,13 +15,13 @@ import re
 import sys
 from collections import Counter
 
-import genrank_api as api
 import read_answers
 import try_paste
+from app import api
 
 ROOT = pathlib.Path(__file__).parent
 OUT = ROOT / "data" / "week.json"
-RULE = 6            # 남기는 방법이 바뀌면 올린다. 다르면 다시 받는다
+RULE = 7            # 남기는 방법이 바뀌면 올린다. 다르면 다시 받는다
 KEEP = 10           # 물건마다 남길 이름 수
 
 
@@ -151,12 +151,9 @@ def save(got, week):
 
 
 def main(force=False):
-    week = api.latest_week()
     old = json.loads(OUT.read_text(encoding="utf-8")) if OUT.exists() else {}
-    if not force and old.get("to") == week and old.get("rule") == RULE and set(wanted()) <= set(old["questions"]) | set(old.get("gone", [])):
-        print("이미 받은 주예요:", week)
-        return
-    save(api.questions(asks()), week)
+    same = old.get("rule") == RULE and set(wanted()) <= set(old.get("questions", {})) | set(old.get("gone", []))      # 남기는 방법이나 물건이 바뀌었으면 같은 주라도 다시 받는다
+    api.refresh(old.get("to"), asks(), save, force or not same)
 
 
 if __name__ == "__main__":

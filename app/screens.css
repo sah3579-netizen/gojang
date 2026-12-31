@@ -4,18 +4,11 @@
    노트북 900px~     두 칸: 왼쪽에 물음과 큰 답, 오른쪽에 AI 답과 가격표. 붙여 넣은 것과 답이 한눈에 들어온다
    아주 좁은 화면 ~350px (접은 폴더블)  가격표 세 장이 한 줄에 들어가게 글자만 줄인다. 14px보다 작아지지 않는다 */
 @media(min-width:900px){
-  .in{width:min(1040px,100%)}
   .one.in{width:min(640px,100%)}
   .pull{height:104px}
   .d{padding-top:30px}
   .d u{bottom:10px}
   .groups{margin-inline:0;padding-inline:0;-webkit-mask-image:none;mask-image:none}
-  .hero{display:grid;grid-template-columns:1fr 480px;grid-template-areas:"ask put" "out put";grid-template-rows:auto 1fr;gap:0 56px;align-items:start;padding-block:34px 10px}
-  .ask{grid-area:ask}
-  .put{grid-area:put}
-  .out{grid-area:out}
-  .hero h1{font-size:68px}
-  .lead{font-size:20px;margin-top:16px}
   .fact{font-size:17.5px;margin:8px 0 0;padding:9px 0}
   .fact b{font-size:21px}
   .bar .tg{font-size:16px}

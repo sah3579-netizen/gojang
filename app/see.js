@@ -63,10 +63,15 @@ const See = (() => {
     if (p) return ["far", "세일이", "끝났어요", `${o.say}. ${W.md(W.end(p))}까지였어요`];
     const q = k && o && !on(o, D, T + k) && may(o, D, T + k); return q ? ["on", "이 무렵", "세일해요", `${o.say}, ${W.part(q[0])} 무렵. 아직 안 알려진 날이에요`] : tag(L, D, T + k);
   };
+  // 이번 주 AI들은 그 세일을 말해 줬나. 넣은 물건의 상표로, 모르면 그 물음으로 센다. GenRank.com이 모은 답 원문에서 센 것(read_answers.py)
+  const hush = (o, D) => {
+    const r = (D.rec || {})[o.tie || o.sale], a = r || ((D.hush || {})[o.item] ? ["", ...D.hush[o.item]] : null); if (!a || !D.wk) return "";
+    return `<p class="hush">${D.wk}, ${r ? `${E(a[0])} 것을 골라 준` : `${E(W.jo(D.things[o.item], "을", "를"))} 묻고 받은`} AI 답 ${a[1].toLocaleString("ko-KR")}개 중 세일 날을 말해 준 답은 <b>${a[2]}개</b>${a[2] ? "뿐이에요" : "예요"}. <a class="nb" href="${D.base}/said/${D.tail}">센 방법</a></p>`;
+  };
   // 큰 가격표 아래 두 줄: 무엇을 보고 골랐고 나머지는 어떤지, 그 순위가 GenRank.com의 어느 쪽에서 온 어느 주의 것인지
   const one = (L, D, T) => {
     const o = lead(L, D); if (!o) return "";
-    const b = best(L, D, T), n = L.length, cite = `<p class="cite">추천 순위: <a href="${E((D.qs || {})[o.item] || GR)}">GenRank.com ${E(D.things[o.item])}</a>${D.from_ ? ` <span class="nb">${G(D.from_)}</span>` : ""}. <a class="nb" href="${D.base}/how/${D.tail}#rank">합친 방법</a></p>`, say = x => `<p class="one-pick">AI 추천이 가장 앞선 것으로 골랐어요. ${G(x)}</p>${cite}`;
+    const b = best(L, D, T), n = L.length, cite = `<p class="cite">추천 순위: <a href="${E((D.qs || {})[o.item] || GR)}">GenRank.com ${E(D.things[o.item])}</a>${D.from_ ? ` <span class="nb">${G(D.from_)}</span>` : ""}. <a class="nb" href="${D.base}/how/${D.tail}#rank">합친 방법</a></p>${hush(o, D)}`, say = x => `<p class="one-pick">AI 추천이 가장 앞선 것으로 골랐어요. ${G(x)} <a class="nb" href="${D.base}/p/${o.item}/${D.tail}">${E(D.things[o.item])} 열 가지 다 보기</a></p>${cite}`;
     const m = most(L, D, T);
     if (!b.hot.length) {      // 앞선 것은 곧 세일하지 않지만 다른 것이 곧 세일하면, 그것도 알려 준다
       const x = [...m.hot].sort((a, c) => (a.no || 99) - (c.no || 99))[0], p = x && (m.may ? may : on)(x, D, T + m.k);
@@ -90,7 +95,7 @@ const See = (() => {
   // one: 한 물건을 견주는 목록이면 줄마다 "태블릿"을 되풀이하지 않는다
   const row = (o, D, T, one) => {
     const S = D.sales[o.sale], p = next(o, D, T), h = hang(o, D, T);
-    const by = o.slug ? `<span class="by"><a class="gr" href="${GR}/e/${encodeURIComponent(o.slug)}">GenRank ${one ? "" : E(D.things[o.item]) + " "}${o.new ? "새 " : ""}${o.no}위</a></span>` : "";
+    const by = o.slug ? `<span class="by"><a class="gr" href="${GR}/e/${encodeURIComponent(o.slug)}"><span class="vh">${E(o.say)} </span>GenRank ${one ? "" : E(D.things[o.item]) + " "}${o.new ? "새 " : ""}${o.no}위</a></span>` : "";
     const sl = p ? `<small><a class="sl" href="${D.base}/sale/${o.sale}/${D.tail}">${E(W.place(S.n, p))}</a>${S.w && S.w.length < 16 ? `. ${E(S.w)}` : ""}</small>` : "";
     // 캡처를 넣었으면(shot.js) 이름 대신 그 캡처에서 오려 온 줄. 가격표 옆에는 GenRank.com 순위를 적는다
     return `<li${o.cut ? ' class="ph"' : ""}><p class="nm">${o.cut ? `<img src="${o.cut}" alt="${E(o.say)}">` : `<b>${E(o.say)}</b>`}</p><div class="hg${h.x > .5 ? " long" : ""}" style="--x:${h.x.toFixed(3)}">${p ? W.cord(h.x) : ""}<em class="tg ${h.c}">${h.t}</em>${o.cut && by ? `<small>${by}</small>` : sl}</div>${o.cut ? "" : by}</li>`;
@@ -156,6 +161,6 @@ const See = (() => {
     if (p[0] <= T) return p[1] === null || p[1] <= T ? null : [`${W.md(p[1])} 아침 9시에 나한테 먼저 알려 줘. ${who} 세일이 그날 끝나(${n}).\n${more}`, `${W.md(p[1])} ${W.wd(p[1])} 아침 9시`, `${who} 세일이 오늘 끝나요.`];
     return [`${W.md(p[0])} 아침 9시에 나한테 먼저 알려 줘. 그날 ${who} 세일이 시작해(${n}${z(p) ? ", 지난 해들로 어림한 날" : ""}).\n${more}`, `${W.md(p[0])} ${W.wd(p[0])} 아침 9시`, `오늘이에요. ${who} 세일이 시작했어요.`];
   };
-  return { E, G, GR, on, may, next, lead, later, one, best, tag, then, big, hang, row, rows, keen, quit, alt, other, mall, tell, back, ask };
+  return { E, G, GR, on, may, next, lead, later, hush, one, best, tag, then, big, hang, row, rows, keen, quit, alt, other, mall, tell, back, ask };
 })();
 if (typeof module !== "undefined") module.exports = See;

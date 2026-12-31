@@ -127,15 +127,26 @@ class Pages(unittest.TestCase):
             self.assertEqual(top.count('class="st"'), top.count('class="tg ') - top.count('class="tg no"'))      # 이름과 가격표를 잇는 실
 
     def test_scoop(self):
-        """첫 화면의 한 줄: 그 상표 것을 골라 준 답 수와, 세일 날을 말해 준 답 수가 원자료(said.json)와 같다"""
+        """AI 답에서 센 수가 원자료(said.json)와 같다: 첫 화면의 한 줄, 큰 0, 점으로 찍은 상표"""
         z = self.site.scoop()
         if not z:
             return
         r, h = self.site.said["rec"][z["b"]], self.html["/"]
         self.assertEqual((z["n"], len(z["at"])), (r["n"], r["n"]))
-        self.assertTrue(f'AI 답 {r["n"]:,}개' in h.split('id="put"')[0] and f'<b>{z["told"]:,}개</b>' in h.split('id="put"')[0])
+        c, top = self.site.said["sum"], h.split('id="put"')[0]
+        self.assertTrue((f'값을 적은 AI 답 {c["won"]:,}개' if c.get("won") else f'AI 답 {c["answers"]:,}개 중') in top and f'<b>{c["start"]:,}개</b>' in top)
+        self.assertTrue(f'<b class="k">검은 점 {r["n"]:,}개</b>' in h and f'{c["answers"]:,}개를 다 뒤졌어요' in h)
+        if c.get("won"):
+            self.assertEqual(re.findall(r'<em>([\d,]+)개</em><i style="width:([\d.]+)%', self.html["/said/"])[0], (f'{c["won"]:,}', "100.00"))
         self.assertTrue(z["told"] <= z["n"] <= self.site.said["sum"]["answers"] and max(z["at"]) < self.site.said["sum"]["answers"])
         self.assertTrue("검은 점" in h and "상표마다 세 봤어요" in self.html["/said/"])
+
+    def test_soon_picks(self):
+        """2주 안에 세일할 것을 고른 답: 하는 중인 것과 닷새 뒤 것은 세고, 넉 달 뒤 것과 어림한 것은 세지 않는다"""
+        s = build.Site(dt.date(2026, 12, 30), "https://example.org", "")
+        s.said = dict(s.said, week="2026-12-27", wait={"any": {"samsung": [310, 0, 161], "lg": [200, 0, 101], "seolbig": [51, 0, 24], "uniqlo": [129, 0, 42]}})
+        self.assertEqual(s.soon_picks(), 510)
+        self.assertTrue("2주 안에 세일할 것을 고른 답</b><em>510개" in s.asides(s.told()) if s.told()["won"] else True)
 
     def test_genrank_links(self):
         """등수를 적은 곳마다 그 자료가 나온 GenRank.com 쪽으로 가는 링크가 있다: 첫 화면의 이름 셋, 가격표 134장, 새 1위 셋, 물건 쪽"""
@@ -146,6 +157,24 @@ class Pages(unittest.TestCase):
             p = self.html[f"/p/{i['id']}/"]
             self.assertTrue(p.count(q + "e/") >= min(5, len(i["names"])) and (f'{q}q/{i["slug"]}' if i["slug"] else f'{q}c/{i["category"]}') in p, i["id"])
             self.assertTrue(self.site.span() in p)      # 잰 주도 그 옆에
+        # 링크만 따로 읽어도 무엇의 등수인지 안다: "로보락 S10 MaxV Ultra GenRank 1위", "GenRank TV 1위 삼성"
+        for about, text in re.findall(r'<a class="g[rk]" href="[^"]+">(?:<span class="vh">([^<]+)</span>)?([^<]+)</a>', h):
+            self.assertTrue(about.strip() and "GenRank" in about + text and "위" in about + text, (about, text))
+
+    def test_style_in_first_html(self):
+        """첫 화면의 바탕(app/base.css)은 쪽마다 첫 HTML에 들어 있고, 다른 꾸밈 파일과 겹치지 않는다"""
+        rest = (ROOT / "app/design.css").read_text(encoding="utf-8") + (ROOT / "app/screens.css").read_text(encoding="utf-8")
+        for h in self.html.values():
+            css = re.search(r"<style>(.*?)</style>", h).group(1)
+            self.assertTrue("@media(min-width:900px){.in{width:min(1040px,100%)}.hero{display:grid" in css and len(css) < 5000)
+        for rule in (":root{", ".hero h1{", ".tg{", ".st{", ".big{", ".puts button{"):
+            self.assertTrue(rule in css and not re.search(r"(?:^|[}\n])" + re.escape(rule), rest), rule)
+
+    def test_harp(self):
+        """하프의 줄마다 물건 쪽이 있고, 화면(answer.js)이 같은 차례를 받는다"""
+        D = json.loads(re.search(r'<script id="data" type="application/json">(.*?)</script>', self.html["/"], re.S).group(1))
+        self.assertEqual(D["harp"], [i["id"] for i in self.site.strings()])
+        self.assertTrue(f'실 {len(D["harp"])}줄에 걸었어요' in self.html["/"] and set(D["harp"]) <= {i["id"] for i in D["items"]})
 
     def test_until_that_day(self):
         """처음 받은 쪽에 이미 다 있다: 걸어 두면 실이 어떻게 짧아지는지 세 장면, AI에게 맡길 말과 그것이 채워진 챗GPT 주소"""

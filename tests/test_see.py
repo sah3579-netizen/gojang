@@ -75,6 +75,15 @@ class See(unittest.TestCase):
         self.assertEqual(h(m("갤럭시탭", "ss"), m("버즈", "ss")), "")
         self.assertEqual(self.run_("S.tell(L,D,T)", [m("갤럭시탭", "ss"), m("아이패드", "ap")]), "갤럭시탭, 아이패드 살 거면 7일쯤 참자. 1월 6일쯤이면 다 세일이래.")
 
+    def test_hush(self):
+        """큰 답 아래의 한 줄: 넣은 물건의 상표로 세고, 상표를 모르면 그 물음으로 센다. 모르면 말하지 않는다"""
+        D = dict(wk="12월 27일 주", things={"tv": "TV"}, rec={"samsung": ["삼성", 1310, 0]}, hush={"tv": [6, 1]}, base="", tail="")
+        js = 'const S=require(process.argv[1]);console.log(JSON.stringify(JSON.parse(process.argv[2])[0].map(o=>S.hush(o,JSON.parse(process.argv[2])[1]))))'
+        a, b, c = json.loads(subprocess.run([NODE, "-e", js, str(ROOT / "app/see.js"), json.dumps([[{"sale": "samsung", "item": "tv"}, {"sale": "lg", "item": "tv"}, {"sale": "lg", "item": "x"}], D])], capture_output=True, text=True, check=True).stdout)
+        self.assertTrue("12월 27일 주, 삼성 것을 골라 준 AI 답 1,310개" in a and "<b>0개</b>예요" in a)
+        self.assertTrue("TV를 묻고 받은 AI 답 6개 중" in b and "<b>1개</b>뿐이에요" in b)
+        self.assertEqual(c, "")
+
     def test_later(self):
         """한 달 안에 세일이 없으면 다음 세일에 알림을 걸 수 있다"""
         f = lambda *L: self.run_("S.later(L,D,T)", L)

@@ -17,15 +17,13 @@ const Pay = ({ box: B, stage: S, card: C, rope: R, word: H, note: N, tag, later 
     draw(); run = Math.abs(v) + Math.abs(y - goal) > .6 || drag || out ? requestAnimationFrame(step) : (y = goal, v = 0, draw(), 0);
   };
   const go = () => { if (!run) t0 = performance.now(), run = requestAnimationFrame(step) };
-  // ---------- 소리: 실 퉁기는 소리는 짧은 잡음을 되울려 만들고, 말은 휴대폰의 목소리로 한다 ----------
-  let air = null;
-  const pluck = (hz, long) => { try { if (!air) return; const n = Math.round(air.sampleRate / hz), b = air.createBuffer(1, air.sampleRate * long, air.sampleRate), d = b.getChannelData(0), s = air.createBufferSource(); for (let i = 0; i < d.length; i++) d[i] = i < n ? Math.random() * 1.2 - .6 : (d[i - n] + d[i - n + 1]) * .4975; s.buffer = b; s.connect(air.destination); s.start() } catch {} };
-  const wake = () => { try { air ||= new (self.AudioContext || self.webkitAudioContext)(); air.resume(); speechSynthesis.speak(new SpeechSynthesisUtterance("")) } catch {} };      // 휴대폰은 단추를 누른 때에만 소리를 열어 준다
+  // ---------- 소리: 실 퉁기는 소리는 harp.js의 Pluck, 말은 휴대폰의 목소리로 한다 ----------
+  const wake = () => { try { Pluck.wake(); speechSynthesis.speak(new SpeechSynthesisUtterance("")) } catch {} };      // 휴대폰은 단추를 누른 때에만 소리를 열어 준다
   const speak = text => { try { const u = new SpeechSynthesisUtterance(text); u.lang = "ko-KR"; u.rate = 1.12; speechSynthesis.cancel(); speechSynthesis.speak(u) } catch {} };
   // ---------- 내밀었다: 붙잡거나 보낸다 ----------
   const show = (a, ok) => { H.textContent = a; H.hidden = false; H.classList.remove("pop"); void H.offsetWidth; H.classList.add("pop"); N.textContent = ok ? `붙잡지 않을게요. ${t[0].startsWith("on") ? "지금 사도 세일을 놓치지 않아요." : "기다릴 만한 세일이 없어요."}` : t[0].includes("long") ? `${t[3].split(". ")[0]}. 오늘 사면 세일을 놓쳐요.` : `오늘 사면 ${t[1].replace(/만$/, "")} 차이로 세일을 놓쳐요.`; B.classList.add("done"); B.classList.toggle("ok", ok); later(wait) };
-  const stop = () => { y = -LONG; v = 1150; out = false; drag = null; navigator.vibrate?.([70, 40, 190]); pluck(98, .9); speak(`잠깐! ${t[1]} ${t[2]}.`); show("잠깐!", false) };
-  const pass = () => { goal = -NEAR; v = 0; out = false; drag = null; navigator.vibrate?.(24); pluck(880, .25); speak(t[0].startsWith("on") ? "지금이 세일이에요. 사도 돼요." : "그냥 사도 돼요."); show("사도 돼요", true) };
+  const stop = () => { y = -LONG; v = 1150; out = false; drag = null; navigator.vibrate?.([70, 40, 190]); Pluck.sound(98, .9); speak(`잠깐! ${t[1]} ${t[2]}.`); show("잠깐!", false) };
+  const pass = () => { goal = -NEAR; v = 0; out = false; drag = null; navigator.vibrate?.(24); Pluck.sound(880, .5); speak(t[0].startsWith("on") ? "지금이 세일이에요. 사도 돼요." : "그냥 사도 돼요."); show("사도 돼요", true) };
   const push = () => { const now = performance.now(); if (!B.open || !t || now - done < 1500) return; done = now; if (still) return wait ? stop() : pass(); drag = null; goal = 0; out = true; go() };
   // ---------- 느끼기 ----------
   const felt = Pay.feel(); let g = null;

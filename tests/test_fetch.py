@@ -88,7 +88,7 @@ class Fetch(unittest.TestCase):
                 read_answers.OUT, read_answers.MANY = was, many
         self.assertEqual(got["rec"]["samsung"], {"n": 3, "start": 1, "end": 0, "won": 1, "at": [0, 1, 3]})      # 한 답에 이름이 둘이어도 한 번만
         self.assertEqual(got["rec"]["lg"], {"n": 2, "start": 0, "end": 1, "won": 0, "at": [2, 3]})
-        self.assertEqual(got["wait"], {"any": {"samsung": [2, 1, 1], "lg": [2, 1, 0]}, "first": {"samsung": [3, 1, 1], "lg": [1, 1, 0]}, "none": 0, "won": 1})      # 며칠 뒤 세일하는 것을 골랐나
+        self.assertEqual(got["wait"], {"any": {"samsung": [2, 1, 1], "lg": [2, 1, 0]}, "first": {"samsung": [3, 1, 1], "lg": [1, 1, 0]}})      # 며칠 뒤 세일하는 것을 골랐나
 
     def test_won_and_stay(self):
         """값을 적은 답과, 세일까지 기다리라고 한 말"""
@@ -107,8 +107,8 @@ class Fetch(unittest.TestCase):
             "[[12월 슈퍼할인] 무슨 부츠](https://example.org)",
             "**LG 그램**을 추천해요. 3월에 새 모델이 나와요.",
         ]))
-        self.assertEqual(c, {"answers": 8, "word": 6, "when": 3, "start": 1, "end": 1})
-        self.assertEqual(by, {"A": [8, 6, 3, 1, 1]})
+        self.assertEqual(c, {"answers": 8, "word": 6, "when": 3, "start": 1, "end": 1, "won": 0})
+        self.assertEqual(by, {"A": [8, 6, 3, 1, 1, 0]})
         self.assertEqual([k["k"] for k in kept], ["when", "start", "end"])
 
 

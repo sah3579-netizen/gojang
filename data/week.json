@@ -1,4 +1,4 @@
-{"rule":5,"from":"2026-12-06","to":"2026-12-27","prev":"2026-12-20","method":"7.3","before":"7.3","ais":["GPT-6 Luna","Naver AI Briefing","Claude Haiku 5.5","Gemini 3.5 Flash-Lite","Google AI Overviews","Naver AI Tab"],"gone":[],"questions":{"electronics-tvs-best-general-2":
+{"rule":7,"from":"2026-12-06","to":"2026-12-27","prev":"2026-12-20","method":"7.3","before":"7.3","ais":["GPT-6 Luna","Naver AI Briefing","Claude Haiku 5.5","Gemini 3.5 Flash-Lite","Google AI Overviews","Naver AI Tab"],"gone":[],"questions":{"electronics-tvs-best-general-2":
 {"slug":"electronics-tvs-best-general-2","text":"75인치 이상 대형 TV 추천해 줘","answers":24,"was":
 {"slug":"삼성-85인치-미니-led-ku85mh75afxkr","name":"삼성 85인치 미니 LED KU85MH75AFXKR"},"run":1,"names":[
 {"slug":"삼성-qled-75q7f","name":"삼성 QLED 75Q7F","n":4,"ai":4},

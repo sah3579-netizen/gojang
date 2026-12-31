@@ -184,8 +184,35 @@ async def main():
         await pg.wait_for_timeout(1800)
         a.append(await pg.evaluate(sway))
         back = {"넘기면 흔들리다 멎나": a[0] > .5 and a[1] == 0, "기울이면 기우나": a[2] > 5}
+        # 실을 톡 치면 떨리고(소리는 tests/test_harp.py), 하프를 손가락으로 훑으면 지나는 줄마다 이름이 바뀐다. 쭉 훑어 듣기는 끝 줄까지 간다
+        await pg.evaluate("scrollTo(0, 0)")
+        await pg.wait_for_timeout(400)
+        path = "document.querySelector('#rows .st path').getAttribute('d')"
+        still = await pg.evaluate(path)
+        x, y = await pg.evaluate("(() => { const r = document.querySelector('#rows li .hg').getBoundingClientRect(); return [r.x + r.width - 60, r.y + 20] })()")
+        await pg.touchscreen.tap(x, y)
+        await pg.wait_for_timeout(120)
+        shake = await pg.evaluate(path)
+        await pg.wait_for_timeout(1200)
+        back["톡 치면 실이 떨다 멎나"] = shake != still and await pg.evaluate(path) == still
+        await pg.evaluate("document.querySelector('#harp').scrollIntoView({ block: 'center', behavior: 'instant' })")
+        await pg.wait_for_timeout(500)
+        x, y, w = await pg.evaluate("(() => { const r = document.querySelector('#harp canvas').getBoundingClientRect(); return [r.x, r.y + 60, r.width] })()")
+        cd, seen = await c.new_cdp_session(pg), []
+        await cd.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x + 6, "y": y}]})
+        for k in range(1, 30):
+            await cd.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": x + 6 + (w - 12) * k / 29, "y": y}]})
+            await pg.wait_for_timeout(24)
+            seen.append(await pg.evaluate("document.querySelector('.hn').innerText"))
+        await cd.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+        last = "+document.getElementById('harp').getAttribute('aria-valuenow') === +document.getElementById('harp').getAttribute('aria-valuemax')"
+        back["하프를 훑으면 이름이 바뀌나"] = len(set(seen)) > 15 and await pg.evaluate(last)
+        await pg.evaluate("document.getElementById('all').click()")
+        await pg.wait_for_timeout(3400)
+        back["쭉 훑으면 끝까지 가나"] = await pg.evaluate(last)
         # 붙여 넣은 답에서 가격표를 당기는 동안에도 큰 답은 사라지지 않고 하루씩 줄어든다
-        await pg.evaluate(paste, "1. 갤럭시 워치9")
+        soon = await pg.evaluate("(() => { const D = JSON.parse(document.getElementById('data').textContent), day = 864e5; return D.items.find(i => { const p = i.s[0] && D.sales[i.s[0]].p[0], n = p && (Date.parse(p[0]) - Date.now()) / day; return p && p[2] !== '무렵' && n > 3 && n < 60 }).a })()")      # 아직 세일 전인 것으로
+        await pg.evaluate(paste, "1. " + soon)
         await pg.wait_for_timeout(2600)
         await pg.evaluate("document.getElementById('box').scrollIntoView({ block: 'start', behavior: 'instant' })")
         await pg.wait_for_timeout(300)

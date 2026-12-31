@@ -1,5 +1,5 @@
 // 첫 화면. 붙여 넣은 AI 답이 어떻게 답이 되는지가 맨 앞에 차례로 있다: read(글에서 이름 찾기) → show(며칠 참을지 답하기) → 걸어 두기, AI에게 맡기기
-//   다른 글을 붙여 넣으면 찾은 이름도, 가격표도, 큰 답도 달라진다. 이름 찾기는 find.js, 셈은 see.js와 when.js, 안 될 때는 error.js, 다시 열었을 때는 again.js
+//   다른 글을 붙여 넣으면 찾은 이름도, 가격표도, 큰 답도 달라진다. 이름 찾기는 find.js, 셈은 see.js와 when.js, 안 될 때는 alert.js, 다시 열었을 때는 again.js
 {
 const $ = i => document.getElementById(i);
 // ---------- 1. 붙여 넣은 글을 읽는다. 느릴 때, 못 받았을 때, 아는 이름이 없을 때는 Notice.watch가 oops로 알린다 ----------
@@ -87,7 +87,7 @@ $("bar").onclick = e => { const L = waits.all(); if (!L.length) return; e.preven
 const prize = () => { const b = See.best(mine, D, T); return from !== "sample" && b.top && !b.k ? waits.won(waits.all().find(o => o.say === b.hot[0].say)) : 0 };
 const label = () => { const t = See.tag(mine, D, T), n = prize(); return n ? [t[0], Again.day(n), "참기 성공", ...t.slice(3)] : t };
 const thread = Thread({ rows: $("rows"), now: $("now"), tag: $("tag"), list: () => mine, big: k => k ? See.then(mine, D, T, k) : label(), D, T, max: MAX });
-Sway([$("rows"), $("tag"), $("shelf")]);
+Sway([$("rows"), $("tag"), $("shelf"), { style: { setProperty: (_, a) => harp.sway(+a) } }]);
 // 못 참겠어요: 실을 끊고 기다리지 않을 때의 답을 낸다. 움직임은 cut.js, 답은 See.quit
 const tie = () => { drawn = false; $("tag").h = $("rows").h = ""; show(mine, from) };
 Cut({ rows: $("rows"), btn: $("cut"), stop: () => { thread.halt(); names().catch(() => {}) }, answer: async () => {
@@ -178,7 +178,10 @@ const paint = () => {
   if (hit && was >= 0 && navigator.vibrate && navigator.userActivation?.hasBeenActive) navigator.vibrate(12);
   was = d;
 };
-const set = k => { k = Math.max(0, Math.min(MAX, k)); if (k === d && was >= 0) return; d = k; say(); paint() };
+const set = k => { k = Math.max(0, Math.min(MAX, k)); if (k === d && was >= 0) return; d = k; say(); paint(); harp.at(k, drag || !tape.classList.contains("free")) };
+// 하프: 세일 날을 아는 물건마다 실 한 줄. 줄자를 당기면 모든 실이 함께 짧아진다(harp.js)
+const harp = Harp({ box: $("harp"), T, items: D.harp.map(k => I.find(i => i.id === k)).filter(i => W.next(S[i.s[0]].p, T)).map(i => ({ id: i.id, n: i.n, p: S[i.s[0]].p })), open: i => `${BASE}/p/${i.id}/${TAIL}` });
+$("all").onclick = () => { harp.all(); $("pullme").textContent = "소리가 안 들리면 휴대폰의 무음을 풀어 보세요." };
 let auto = 0, drag = null;
 const go = (k, ms = 520) => {
   cancelAnimationFrame(auto); const a = tape.scrollLeft, b = k * CELL, t0 = performance.now();

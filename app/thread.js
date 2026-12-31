@@ -3,6 +3,7 @@
 //   당기면 날이 지나간다      가격표를 왼쪽으로 당기면 실이 감긴다. 세일 날이 되면 이름에 닿으며 빨간 "세일 시작!"이 되고,
 //                             큰 답도 "2일만 참아요" → "지금이 세일이에요" → "세일이 끝났어요"로 뒤집힌다. 놓으면 오늘로 풀린다
 //   손끝으로도 센다          당기는 동안 하루가 지날 때마다 휴대폰이 한 번 톡 울린다(안드로이드). 이틀이면 두 번이다
+//   튕기면 들린다            실을 톡 치면 떨면서 울린다. 짧을수록 높은 소리다(소리는 harp.js의 Pluck). 높은 소리가 먼저 세일한다
 //   매달려 있으니 흔들린다    휴대폰을 기울이면 기운 쪽으로, 화면을 넘기면 넘긴 힘만큼 흔들리다 멎는다
 const Thread = ({ rows: R, now: NOW, tag: TAG, list, big, D, T, max }) => {
   const W = When, { G } = See, still = matchMedia("(prefers-reduced-motion:reduce)").matches, day = k => k === 1 ? "하루" : `${k}일`;
@@ -32,6 +33,13 @@ const Thread = ({ rows: R, now: NOW, tag: TAG, list, big, D, T, max }) => {
     wind(until(grab.i) - W.days(Math.max(0, Math.min(1, grab.x0 + dx / grab.all))));      // 잡은 가격표가 손가락을 따라오도록, 실 길이에서 남은 날을 거꾸로 셈한다
   });
   for (const ev of ["pointerup", "pointercancel"]) R.addEventListener(ev, () => { if (!grab) return; grab = null; if (w) loose = setTimeout(() => roll(0, 520, () => pulled = false), 1100) });
+  // 튕기기: 실이 떨리고, 남은 날만큼의 높이로 운다. 날짜를 모르는 것은 소리가 없다
+  const twang = i => {
+    const li = R.children[i], path = li && li.querySelector(".st path"), k = until(i); if (!path || R.classList.contains("snapped") || !list()[i] || !See.next(list()[i], D, T)) return;
+    Pluck.play(Math.max(0, k - w)); if (navigator.vibrate) navigator.vibrate(12); if (still) return;
+    const d = path.getAttribute("d"), m = d.match(/[\d.]+/g).map(Number), t0 = performance.now(), f = now => { const t = (now - t0) / 1e3, a = t < .9 && !grab ? 11 * Math.exp(-t * 4.2) * Math.sin(t * 74) : 0; path.setAttribute("d", a ? `M${m[0]} 0C${m[2]} ${m[3] + a} ${m[4]} ${m[5] - a} 100 18` : d); if (a) requestAnimationFrame(f) }; requestAnimationFrame(f);
+  };
+  R.addEventListener("click", e => { if (!moved && !e.target.closest("a,button")) twang([...R.children].indexOf(e.target.closest("li"))) });
   R.addEventListener("click", e => { if (moved) e.preventDefault(), e.stopPropagation(), moved = false }, true);
   R.addEventListener("dragstart", e => e.preventDefault());
   return {

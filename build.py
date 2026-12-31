@@ -3,7 +3,7 @@
     python3 build.py                                  # 오늘 날짜로
     python3 build.py --today 2026-12-29 --origin http://localhost:8000 --base ""
 
-따로 열리는 주소마다 HTML 하나를 미리 만든다. 제목, 설명, 공유 그림은 쪽마다 다르고(head.py), 이름과 등수 옆에는 그 자료가 나온 GenRank.com 쪽 링크를 단다(of).
+따로 열리는 주소마다 HTML 하나를 미리 만든다. 제목, 설명, 공유 그림은 쪽마다 다르고(app/address.py), 이름과 등수는 그 자료가 나온 GenRank.com 쪽 링크로 적는다(app/api.py의 source).
     /                 home()       첫 화면. 이름마다 제품 쪽 /e/, 가격표 134장마다 질문 쪽 /q/
     /p/{물건}/        one()        GenRank.com 질문 하나에 한 쪽. 추천 이름 열 개마다 /e/, 잰 주는 cite()
     /b/{상표}/        brand()      상표 하나에 한 쪽. 그 상표의 제품마다 /e/
@@ -23,15 +23,14 @@ import subprocess
 import sys
 import urllib.parse
 
-import genrank_api
 import guess
-import head
 import when
+from app import address, api
 from words import ALSO, FAMILY, GROUP, MALLS, NUM, READ, SHOPS, SMALL, STORES, WIDE, ai, fold, ko, tidy
 
 ROOT = pathlib.Path(__file__).parent
 DIST = ROOT / "dist"
-GR, of = genrank_api.SITE, genrank_api.page_of      # of("q", 질문): 그 자료가 나온 GenRank.com 쪽
+GR, of, source = api.SITE, api.page_of, api.source      # of("q", 질문): 그 자료가 나온 GenRank.com 쪽
 NAME = "그거 곧 세일해요"
 KST = dt.timezone(dt.timedelta(hours=9))
 DAY = dt.timedelta(days=1)
@@ -67,13 +66,13 @@ class Site:
         body = re.sub(r"(\d월) (?=\d)", "\\1\u00a0", body)              # "1월"과 "14일"이 두 줄로 갈라지지 않게
         nav = "".join(f'<a href="{self.u(p)}"{" aria-current=page" if p == path else ""}>{t}</a>' for p, t in (("/week/", "이번 주"), ("/b/", "상표"), ("/sale/", "세일 달력")))
         (d / "index.html").write_text(
-            f'<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">{head.tags(self.origin + path, title, desc, f"{self.origin}/og/{og}.png")}'
+            f'<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">{address.tags(self.origin + path, title, desc, f"{self.origin}/og/{og}.png")}'
             f'<meta name="theme-color" content="#ffffff"><link rel="icon" href="{self.u("/icon-192.png")}"><link rel="apple-touch-icon" href="{self.u("/icon-192.png")}"><link rel="manifest" href="{self.u("/manifest.webmanifest")}">'
-            f'<link rel="preload" href="{self.u("/static/g800.woff2")}" as="font" type="font/woff2" crossorigin><link rel="preload" href="{self.u("/static/g500.woff2")}" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="{self.file("design.css")}">'
+            f'<link rel="preload" href="{self.u("/static/g800.woff2")}" as="font" type="font/woff2" crossorigin><link rel="preload" href="{self.u("/static/g500.woff2")}" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="{self.file("design.css")}"><style>{self.base_css}</style>'
             + (f'<script type="application/ld+json">{js(ld)}</script>' if ld else "")
             + f'</head><body class="{cls}"><header class="top in"><a class="logo" href="{self.u("/")}">{NAME}</a><nav>{nav}</nav></header>{self.band()}<main>{body}</main>'
             f'<footer class="in"><p>추천 차례의 출처: <a href="{GR}">GenRank.com</a> {self.span()}. 날마다 새벽에 새로 만들어요. 광고나 제휴 링크는 없어요. <a class="nb" href="{self.u("/how/")}">날짜 보는 법</a></p></footer>'
-            f'<script>const BASE="{(self.at.count("/") - 1) * "../" + "." if self.rel else self.base}",TAIL="{'index.html' if self.rel else ''}",BUILT="{'' if self.rel else self.x}"</script><script src="{self.file("when.js")}"></script><script src="{self.file("error.js")}"></script>' + "".join(f'<script src="{self.file(f)}"></script>' for f in js_) + "</body></html>", encoding="utf-8")
+            f'<script>const BASE="{(self.at.count("/") - 1) * "../" + "." if self.rel else self.base}",TAIL="{'index.html' if self.rel else ''}",BUILT="{'' if self.rel else self.x}"</script><script src="{self.file("when.js")}"></script><script src="{self.file("alert.js")}"></script>' + "".join(f'<script src="{self.file(f)}"></script>' for f in js_) + "</body></html>", encoding="utf-8")
         self.pages.append(path)
 
     def one(self, i):
@@ -123,6 +122,8 @@ class Site:
         self.makers = [m for m in map(self.maker, rows("makers.csv")) if len(m["in"]) > 1]
         self.cat = {r["key"]: r["name"] for r in rows("categories.csv")}       # GenRank.com 카테고리 쪽 이름
         self.pages, self.cards = [], {}       # cards: 공유 그림에 적을 말. og.py가 그린다
+        css = re.sub(r"/\*.*?\*/", "", (ROOT / "app/base.css").read_text(encoding="utf-8"), flags=re.S)
+        self.base_css = "/* app/base.css: 휴대폰 320px부터 한 칸, 900px부터 두 칸 */" + re.sub(r"\s*([{};])\s*", r"\1", css).strip()      # 첫 화면의 바탕은 첫 HTML에 같이 보낸다
 
     # ---------- 자료 잇기 ----------
     def link(self):
@@ -274,7 +275,7 @@ class Site:
         on, t = when.label(self.P.get(i["s"], []), self.x, k)
         n = 0 if on else self.alt(i, k)
         return (f'<div class="t {"on" if on else "sub" if n else ""}" id="t-{i["id"]}" data-g="{e(i["group"])}"><a class="tl" href="{self.u("/p/" + i["id"] + "/")}"><b>{e(i["name"])}</b></a>'
-                f'<em>{f"{n}위가 세일" if n else t}</em><a class="gk" href="{of("q", i["slug"]) if i["slug"] else of("c", i["category"])}">{e(self.short(i))}</a></div>')
+                f'<em>{f"{n}위가 세일" if n else t}</em>{source(*(("q", i["slug"]) if i["slug"] else ("c", i["category"])), self.short(i), "gk", f"GenRank {i['name']} 1위")}</div>')
 
     def tags(self, L, k):
         """안쪽 쪽의 가격표 여러 장. 절반 넘게 세일이면 빨강을 한 단계 낮춘다: 다 빨가면 아무것도 눈에 안 띈다"""
@@ -297,7 +298,7 @@ class Site:
 
     def run(self, code, A):
         """화면에서 쓰는 see.js와 find.js를 node로 그대로 부른다. A: 넘길 것, R(…): 돌려줄 것"""
-        D = dict(self.words(), base=".." if self.rel else self.base, tail="index.html" if self.rel else "", things={i["id"]: i["name"] for i in self.items}, from_=self.span(), kin=self.kin_of, qs={i["id"]: of("q", i["slug"]) if i["slug"] else of("c", i["category"]) for i in self.items})
+        D = dict(self.words(), **self.hush(), base=".." if self.rel else self.base, tail="index.html" if self.rel else "", things={i["id"]: i["name"] for i in self.items}, from_=self.span(), kin=self.kin_of, qs={i["id"]: of("q", i["slug"]) if i["slug"] else of("c", i["category"]) for i in self.items})
         D["sales"] = {s: dict(S, p=[[num(a), num(b), h] + ([w] if w else []) for a, b, h, w in self.P[s]]) for s, S in D["sales"].items()}
         js_ = 'const S=require(process.argv[1]);let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const [A,D,T,N]=JSON.parse(s),R=x=>console.log(JSON.stringify(x));' + code + "})"
         r = subprocess.run([shutil.which("node"), "-e", js_, str(ROOT / "app/see.js"), str(ROOT / "app/find.js"), str(ROOT / "app/again.js")], input=json.dumps([A, D, num(self.x), self.known()]), capture_output=True, text=True, check=True)
@@ -364,7 +365,7 @@ class Site:
         c, t = when.hang(self.nxt(i["s"]), self.x)
         x = when.far(self.wait(i["s"])) if i["s"] else 0
         return (f'<li><p class="nm"><b><a href="{self.u("/p/" + i["id"] + "/")}">{e(n["name"])}</a></b></p>'
-                f'<div class="hg{" long" if x > .5 else ""}" style="--x:{x:.3f}">{when.cord(x) if c != "no" else ""}<em class="tg {c}"{self.attr(i["s"])}>{t}</em><small>지난번 1위 {e(i["was"]["name"])}</small></div><span class="by"><a class="gr" href="{of("e", n["slug"])}">GenRank {e(i["name"])} 새 1위</a></span></li>')
+                f'<div class="hg{" long" if x > .5 else ""}" style="--x:{x:.3f}">{when.cord(x) if c != "no" else ""}<em class="tg {c}"{self.attr(i["s"])}>{t}</em><small>지난번 1위 {e(i["was"]["name"])}</small></div><span class="by">{source("e", n["slug"], f"GenRank {i['name']} 새 1위", about=n["name"])}</span></li>')
 
     def cite(self, u="", t="", lead="추천 순위"):
         """등수를 보여 주는 자리마다 붙이는 한 줄: GenRank.com의 어느 쪽에서 온, 어느 주의 자료인가"""
@@ -374,21 +375,22 @@ class Site:
         self.at = "/"
         L = self.items
         i, pick, k = self.sample()
-        S = [dict({"say": n["name"], "sale": n["sale"], "no": i["names"].index(n) + 1, "item": i["id"], "slug": n["slug"], "ai": n["ai"]}, **({"new": 1} if i["was"] and n is i["names"][0] else {})) for n in pick]
+        S = [dict({"say": n["name"], "sale": n["sale"], "no": i["names"].index(n) + 1, "item": i["id"], "slug": n["slug"], "ai": n["ai"], "tie": n["tie"]}, **({"new": 1} if i["was"] and n is i["names"][0] else {})) for n in pick]
         tag, li = self.draw(S)
         ask = self.run("R(S.ask(A[0],D,T,A[1])||['','',''])", [S, self.origin + "/"]) if shutil.which("node") else ["", "", ""]
         d, c, best = self.x + DAY * k, sum(self.red(x, k) for x in L), self.jump()
         most = sum(self.red(x, best) for x in L)
         eg = self.tries()
         chg, t = self.changes(), self.told()
-        data = dict(self.words(), said=t and [t["answers"], t["start"], t["wk"]], used=sorted(self.used()), top=TOP, small=SMALL, names=self.file("names.js"), home=self.origin + "/", ask=i["ask"], from_=self.span(), q=i["slug"], kin={k: v for k, v in self.kin_of.items() if k != v}, sample=S, tries=[x["t"] for x in eg[:2]], shot=self.u("/static/shot.png"), makers=[[m["key"], m["name"], m["s"]] for m in self.makers],
+        data = dict(self.words(), **self.hush(), said=t and [t["answers"], t["start"], t["wk"]], used=sorted(self.used()), top=TOP, small=SMALL, names=self.file("names.js"), home=self.origin + "/", ask=i["ask"], harp=[x["id"] for x in self.strings()], from_=self.span(), q=i["slug"], kin={k: v for k, v in self.kin_of.items() if k != v}, sample=S, tries=[x["t"] for x in eg[:2]], shot=self.u("/static/shot.png"), makers=[[m["key"], m["name"], m["s"]] for m in self.makers],
                     items=[{"id": x["id"], "n": x["name"], "g": x["group"], "a": x["names"][0]["name"], "u": x["names"][0]["slug"], "c": x["names"][0]["ai"], "s": [n["sale"] for n in x["names"][:TOP]], "f": " ".join([x["name"], x["group"], x["search"], x["names"][0]["name"]] + [self.sales[x["s"]][q] for q in ("name", "short", "shop") if x["s"]]).lower()} for x in L])
         groups = [g for g in GROUP if any(x["group"] == g for x in L)]
-        z = self.scoop()
-        fact = "" if not t else f'<a class="fact" href="{self.u("/said/")}">' + (f'<span>{t["wk"]}, {z["who"]} 것을 골라 준 AI 답 {z["n"]:,}개</span> <span>{z["day"]} 말해 준 답은 <b>{z["told"]:,}개</b></span></a>' if z else f'<span>{t["wk"]} AI 답 {t["answers"]:,}개 중</span> <span>세일 시작일을 말한 답은 <b>{t["start"]:,}개</b></span></a>')
+        H = self.strings()
+        # 값은 적어 주면서 세일 날은 적지 않는다. AI 답 원문에서 센 것(read_answers.py)
+        fact = "" if not t else (f'<p class="fact"><a href="{self.u("/said/")}">' + (f'<span>{t["wk"]}, 값을 적은 AI 답 {t["won"]:,}개</span> <span>며칠부터 세일인지 적은 답은 <b>{t["start"]:,}개</b></span>' if t["won"] else f'<span>{t["wk"]} AI 답 {t["answers"]:,}개 중</span> <span>며칠부터 세일인지 적은 답은 <b>{t["start"]:,}개</b></span>') + "</a></p>")
         body = f"""<a class="bar" id="bar" href="{self.u("/week/")}" hidden></a><section class="in hero" id="see"><div class="ask"><h1><span>AI가 골라 준 거,</span> <span>지금 사도 돼요?</span></h1><p class="lead"><span>AI 답이나 캡처를 넣으면 세일 날짜를 매달아 드려요.</span> <span>결제하려고 휴대폰을 내밀면 실이 붙잡아요. <button id="act0" type="button">해 보기</button></span></p>{fact}</div>
 <div class="put"><div class="box" id="box"><textarea id="ans" rows="5" aria-label="AI가 준 답이나 제품 이름" placeholder="챗GPT, 제미나이, 네이버 AI가 추천해 준 답을 여기에 붙여 넣으세요. 제품 이름만 적어도 돼요. 글은 어디에도 보내지 않아요" hidden></textarea><p id="oops" role="alert" hidden></p>
-<div id="paper" class="paper"><p id="src" class="src" role="status"><b>보기</b> <span>AI에게 <a href="{of("q", i["slug"])}">“{e(i["ask"])}”</a></span></p><p id="now" aria-live="polite" hidden></p><ol id="rows" class="rows">{li}</ol><p id="hint"><span id="say">실 길이가 참을 날, 당기면 줄어요</span><button id="cut" type="button" hidden>{SCISSORS}못 참겠어요</button></p></div>
+<div id="paper" class="paper"><p id="src" class="src" role="status"><b>보기</b> <span>AI에게 <a href="{of("q", i["slug"])}">“{e(i["ask"])}”</a></span></p><p id="now" aria-live="polite" hidden></p><ol id="rows" class="rows">{li}</ol><p id="hint"><span id="say"><span class="nb">실 길이가 참을 날이에요.</span> <span class="nb">튕기고 당겨 보세요</span></span><button id="cut" type="button" hidden>{SCISSORS}못 참겠어요</button></p></div>
 <div id="scan" class="scan" hidden><img id="scani" alt="넣은 캡처"><i></i><p><b id="scanw" role="status"></b><small>사진은 이 기기 밖으로 나가지 않아요</small></p></div>
 <div class="puts"><button id="put" type="button">AI 답 붙여 넣기</button><button id="snap" type="button">캡처 넣기</button></div><input id="pic" type="file" accept="image/*" hidden></div><p id="tip" class="small" role="status"></p>
 <p class="try" id="try"><span>답이 없으면</span><button type="button" id="demo">캡처 보기</button>{"".join(f'<button type="button">{e(x["n"])}</button>' for x in eg[:2])}<button type="button" id="type">이름 적기</button></p></div>
@@ -398,7 +400,9 @@ class Site:
 <div class="chat"><q id="askt">{e(ask[0])}</q><small id="askw">{e(ask[1])}</small><q id="askr" class="ai">{e(ask[2])}</q></div>
 <div class="acts"><a id="gpt" href="https://chatgpt.com/?q={urllib.parse.quote(ask[0], safe="")}" target="_blank" rel="noopener">챗GPT에 맡기기</a><button id="copy" type="button">복사해서 다른 AI에</button></div><p class="small" id="said" role="status"></p>
 <p class="small">예약 알림이 되는 AI에서 돼요. <button id="anew" type="button" class="ln">세일까지 따져 다시 골라 달라고 하기</button></p></section></div>
-<div class="in far"><h2>며칠까지 참을 수 있어요?</h2><p>줄자를 당기면 그날 세일하는 것이 빨개져요.</p></div>
+<section class="in far"><h2>실을 훑으면 들려요</h2><p>AI 1위 물건을 실 {len(H)}줄에 걸었어요. 하프처럼 짧을수록 높은 소리, 높을수록 먼저 세일해요.</p>
+<div id="harp" class="harp" tabindex="0" role="slider" aria-label="AI 1위 물건 {len(H)}가지의 실. 왼쪽부터 먼저 세일해요" aria-valuemin="0" aria-valuemax="{len(H) - 1}" aria-valuenow="0"><p class="hp"><a class="hn" href="{self.u("/p/" + H[0]["id"] + "/")}"><b>{e(H[0]["name"])}</b>{self.chip(H[0]["s"])}</a><button type="button" id="all">쭉 훑어 듣기</button></p><canvas></canvas></div>
+<p class="small" id="pullme">줄자를 당기면 실이 함께 짧아지고, 다 감긴 것은 빨개져요. 그날 세일이에요.</p></section>
 <div class="work"><div class="pull"><div id="tape" tabindex="0" role="slider" aria-label="며칠 참을지 고르는 줄자. 한 칸이 하루예요" aria-valuemin="0" aria-valuemax="365" aria-valuenow="{k}"></div><i class="pin"></i></div>
 <div class="in step"><button id="prev" type="button" aria-label="앞에 있는 세일 시작일로">‹</button><p id="day" aria-live="polite"><b>{when.md(d)} {when.wd(d)}</b>{f"{k}일 뒤" if k else "오늘"}</p><button id="next" type="button" aria-label="다음 세일 시작일로">›</button></div>
 <dialog id="pay" class="pay" aria-labelledby="payn"><div class="reach" id="payb"><svg class="desk" viewBox="0 0 200 104" aria-hidden="true"><path d="M22 0h156l14 14v76l-14 14H22L8 90V14z"/><path class="s" d="M30 20h140v34H30z"/><path class="k" d="M64 78h72"/></svg><b class="here">여기에 대세요</b><svg class="cord" aria-hidden="true"><path id="payr"/></svg><div id="payc" tabindex="0" role="button" aria-label="가격표를 결제기로 밀어 올리기"></div><strong id="payw" hidden></strong></div><p id="payn" role="status"></p><div class="acts"><button id="payl" type="button">알림 받기</button><button id="payx" type="button">닫기</button></div></dialog>
@@ -416,8 +420,17 @@ class Site:
 {f'''<section class="in week" id="week"><h2>AI 1위가 바뀌었어요</h2><p>지난번과 1위가 달라진 물건 {len(chg)}가지 가운데 {"곧 세일하는 셋이에요" if len(self.news()) == 3 and all(self.wait(x["s"]) <= LIM for x in self.news()) else "몇 가지예요"}.</p><ol class="rows">{"".join(self.fresh(x) for x in self.news())}</ol><div class="foot">{self.cite()}<p class="all"><a href="{self.u("/week/")}">이번 주에 달라진 것 다 보기</a></p></div></section>''' if chg else ""}
 {self.why()}
 <script id="data" type="application/json">{js(data)}</script>"""
-        self.page("/", f"{NAME}: AI가 추천한 물건, 지금 살까 며칠 참을까", f"챗GPT가 추천해 준 답을 붙여 넣으면 며칠 참으면 세일하는지 찾아 드려요. AI가 1위로 추천한 물건 {len(L)}가지 가운데 {most}가지가 {when.md(self.x + DAY * best)}에 세일해요.", body, js_=("send.js", "find.js", "see.js", "card.js", "page.js", "again.js", "thread.js", "cut.js", "shot.js", "pay.js", "answer.js"), cls="home",
+        self.page("/", f"{NAME}: AI가 추천한 물건, 지금 살까 며칠 참을까", f"챗GPT가 추천해 준 답을 붙여 넣으면 며칠 참으면 세일하는지 찾아 드려요. AI가 1위로 추천한 물건 {len(L)}가지 가운데 {most}가지가 {when.md(self.x + DAY * best)}에 세일해요.", body, js_=("send.js", "find.js", "see.js", "card.js", "page.js", "again.js", "harp.js", "thread.js", "cut.js", "shot.js", "pay.js", "answer.js"), cls="home",
                   ld={"@context": "https://schema.org", "@type": "WebSite", "name": NAME, "url": self.origin + "/", "description": "AI가 추천한 물건이 며칠 뒤에 세일하는지 찾아 주는 곳"})
+
+    def strings(self, n=47, each=3):
+        """하프에 걸 물건: 많이 찾는 것부터, 세일 하나에 셋까지. 진짜 하프도 47줄이다. 맨 앞에 보일 것은 가장 먼저 세일할 것"""
+        c, H = {}, []
+        for x in self.items:
+            if self.nxt(x["s"]) and c.get(x["s"], 0) < each and len(H) < n:
+                c[x["s"]] = c.get(x["s"], 0) + 1
+                H.append(x)
+        return sorted(H, key=lambda x: (not 0 < self.wait(x["s"]), self.wait(x["s"]), x["no"]))
 
     def told(self):
         """AI 답 원문에서 센 것(read_answers.py). 화면에 쓰는 말 셋도 여기서 정한다"""
@@ -426,7 +439,14 @@ class Site:
             return None
         none = "하나도 없었어요" if not c["start"] else f"{c['start']:,}개뿐이었어요"
         end = f" 지금 하는 할인이 며칠까지인지 말한 답은 {c['end']:,}개였어요." if c["end"] else ""
-        return dict(c, asked=self.said["asked"], none=none, until=end, wk=f'{when.md(guess.day(self.said["week"]))} 주')
+        return dict(c, asked=self.said["asked"], none=none, until=end, won=c.get("won", 0), stay=self.said.get("stay") or [], wk=f'{when.md(guess.day(self.said["week"]))} 주')
+
+    def hush(self):
+        """이번 주 AI들은 그 세일을 말해 줬나. 넣은 물건에 맞춰 보여 준다(see.js의 hush). 상표마다 [이름, 골라 준 답 수, 세일 날을 말한 답 수], 물건마다 [답 수, 말한 답 수]"""
+        name = {r["key"]: r["name"] for r in rows("makers.csv")}
+        rec = {b: [self.sales[b]["shop"].replace("전자", "") if b in self.sales else name.get(b.lstrip("="), ""), x["n"], x["start"] + x["end"]] for b, x in (self.said.get("rec") or {}).items() if b not in SHOPS}
+        q = self.said.get("q") or {}
+        return {"wk": self.told() and self.told()["wk"], "rec": {b: x for b, x in rec.items() if x[0]}, "hush": {i["id"]: [q[i["slug"]][0], q[i["slug"]][3] + q[i["slug"]][4]] for i in self.items if q.get(i["slug"])}}
 
     def scoops(self):
         """상표마다: AI가 그 상표 것을 골라 준 답 수와, 그때 곧 시작할(또는 하고 있던) 그 상표 세일의 날짜를 말해 준 답 수.
@@ -468,11 +488,12 @@ class Site:
 
     def why(self):
         s, z = self.told(), self.scoop()
-        also = next((x for x in self.scoops() if z and x["b"] != z["b"] and not x["told"] and x["n"] >= 100), None)
         if s and z:
-            say = (f'<p class="zero"><b>{z["told"]:,}개</b><span>{s["wk"]}<br>{e(z["who"])} 것을 고른 답 {z["n"]:,}개 중<br>{e(z["short"])} 말한 답</span></p>'
-                   + (f'<p>{e(also["who"])} 것을 골라 준 답 {also["n"]:,}개도 마찬가지예요. {e(also["day"])} 말해 준 답은 하나도 없었어요.</p>' if also else "")
-                   + f'<p><a href="{GR}">GenRank.com</a>이 AI {self.six}에게 물건 질문 {s["asked"]:,}개를 묻고 받은 답 {s["answers"]:,}개를 다 뒤졌어요. 그래서 날짜는 우리가 붙였어요. 세일 때도 제품마다 할인이 다르니, 사기 전에 값은 한 번 더 보세요.</p><p class="all"><a href="{self.u("/said/")}">상표마다 보기</a><a href="{self.u("/how/")}">날짜 보는 법</a></p>')
+            src, one = f'<a href="{GR}">GenRank.com</a>이 AI {self.six}에게 물건 질문 {s["asked"]:,}개를 묻고 받은 답 {s["answers"]:,}개를 다 뒤졌어요', len(s["stay"])
+            say = ((f'<p class="zero"><b>{s["start"]:,}개</b><span>{s["wk"]}<br>값을 적은 답 {s["won"]:,}개 중<br>세일 첫날까지 적은 답</span></p><p>{src}. 세일까지 기다려 보라고 한 답은 {f"{one:,}개뿐이었어요" if one else "하나도 없었어요"}.</p>' if s["won"] and not s["start"] else
+                    f'<p class="zero"><b>{z["told"]:,}개</b><span>{s["wk"]}<br>{e(z["who"])} 것을 고른 답 {z["n"]:,}개 중<br>{e(z["short"])} 말한 답</span></p><p>{src}.</p>')
+                   + '<p>그래서 날짜는 우리가 붙였어요. 세일 때도 제품마다 할인이 다르니, 사기 전에 값은 한 번 더 보세요.</p>'
+                   + f'<p class="all"><a href="{self.u("/said/")}">상표마다 보기</a><a href="{self.u("/how/")}">날짜 보는 법</a></p>')
             return f'<section class="in why"><h2>AI는 뭘 살지만 알려 줘요</h2>{say}{self.picks()}</section>'
         say = (f'<p class="zero"><b>{s["start"]:,}개</b><span>{s["wk"]}<br>AI 답 {s["answers"]:,}개 중<br>세일 시작일을 말한 답</span></p><p><a href="{GR}">GenRank.com</a>이 AI {self.six}에게 물건 질문 {s["asked"]:,}개를 묻고 받은 답이에요. 그래서 날짜는 우리가 붙였어요. 세일 때도 제품마다 할인이 다르니, 사기 전에 값은 한 번 더 보세요.</p><p class="all"><a href="{self.u("/said/")}">AI가 한 말 보기</a><a href="{self.u("/how/")}">날짜 보는 법</a></p>' if s else
                f'<p>챗GPT나 네이버 AI에게 물으면 좋은 물건을 골라 줘요. 그런데 사흘 뒤에 세일이 시작한다는 말은 잘 안 해요. 그래서 날짜는 우리가 붙였어요. <a class="nb" href="{self.u("/how/")}">날짜 보는 법</a></p>')
@@ -489,6 +510,24 @@ class Site:
         if not li:
             return self.dots()
         return self.picks(60, .8) + f'<h2>상표마다 세 봤어요</h2><p>AI가 그 상표 것을 골라 준 답과, 거기서 그 상표의 세일 날짜를 말해 준 답이에요.</p><ul class="told">{"".join(li)}</ul><p class="cite">답과 추천 이름: <a href="{GR}">GenRank.com</a> <span class="nb">{when.md(w)} 주</span></p>' if self.scoop() else self.dots()
+
+    def asides(self, s):
+        """값은 적어 주면서 언제 싸지는지는 말하지 않는다: 한눈에 견주는 막대 넷과, 기다려 보라고 한 문장"""
+        if not s["won"]:
+            return ""
+        near = self.soon_picks()
+        L = [("값을 적은 답", s["won"])] + ([("세일 중이거나 2주 안에 세일할 것을 고른 답", near)] if near else []) + [("언제쯤 세일인지라도 말한 답", s["when"]), ("세일까지 기다려 보라고 한 답", len(s["stay"])), ("며칠부터 세일인지 말한 답", s["start"])]
+        li = "".join(f'<li{" class=z" if not n else ""}><b>{t}</b><em>{n:,}개</em><i style="width:{n / s["won"] * 100:.2f}%"></i></li>' for t, n in L)
+        said = "".join(f'<li><p>“{e(x["t"])}{"…" if len(x["t"]) > 198 else ""}”</p><small>{e(ai(x["ai"]))}, <a href="{of("q", x["q"])}">{e(x["ask"])}</a></small></li>' for x in s["stay"][:3])
+        return f'<ul class="vs">{li}</ul><p class="cite">답 원문: <a href="{GR}">GenRank.com</a> <span class="nb">{s["wk"]}</span></p>' + (f'<h2>기다려 보라고 한 답은 {"이것뿐이에요" if len(s["stay"]) < 4 else f"{len(s['stay'])}개예요"}</h2><ul class="said">{said}</ul>' if said else "")
+
+    def soon_picks(self):
+        """그 주에 이미 세일 중이거나 2주 안에 세일이 시작할 것을 골라 준 답 수. 어림한 세일("무렵")은 세지 않는다"""
+        w, n = guess.day(self.said["week"]), 0
+        for b, x in ((self.said.get("wait") or {}).get("any") or {}).items():
+            p = when.nxt(self.P.get(b, []), w)
+            n += x[0] if p and p[2] != "무렵" and when.left(p, w) <= 14 else 0
+        return n
 
     def said_page(self):
         """AI가 세일을 말한 문장을 그대로 보여 준다. 숫자만 믿으라고 하지 않으려고"""
@@ -507,7 +546,7 @@ class Site:
                 li.append(f'<li><p>“{e(x["t"])}{"…" if len(x["t"]) > 198 else ""}”</p><small>{e(ai(x["ai"]))}, <a href="{of("q", x["q"])}">{e(x["ask"])}</a>{" · 며칠부터인지 말했어요" if x["k"] == "start" else " · 며칠까지인지만 말했어요" if x["k"] == "end" else ""}</small></li>')
         was = [b for b in self.said.get("before", []) if b.get("answers")][-6:]
         past = f'<h2>지난 주들은요</h2><ul class="past">{"".join(f"<li><b>{when.md(guess.day(b['week']))} 주</b> 답 {b['answers']:,}개 가운데 며칠부터 {b['start']:,}개, 언제쯤 {b['when']:,}개</li>" for b in reversed(was))}</ul>' if was else ""
-        body = f"""<article class="in one"><h1 class="h">AI는 세일 날을<br>알려 줄까요?</h1><p class="tip">GenRank.com이 {when.md(w)} 주에 AI {self.six}에게 물건 질문 {s["asked"]:,}개를 물었어요. 받은 답 <b>{s["answers"]:,}개</b>를 다 뒤졌더니, 다음 세일이 며칠에 시작하는지 알려 준 답은 <b>{s["none"]}</b>.{s["until"]}</p>{self.by_brand()}
+        body = f"""<article class="in one"><h1 class="h">AI는 세일 날을<br>알려 줄까요?</h1><p class="tip">GenRank.com이 {when.md(w)} 주에 AI {self.six}에게 물건 질문 {s["asked"]:,}개를 물었어요. 받은 답 <b>{s["answers"]:,}개</b>를 다 뒤졌더니, 다음 세일이 며칠에 시작하는지 알려 준 답은 <b>{s["none"]}</b>.{s["until"]}</p>{self.asides(s)}{self.by_brand()}
 <h2>언제쯤이라도 말한 답</h2>{self.dots()}<ul class="ais">{row}</ul><p class="small">“시즌 오프 때”, “11월 블랙프라이데이”처럼 달이나 철, 세일 이름까지 말한 답이에요. AI마다 답은 {min(v[0] for v in self.said["ai"].values()):,}개쯤이에요. “지금 할인 중”은 언제까지인지 몰라서 세지 않았어요. 출처: <a href="{GR}">GenRank.com</a> {when.md(w)} 주</p>
 <h2>그렇게 말한 문장 {len(li)}개</h2><ul class="said">{"".join(li)}</ul>{past}
 <h2>어떻게 셌나요</h2><p>답 원문에서 “세일, 할인, 특가, 블랙프라이데이” 같은 말이 든 문장을 찾고, 그 문장에 날짜나 달, 철이 있는지 봤어요. “12월 26일 확인 기준”처럼 값을 본 날과, 쇼핑몰 상품 제목에 붙은 “12월 특가”는 뺐어요. 답 전문은 저장하지 않고 걸린 문장만 남겨요.</p></article>"""
@@ -842,7 +881,7 @@ class Site:
     def write(self):
         if DIST.exists():
             shutil.rmtree(DIST)
-        shutil.copytree(ROOT / "app", DIST / "static")
+        shutil.copytree(ROOT / "app", DIST / "static", ignore=shutil.ignore_patterns("*.py", "__pycache__", "base.css"))
         wide = DIST / "static/screens.css"      # 너비마다 달라지는 것은 따로 적고, 받는 파일은 하나로
         (DIST / "static/design.css").write_text((DIST / "static/design.css").read_text(encoding="utf-8") + wide.read_text(encoding="utf-8"), encoding="utf-8")
         wide.unlink()
@@ -870,15 +909,15 @@ class Site:
         self.fonts()
         (DIST / "manifest.webmanifest").write_text(js({"name": NAME, "short_name": "곧 세일해요", "lang": "ko", "start_url": self.u("/"), "scope": self.u("/"), "display": "standalone", "background_color": "#ffffff", "theme_color": "#ffffff", "share_target": {"action": self.u("/"), "method": "POST", "enctype": "multipart/form-data", "params": {"title": "title", "text": "text", "files": [{"name": "shot", "accept": ["image/*"]}]}}, "icons": [{"src": self.u(f"/icon-{n}.png"), "sizes": f"{n}x{n}", "type": "image/png", "purpose": "any maskable"} for n in (192, 512)]}), encoding="utf-8")
         # 인터넷이 끊겨도 열리게: 첫 화면과 거기 필요한 것만 미리 담고, 나머지는 열어 본 쪽만 담는다
-        keep = [self.u("/")] + [self.file(f) for f in ("design.css", "when.js", "error.js", "send.js", "find.js", "see.js", "card.js", "page.js", "thread.js", "again.js", "cut.js", "shot.js", "pay.js", "answer.js", "names.js")] + [self.u("/static/g500.woff2"), self.u("/static/g800.woff2"), self.u("/manifest.webmanifest")]
+        keep = [self.u("/")] + [self.file(f) for f in ("design.css", "when.js", "alert.js", "send.js", "find.js", "see.js", "card.js", "page.js", "thread.js", "again.js", "harp.js", "cut.js", "shot.js", "pay.js", "answer.js", "names.js")] + [self.u("/static/g500.woff2"), self.u("/static/g800.woff2"), self.u("/manifest.webmanifest")]
         sw = (ROOT / "app/sw.js").read_text(encoding="utf-8").replace("__BASE__", self.u("/")).replace("__KEEP__", js(keep)).replace("__VER__", hashlib.sha1((js(keep) + str(self.x)).encode()).hexdigest()[:8])
         (DIST / "sw.js").write_text(sw, encoding="utf-8")
         (DIST / "static/sw.js").unlink()
         nf = (DIST / "how/index.html").read_text(encoding="utf-8")
         nf = re.sub(r"<main>.*?</main>", lambda m: f'<main><article class="in one"><h1 class="h">없는 쪽이에요</h1><p class="tip">주소가 바뀌었을 수 있어요. <a href="{self.u("/")}">첫 화면에서 찾아보세요</a></p></article></main>', nf, flags=re.S)
         (DIST / "404.html").write_text(nf.replace("<title>", '<meta name="robots" content="noindex"><title>', 1), encoding="utf-8")
-        (DIST / "sitemap.xml").write_text(head.sitemap(self.origin, self.pages, self.x.isoformat()), encoding="utf-8")
-        (DIST / "robots.txt").write_text(head.robots(self.origin), encoding="utf-8")
+        (DIST / "sitemap.xml").write_text(address.sitemap(self.origin, self.pages, self.x.isoformat()), encoding="utf-8")
+        (DIST / "robots.txt").write_text(address.robots(self.origin), encoding="utf-8")
 
 
 def main(argv):
