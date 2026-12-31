@@ -21,7 +21,7 @@ import try_paste
 
 ROOT = pathlib.Path(__file__).parent
 OUT = ROOT / "data" / "week.json"
-RULE = 4            # 남기는 방법이 바뀌면 올린다. 다르면 다시 받는다
+RULE = 5            # 남기는 방법이 바뀌면 올린다. 다르면 다시 받는다
 KEEP = 10           # 물건마다 남길 이름 수
 
 
@@ -146,7 +146,7 @@ def save(got, week):
     print(week, len(out["questions"]), "질문", sum(q["answers"] for q in out["questions"].values()), "답. 없는 질문:", out["gone"])
     import build      # 이름을 상표로 바꾸는 일은 화면을 만드는 것과 같은 것을 쓴다
     site = build.Site(datetime.date.fromisoformat(week), "https://example.org", "")
-    read_answers.save(got, week, set(slugs), lambda name: site.tie({"sale": ""}, name))
+    read_answers.save(got, week, set(slugs), lambda name: site.tie({"sale": ""}, name), site.days)
     try_paste.save(got, week)
 
 

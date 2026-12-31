@@ -76,18 +76,24 @@ class Fetch(unittest.TestCase):
         import json
         import tempfile
         ans = lambda text, *names: {"model_id": "a", "status": "ok", "response_text": text, "entities": [{"name": n, "role": "answer"} for n in names]}
-        R = [ans("갤럭시가 좋아요.", "갤럭시 워치9", "갤럭시 핏3"), ans("삼성은 1월 1일부터 세일해요.", "갤럭시 워치9"), ans("그램은 1월 31일까지 할인해요.", "LG 그램"), ans("둘 다 좋아요.", "갤럭시북", "LG 그램")]
+        R = [ans("갤럭시가 좋아요. 값은 39만 9천 원이에요.", "갤럭시 워치9", "갤럭시 핏3"), ans("삼성은 1월 1일부터 세일해요.", "갤럭시 워치9"), ans("그램은 1월 31일까지 할인해요.", "LG 그램"), ans("둘 다 좋아요.", "갤럭시북", "LG 그램")]
         r = dict(res([("a", "x", 4, 1)]), responses=R)
         was, many = read_answers.OUT, read_answers.MANY
         with tempfile.TemporaryDirectory() as d:
             read_answers.OUT, read_answers.MANY = pathlib.Path(d) / "said.json", 1
             try:
-                got = read_answers.save({"q": r}, "2026-12-27", {"q"}, lambda n: "samsung" if "갤럭시" in n else "lg" if "LG" in n else "")
+                got = read_answers.save({"q": r}, "2026-12-27", {"q"}, lambda n: "samsung" if "갤럭시" in n else "lg" if "LG" in n else "", lambda n: (5, "") if "갤럭시" in n else (0, "") if "LG" in n else None)
                 self.assertEqual(json.loads(read_answers.OUT.read_text(encoding="utf-8")), got)
             finally:
                 read_answers.OUT, read_answers.MANY = was, many
-        self.assertEqual(got["rec"]["samsung"], {"n": 3, "start": 1, "end": 0, "at": [0, 1, 3]})      # 한 답에 이름이 둘이어도 한 번만
-        self.assertEqual(got["rec"]["lg"], {"n": 2, "start": 0, "end": 1, "at": [2, 3]})
+        self.assertEqual(got["rec"]["samsung"], {"n": 3, "start": 1, "end": 0, "won": 1, "at": [0, 1, 3]})      # 한 답에 이름이 둘이어도 한 번만
+        self.assertEqual(got["rec"]["lg"], {"n": 2, "start": 0, "end": 1, "won": 0, "at": [2, 3]})
+        self.assertEqual(got["wait"], {"any": {"5": [2, 1, 1], "0": [2, 1, 0]}, "first": {"5": [3, 1, 1], "0": [1, 1, 0]}, "none": 0, "won": 1})      # 며칠 뒤 세일하는 것을 골랐나
+
+    def test_won_and_stay(self):
+        """값을 적은 답과, 세일까지 기다리라고 한 말"""
+        self.assertEqual([bool(read_answers.WON.search(t)) for t in ("9만 9천 원이에요", "129만 원대", "1,290,000원", "₩59,000", "원형 테이블 3개", "2인용 원룸")], [True, True, True, True, False, False])
+        self.assertTrue(read_answers.STAY.search("급하지 않으면 11월 세일을 기다려 보세요"))
 
     def test_said(self):
         """며칠부터, 며칠까지, 언제쯤, 그냥 할인 중을 가른다. 값을 본 날과 상품 제목은 세지 않는다"""
