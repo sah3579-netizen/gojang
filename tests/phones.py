@@ -184,6 +184,17 @@ async def main():
         await pg.wait_for_timeout(1800)
         a.append(await pg.evaluate(sway))
         back = {"넘기면 흔들리다 멎나": a[0] > .5 and a[1] == 0, "기울이면 기우나": a[2] > 5}
+        # 단추를 누르지 않고 답을 보다가 그대로 내밀어도 붙잡는다. 살살 움직인 것에는 가만히 있는다
+        thrust = "async big => { for (const z of [-.2, -.7, -1, -.8, -.3, .3, .8, .9, .4, 0]) { dispatchEvent(new DeviceMotionEvent('devicemotion', { acceleration: { x: 0, y: 0, z: z * big }, accelerationIncludingGravity: { x: 0, y: 8, z: z * big } })); await new Promise(q => setTimeout(q, 17)) } }"
+        seen = "document.getElementById('pay').open ? document.getElementById('payw').innerText : ''"
+        await pg.wait_for_timeout(1100)
+        await pg.evaluate(thrust, 5)
+        await pg.wait_for_timeout(500)
+        soft = await pg.evaluate(seen)
+        await pg.evaluate(thrust, 13)
+        await pg.wait_for_timeout(900)
+        back["단추 없이 내밀어도 붙잡나"] = not soft and await pg.evaluate(seen) in ("잠깐!", "사도 돼요")
+        await pg.evaluate("document.getElementById('payx').click()")
         # 실을 톡 치면 떨리고(소리는 tests/test_harp.py), 하프를 손가락으로 훑으면 지나는 줄마다 이름이 바뀐다. 쭉 훑어 듣기는 끝 줄까지 간다
         await pg.evaluate("scrollTo(0, 0)")
         await pg.wait_for_timeout(400)
@@ -205,7 +216,7 @@ async def main():
             await pg.wait_for_timeout(24)
             seen.append(await pg.evaluate("document.querySelector('.hn').innerText"))
         await cd.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
-        last = "+document.getElementById('harp').getAttribute('aria-valuenow') === +document.getElementById('harp').getAttribute('aria-valuemax')"
+        last = "(c => +c.getAttribute('aria-valuenow') === +c.getAttribute('aria-valuemax'))(document.querySelector('#harp canvas'))"
         back["하프를 훑으면 이름이 바뀌나"] = len(set(seen)) > 15 and await pg.evaluate(last)
         await pg.evaluate("document.getElementById('all').click()")
         await pg.wait_for_timeout(3400)

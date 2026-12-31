@@ -8,7 +8,7 @@ AI가 골라 준 거, 지금 사도 돼요? **결제하려고 휴대폰을 내�
 
 ## 처음 보는 것 넷
 
-1. **내밀면 붙잡습니다**(`app/pay.js`). 결제기에 대듯 쓱 내민 움직임을 센서가 알아채면 실이 팽팽해지고, 진동과 목소리로 "잠깐!". 지금 세일 중이면 놓아 줍니다. "사도 돼요."
+1. **내밀면 붙잡습니다**(`app/pay.js`). 답을 보다가 결제기에 대듯 쓱 내밀면 움직임 센서가 알아채고, 실이 팽팽해지며 진동과 목소리로 "잠깐!". 지금 세일 중이면 놓아 줍니다. "사도 돼요."
 2. **실을 튕기면 들립니다**(`app/harp.js`). AI 1위 물건 47가지를 참을 날 순서로 걸면 하프가 됩니다. 진짜 현처럼 짧을수록 높은 소리라, 눈을 감고 훑어도 무엇이 먼저 세일하는지 압니다.
 3. **캡처한 AI 답에 가격표가 매달립니다**(`app/shot.js`). 사진 속 글자를 휴대폰 안에서 읽고, "로보락 510"처럼 잘못 읽은 이름은 GenRank.com 이름표로 "S10"이라고 바로잡습니다.
 4. **그날 아침 AI가 먼저 말을 겁니다**(`app/see.js`의 `ask`). 세일 날을 말해 주지 않던 그 AI에게 "1월 14일 아침 9시에 먼저 알려 줘"를 채워 맡깁니다.
@@ -75,7 +75,7 @@ GenRank.com에 없는 것은 세일 날짜뿐입니다. 세일 42가지의 공�
 pip install pillow fonttools brotli
 python3 build.py --origin http://localhost:8000 --base ""   # dist/ 에 290쪽
 python3 -m http.server 8000 -d dist
-python3 -m unittest discover -s tests                       # 시험 89개
+python3 -m unittest discover -s tests                       # 시험 91개
 GENRANK_API_KEY=... python3 fetch_week.py                   # 새 주 받기. 키는 환경 변수와 저장소 비밀 칸에만
 ```
 

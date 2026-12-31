@@ -42,7 +42,7 @@ const Harp = ({ box, T, items, open }) => {
   // 한 줄 튕기기: 떨리고, 울리고, 무엇인지 적힌다
   const hit = (i, much = .7, quiet) => {
     const s = L[i]; if (!s) return; me = i; s.v = performance.now(); s.a = Math.min(9, 3 + long(s) / 30); if (!quiet && s.k !== null) Pluck.play(s.k, much); go();
-    name.innerHTML = `<b>${See.E(s.n)}</b><em class="chip ${s.c === "gone" ? "no" : s.c}">${s.t}</em>`; name.href = open(s); box.setAttribute("aria-valuenow", i); box.setAttribute("aria-valuetext", `${s.n}, ${s.t}`);
+    name.innerHTML = `<b>${See.E(s.n)}</b><em class="chip ${s.c === "gone" ? "no" : s.c}">${s.t}</em>`; name.href = open(s); c.setAttribute("aria-valuenow", i); c.setAttribute("aria-valuetext", `${s.n}, ${s.t}`);
   };
   const near = e => Math.max(0, Math.min(L.length - 1, Math.floor((e.clientX - c.getBoundingClientRect().left) / w * L.length)));
   // 빨리 훑으면 지나친 줄도 울린다. 한 번에 다 울리면 뭉개지니 여섯 줄까지만 고르게
@@ -50,7 +50,7 @@ const Harp = ({ box, T, items, open }) => {
   c.addEventListener("pointerdown", e => { if (e.button) return; stop(); drag = near(e); hit(drag); try { c.setPointerCapture(e.pointerId) } catch {} });
   c.addEventListener("pointermove", e => { if (drag === null) return; const i = near(e); if (i !== drag) sweep(drag, i), drag = i });
   for (const x of ["pointerup", "pointercancel"]) c.addEventListener(x, () => { drag = null; Pluck.wake() });
-  box.addEventListener("keydown", e => { const i = { ArrowRight: me + 1, ArrowLeft: me - 1, Home: 0, End: L.length - 1 }[e.key]; if (i !== undefined) e.preventDefault(), stop(), hit(Math.max(0, Math.min(L.length - 1, i))); else if (e.key === "Enter" && me >= 0) location.href = open(L[me]) });
+  c.addEventListener("keydown", e => { const i = { ArrowRight: me + 1, ArrowLeft: me - 1, Home: 0, End: L.length - 1 }[e.key]; if (i !== undefined) e.preventDefault(), stop(), hit(Math.max(0, Math.min(L.length - 1, i))); else if (e.key === "Enter" && me >= 0) location.href = open(L[me]) });
   // 쭉 훑어 듣기: 오늘 세일하는 것(높은 소리)부터 가장 먼 것(낮은 소리)까지
   let play = 0; const stop = () => { clearInterval(play); play = 0 };
   const all = () => { stop(); Pluck.wake(); let i = 0; hit(0); play = setInterval(() => ++i < L.length ? hit(i, .34) : stop(), Math.max(18, 2600 / L.length)) };

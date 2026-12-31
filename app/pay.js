@@ -1,5 +1,6 @@
 // 결제하는 척: 휴대폰을 결제기에 대듯 앞으로 쓱 내밀면, 실이 팽팽해지며 휴대폰을 붙잡는다. "잠깐! 2주쯤 참아요"
 //   느끼기  쓱 나갔다가 멈추는 움직임 한 번을 움직임 센서로 알아본다(feel). 센서가 없는 기기에서는 가격표를 결제기로 밀어 올린다
+//           단추를 누르지 않고 답을 보다가 그대로 내밀어도 붙잡는다(ambush). 이때는 더 세게 내민 것만 본다
 //   붙잡기  세일 전이면 실 길이보다 멀리 못 간다. 가격표가 튕겨 돌아오고, 손에는 진동이, 귀에는 실 퉁기는 소리와 목소리가 온다
 //   보내기  지금이 세일이거나 기다릴 세일이 없으면 붙잡지 않는다. 가격표가 결제기에 닿고 "사도 돼요"
 const Pay = ({ box: B, stage: S, card: C, rope: R, word: H, note: N, tag, later }) => {
@@ -27,29 +28,39 @@ const Pay = ({ box: B, stage: S, card: C, rope: R, word: H, note: N, tag, later 
   const push = () => { const now = performance.now(); if (!B.open || !t || now - done < 1500) return; done = now; if (still) return wait ? stop() : pass(); drag = null; goal = 0; out = true; go() };
   // ---------- 느끼기 ----------
   const felt = Pay.feel(); let g = null;
-  const move = e => {
-    let a = e.acceleration; if (!a || a.x === null) { const r = e.accelerationIncludingGravity; if (!r || r.x === null) return; g = g ? { x: g.x * .9 + r.x * .1, y: g.y * .9 + r.y * .1, z: g.z * .9 + r.z * .1 } : r; a = { x: r.x - g.x, y: r.y - g.y, z: r.z - g.z } }
-    if (felt(a.x, a.y, a.z, performance.now())) push();
+  const jerk = e => {      // 중력을 뺀 움직임. 중력이 섞여 오는 기기에서는 천천히 변하는 것을 중력으로 보고 뺀다
+    const a = e.acceleration; if (a && a.x !== null) return a; const r = e.accelerationIncludingGravity; if (!r || r.x === null) return null;
+    g = g ? { x: g.x * .9 + r.x * .1, y: g.y * .9 + r.y * .1, z: g.z * .9 + r.z * .1 } : r; return { x: r.x - g.x, y: r.y - g.y, z: r.z - g.z };
   };
+  const move = e => { const a = jerk(e); if (a && felt(a.x, a.y, a.z, performance.now())) push() };
+  // 답을 보다가 그대로 결제기에 내밀었다: 화면을 만지지 않은 지 1초가 넘었을 때, 1분에 한 번만
+  const bold = Pay.feel(8, 5); let touched = 0, last = -6e4;
+  for (const x of ["pointerdown", "pointerup", "scroll"]) addEventListener(x, () => touched = performance.now(), { passive: true, capture: true });
+  const ambush = e => {
+    if (B.open || document.hidden || document.querySelector("dialog[open]") || document.activeElement?.tagName === "TEXTAREA") return; const a = jerk(e), now = performance.now(); if (!a || !bold(a.x, a.y, a.z, now) || now - touched < 1000 || now - last < 6e4) return;
+    last = now; open(true).then(() => push());
+  };
+  addEventListener("devicemotion", ambush);
   C.addEventListener("pointerdown", e => { if (e.button) return; drag = { y: e.clientY - y, id: e.pointerId }; C.setPointerCapture(e.pointerId); go() });
   C.addEventListener("pointermove", e => { if (!drag) return; y = Math.min(30, e.clientY - drag.y); if (wait ? y < -LONG : y < -NEAR) done = performance.now(), wait ? stop() : pass() });
   for (const x of ["pointerup", "pointercancel"]) C.addEventListener(x, () => { if (drag && x === "pointerup" && Math.abs(y) < 5) push(); drag = null });      // 밀지 않고 누르기만 해도 내민 것으로 본다
   C.addEventListener("keydown", e => { if (/^(?:Enter| |ArrowUp)$/.test(e.key)) e.preventDefault(), push() });
   B.addEventListener("close", () => { removeEventListener("devicemotion", move); self.speechSynthesis?.cancel() });
-  return async () => {
+  const open = async caught => {
     t = tag(); wait = t[0].startsWith("soon"); C.innerHTML = See.big([t[0], t[1], t[2], t[3].split(". ")[0]]); H.hidden = true; B.classList.remove("done", "ok"); N.textContent = Pay.how; y = v = goal = 0; done = -9999; B.showModal(); draw(); wake();
-    try { await self.DeviceMotionEvent?.requestPermission?.() } catch {}      // 아이폰은 물어보고 나서야 움직임을 알려 준다
+    if (!caught) try { await self.DeviceMotionEvent?.requestPermission?.() } catch {}      // 아이폰은 물어보고 나서야 움직임을 알려 준다
     removeEventListener("devicemotion", move); addEventListener("devicemotion", move);
   };
+  return () => open();
 };
 Pay.how = "휴대폰을 결제기에 대듯 앞으로 쓱 내밀어 보세요. 가격표를 밀어 올려도 돼요.";
 // 쓱 내밀기 한 번: 한쪽으로 나갔다가(4.2 넘게) 반 초 안에 거꾸로 멈춘다(2.8 넘게). 걷거나 만지작거리는 것은 그만큼 세지 않다
-Pay.feel = () => {
+Pay.feel = (out = 4.2, back = 2.8) => {
   let p = null, last = -9999;
   return (x, y, z, t) => {
     const m = Math.hypot(x, y, z); if (p && t - p.t > 500) p = null;
-    if (p && m > 2.8 && t - p.t > 30 && (x * p.x + y * p.y + z * p.z) / (m * p.m) < -.5) { p = null; if (t - last < 1200) return false; last = t; return true }
-    if (m > 4.2 && (!p || m > p.m)) p = { x, y, z, m, t };
+    if (p && m > back && t - p.t > 30 && (x * p.x + y * p.y + z * p.z) / (m * p.m) < -.5) { p = null; if (t - last < 1200) return false; last = t; return true }
+    if (m > out && (!p || m > p.m)) p = { x, y, z, m, t };
     return false;
   };
 };

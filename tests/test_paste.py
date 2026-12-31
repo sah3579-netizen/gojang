@@ -95,6 +95,10 @@ class Paste(unittest.TestCase):
         self.assertEqual([x[1:] for x in self.find("에어컨 추천이에요.\n1. LG 휘센\n2. LG 그램 프로 16")], [["lg", "aircon2"], ["gram", ""]])
         self.assertEqual([x[0] for x in self.find("1. 삼성 비스포크 냉장고\n2. 삼성 QLED TV")], ["삼성 비스포크 냉장고", "삼성 QLED TV"])      # "고"로 끝나는 물건
 
+    def test_between_two(self):
+        """둘 중에 고민하는 말을 그대로 적어도 이름만 남긴다"""
+        self.assertEqual([x[0] for x in self.find("갤럭시 S26 울트라, iPhone 18 Pro 중에 고민이야")], ["갤럭시 S26 울트라", "iPhone 18 Pro"])
+
     def test_what_was_asked(self):
         """무엇을 물은 답인지 안다. 물건을 하나씩 적은 장보기 목록이면 모른다고 한다"""
         self.assertEqual(self.top("에어컨 추천해 줘\n원룸이면 이게 좋아요.\n1. LG전자\n2. 어느 회사 에어컨"), ["LG전자"])
