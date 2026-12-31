@@ -45,13 +45,13 @@ const Pay = ({ box: B, stage: S, card: C, rope: R, word: H, note: N, tag, later 
   };
 };
 Pay.how = "휴대폰을 결제기에 대듯 앞으로 쓱 내밀어 보세요. 가격표를 밀어 올려도 돼요.";
-// 쓱 내밀기 한 번: 한쪽으로 세게 나갔다가(5.5 넘게) 반 초 안에 거꾸로 멈춘다(3.5 넘게). 걷거나 만지작거리는 것은 그만큼 세지 않다
+// 쓱 내밀기 한 번: 한쪽으로 나갔다가(4.2 넘게) 반 초 안에 거꾸로 멈춘다(2.8 넘게). 걷거나 만지작거리는 것은 그만큼 세지 않다
 Pay.feel = () => {
   let p = null, last = -9999;
   return (x, y, z, t) => {
     const m = Math.hypot(x, y, z); if (p && t - p.t > 500) p = null;
-    if (p && m > 3.5 && t - p.t > 30 && (x * p.x + y * p.y + z * p.z) / (m * p.m) < -.5) { p = null; if (t - last < 1200) return false; last = t; return true }
-    if (m > 5.5 && (!p || m > p.m)) p = { x, y, z, m, t };
+    if (p && m > 2.8 && t - p.t > 30 && (x * p.x + y * p.y + z * p.z) / (m * p.m) < -.5) { p = null; if (t - last < 1200) return false; last = t; return true }
+    if (m > 4.2 && (!p || m > p.m)) p = { x, y, z, m, t };
     return false;
   };
 };

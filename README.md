@@ -112,7 +112,7 @@ API v2의 `/runs`로 새 주가 끝났는지 보고, `/questions/results`로 질
 pip install pillow fonttools brotli
 python3 build.py --origin http://localhost:8000 --base ""   # dist/ 에 290쪽
 python3 -m http.server 8000 -d dist
-python3 -m unittest discover -s tests                       # 시험 81개
+python3 -m unittest discover -s tests                       # 시험 82개
 GENRANK_API_KEY=... python3 fetch_week.py                   # 새 주 받기. 키는 환경 변수와 저장소 비밀 칸에만
 ```
 

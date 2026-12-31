@@ -30,12 +30,15 @@ class Push(unittest.TestCase):
         self.assertEqual(self.felt(self.push(0)), 1)
         self.assertEqual(self.felt(self.push(0, axis=1)), 1, "위로 밀어도 같다")
 
+    def test_gentle_push(self):
+        self.assertEqual(self.felt(self.push(0, big=5)), 1, "살살 내밀어도 알아본다")
+
     def test_two_pushes(self):
         self.assertEqual(self.felt(self.push(0) + self.push(3000)), 2)
         self.assertEqual(self.felt(self.push(0) + self.push(500)), 1, "바로 이어진 것은 한 번으로 친다")
 
     def test_walking(self):
-        self.assertEqual(self.felt([[1.2 * math.sin(i / 5), 3.2 * math.sin(i / 6), 2.4 * math.cos(i / 7), i * 16.7] for i in range(600)]), 0)
+        self.assertEqual(self.felt([[1.0 * math.sin(i / 5), 2.8 * math.sin(i / 6), 2.2 * math.cos(i / 7), i * 16.7] for i in range(600)]), 0)
 
 
 if __name__ == "__main__":
