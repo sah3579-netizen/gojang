@@ -8,20 +8,30 @@ const read = async (text, how = "paste") => {
   const L = await Notice.watch(oops, async () => { await names(); return Paste.find(text, NAMES).map(line) }, () => read(text, how));
   if (L.length) show(L, how);
 };
+// 캡처를 넣으면 사진 속 글자를 읽어(shot.js) 똑같이 답한다. 읽는 동안에는 그 사진 위로 노란 줄자가 지나간다
+let turn = 0;      // 읽는 사이에 다른 캡처를 또 넣었으면 나중 것만
+const shot = async file => {
+  if (!file) return; const me = ++turn; clear(); $("ans").hidden = true; $("tip").textContent = ""; $("scan").hidden = false; URL.revokeObjectURL($("scani").src); $("scani").src = URL.createObjectURL(file);
+  const L = await Notice.watch((...a) => me === turn && oops(...a), async () => {
+    await names(); const P = await Shot.read(file, NAMES, (what, much) => me === turn && ($("scanw").textContent = Notice.photo[what](much)));
+    const { L, pa, dark } = Shot.names(P, NAMES); if (pa) $("rows").style.cssText = `--pa:${pa};--pi:${dark ? "#fff" : "var(--ink)"}`; return L.map(o => ({ ...line(o), cut: o.cut, tip: o.tip }));
+  }, () => shot(file), Notice.photo);
+  if (me === turn) $("scan").hidden = true, L.length && (show(L, "shot"), look());
+};
 const line = o => ({ say: o.say, sale: o.sale || "", tie: o.tie || "", ...(o.hit ? { no: o.hit.no, item: o.hit.item, slug: o.hit.slug, ai: o.hit.ai } : {}), ...(o.top ? { top: 1 } : {}) });      // no, slug, ai: GenRank.com에서 몇 위인지, 어느 쪽인지, AI 몇 곳이 추천했는지
 // 붙여 넣은 칸 바로 아래에, 무엇이 안 됐고 무엇을 하면 되는지. again이 있으면 "다시 하기" 단추도
 const oops = (html, again) => {
-  $("oops").hidden = false; $("oops").innerHTML = `<span>${html}</span>`; if (html === Notice.slow) return;
+  if (!html) return; $("oops").hidden = false; $("oops").innerHTML = `<span>${html}</span>`; if (html === Notice.slow) return;
   $("paper").hidden = $("out").hidden = $("till").hidden = true; $("ans").hidden = false; mine = []; from = "none";
   if (again) { const b = document.createElement("button"); b.type = "button"; b.textContent = Notice.again; b.onclick = again; $("oops").append(b) }
 };
 // ---------- 2. 찾은 이름마다 실에 가격표를 매달고, 며칠 참을지 한마디로 답한다 ----------
 const show = (L, how) => {
-  const o = See.lead(L, D); if (o) L = [o, ...L.filter(x => x !== o)];      // 답으로 고른 것을 맨 위에
+  const o = See.lead(L, D); if (o && how !== "shot") L = [o, ...L.filter(x => x !== o)];      // 답으로 고른 것을 맨 위에. 캡처는 그 캡처의 차례대로
   mine = L; from = how; $("oops").hidden = true; $("paper").hidden = $("out").hidden = $("till").hidden = false; $("tip").textContent = ""; hero.classList.toggle("mine", how !== "sample"); hero.style.setProperty("--late", `${.3 + .16 * Math.min(L.length, 4)}s`);      // 큰 가격표는 작은 것들이 다 달린 다음에
   if (document.activeElement !== $("ans")) $("ans").hidden = true;
-  $("put").textContent = how === "sample" ? "내 AI 답 붙여 넣기" : "다른 답 붙여 넣기";
-  if (how === "paste" || how === "pick") box.set("mine", JSON.stringify({ t: T, L }));
+  $("put").textContent = how === "sample" ? "AI 답 붙여 넣기" : "다른 답 붙여 넣기"; $("rows").classList.toggle("sh", L.some(o => o.cut));
+  if (/^(?:paste|pick|shot)$/.test(how)) box.set("mine", JSON.stringify({ t: T, L: L.map(({ cut, tip, ...o }) => o) }));
   if (how !== "sample" || !drawn) fill("tag", See.big(label()) + See.one(L, D, T)), thread.unwind(), fill("rows", See.rows(L, D, T));
   src(); drawn = how === "sample"; $("msg").textContent = ""; $("go").hidden = false; $("say").innerHTML = calm; $("cut").hidden = !See.keen(L, D, T);
   const b = See.best(L, D, T), now = b.top && !b.k ? [...new Set(b.hot.map(o => o.sale))].filter(s => S[s].u).slice(0, 2) : [];
@@ -86,8 +96,11 @@ Cut({ rows: $("rows"), btn: $("cut"), stop: () => { thread.halt(); names().catch
   $("go").hidden = $("alt").hidden = $("wk").hidden = true; $("shop").hidden = !q.a || !S[q.a.sale].u; if (q.a) $("shop").innerHTML = `<a href="${E(S[q.a.sale].u)}" target="_blank" rel="noopener">세일하는 곳 열기</a>`;
   $("cut").hidden = true; $("say").innerHTML = `실을 끊었어요. <button type="button" id="tie">다시 묶기</button>`; $("tie").onclick = tie; if ($("tag").getBoundingClientRect().bottom > innerHeight) look();
 } });
+// 결제하는 척: 내밀면 실이 붙잡거나 보내 준다(pay.js). 답은 큰 가격표와 같다
+const act = Pay({ box: $("pay"), stage: $("payb"), card: $("payc"), rope: $("payr"), word: $("payw"), note: $("payn"), tag: label, later: hold => { const go = !hold && !$("shop").hidden; $("payl").hidden = !hold && !go; $("payl").textContent = go ? "세일하는 곳 열기" : "알림 받기"; $("payl").onclick = () => { $("pay").close(); (go ? $("shop").firstChild : $("cal")).click() } } });
+$("act").onclick = $("act0").onclick = act; $("payx").onclick = () => $("pay").close();
 const calm = $("say").innerHTML;
-const hero = $("see"), note = { try: n => `<b>보기로 넣은 ${n}가지</b>예요.`, sent: n => `<b>받은 ${n}가지</b>예요.`, wait: n => `<b>기다리는 ${n}가지</b>예요.`, pick: n => `<b>고른 ${n}가지</b>예요.`, paste: n => `<b>${n}가지</b>를 찾았어요.`,
+const hero = $("see"), note = { try: n => `<b>보기로 넣은 ${n}가지</b>예요.`, sent: n => `<b>받은 ${n}가지</b>예요.`, wait: n => `<b>기다리는 ${n}가지</b>예요.`, pick: n => `<b>고른 ${n}가지</b>예요.`, shot: n => `<b>캡처에서 ${n}가지</b>를 찾았어요.`, paste: n => `<b>${n}가지</b>를 찾았어요.`,
   kept: n => { const away = T - (JSON.parse(box.get("mine") || "{}").t ?? T); return `<b>${away ? `${day(away)} 전에` : "아까"} 넣은 ${n}가지</b>예요.` } };
 const src = () => {
   if (from === "sample") return $("src").innerHTML = `<b>보기</b> <span>AI에게 <a href="${See.GR}/q/${E(D.q)}">“${E(D.ask)}”</a></span>`;
@@ -97,22 +110,30 @@ const src = () => {
 };
 // 붙여 넣는 칸은 쓸 때만 나온다. 쓰고 있는 동안에는 감추지 않는다
 let before = null;
-const clear = () => { for (const x of ["paper", "out", "oops", "till"]) $(x).hidden = true };
+const clear = () => { for (const x of ["paper", "out", "oops", "till", "scan"]) $(x).hidden = true };
 const type = (t = "", tip = "") => { if (mine.length) before = [mine, from]; $("ans").hidden = false; $("ans").value = t; $("tip").textContent = tip; $("ans").focus(); if (!t) clear() };
 const fill = (i, html) => { const x = $(i); if (x.h !== html) x.h = x.innerHTML = html };      // 같은 것을 또 그리면 가격표가 다시 매달리니, 달라졌을 때만
 let drawn = !!BUILT && W.num(BUILT) === T;      // 오늘 만든 쪽이면 보기는 이미 그려져 있다
 const urgent = () => { const o = See.alt(mine, book(), D, T); if (o) $("alt").innerHTML = See.other(o, D, T), $("alt").hidden = false };
 // 가격표가 달린 답과 "며칠 참아요"가 한 화면에 들어오게. 목록이 길면 답이 보이는 데까지만
 const look = () => { const a = $("box").getBoundingClientRect(), z = ($("out").hidden ? $("box") : $("tag")).getBoundingClientRect(); scrollBy({ top: Math.min(a.top - 12, Math.max(a.top - 12, z.bottom - innerHeight + 16)), behavior: still ? "auto" : "smooth" }) };
-[...$("try").querySelectorAll("button:not(#type)")].forEach((b, k) => b.onclick = () => { $("ans").value = D.tries[k]; read(D.tries[k], "try").then(look) });
+[...$("try").querySelectorAll("button:not(#type,#demo)")].forEach((b, k) => b.onclick = () => { $("ans").value = D.tries[k]; read(D.tries[k], "try").then(look) });
 $("type").onclick = () => type("", "버즈4 프로처럼 제품 이름만 적어도 돼요.");
 let wait = 0;
 $("ans").addEventListener("input", () => { clearTimeout(wait); wait = setTimeout(() => $("ans").value.trim() ? read($("ans").value) : clear(), 250) });
 // 아무것도 안 적고 나가면 보던 것으로 돌아간다. 누르던 단추가 밀려나지 않게 조금 뒤에
 $("ans").addEventListener("blur", () => setTimeout(() => { if (!$("ans").value.trim() && document.activeElement !== $("ans") && $("paper").hidden) show(...before || [D.sample, "sample"]) }, 300));
-$("put").onclick = async () => { try { const t = await navigator.clipboard.readText(); if (!t.trim()) throw 0; $("ans").value = t; $("ans").blur(); await read(t); look() } catch { type("", "위 칸을 길게 눌러 붙여 넣어 주세요.") } };
-// 컴퓨터에서는 아무 데서나 Ctrl+V만 눌러도 된다
-addEventListener("paste", e => { if (/^(?:TEXTAREA|INPUT)$/.test(e.target.tagName)) return; const t = e.clipboardData?.getData("text"); if (t?.trim()) { $("ans").value = t; read(t).then(look) } });
+// 복사해 둔 것이 글이면 글로, 그림이면 캡처로 읽는다
+const picture = async () => { for (const x of await navigator.clipboard.read()) { const t = x.types.find(t => t.startsWith("image/")); if (t) return x.getType(t) } throw 0 };
+$("put").onclick = async () => { try { const t = await navigator.clipboard.readText(); if (!t.trim()) return shot(await picture()); $("ans").value = t; $("ans").blur(); await read(t); look() } catch { type("", "위 칸을 길게 눌러 붙여 넣어 주세요.") } };
+$("snap").onclick = () => { Shot.warm().catch(() => {}); $("pic").value = ""; $("pic").click() };      // 사진을 고르는 동안 글자 읽는 것을 미리 받아 둔다
+$("pic").onchange = () => shot($("pic").files[0]);
+$("demo").onclick = async () => { Shot.warm().catch(() => {}); try { shot(await (await fetch(D.shot)).blob()) } catch { oops(Notice.photo.failed, $("demo").onclick) } };
+// 컴퓨터에서는 아무 데서나 Ctrl+V만 누르거나, 캡처를 끌어다 놓아도 된다
+const image = d => [...d?.files || []].find(f => f.type.startsWith("image/"));
+addEventListener("paste", e => { const p = image(e.clipboardData); if (p) return e.preventDefault(), shot(p); if (/^(?:TEXTAREA|INPUT)$/.test(e.target.tagName)) return; const t = e.clipboardData?.getData("text"); if (t?.trim()) { $("ans").value = t; read(t).then(look) } });
+addEventListener("dragover", e => { if ([...e.dataTransfer.types].includes("Files")) e.preventDefault() });
+addEventListener("drop", e => { const p = image(e.dataTransfer); if (p) e.preventDefault(), shot(p) });
 const link = () => bare() + "#see=" + mine.map(o => o.slug ? (o.top ? "." : "") + encodeURIComponent(o.slug) : `!${o.tie || o.sale}!${encodeURIComponent(o.say)}`).join(",");
 $("cal").onclick = () => {
   const { k, z, hot, may, lead } = See.best(mine, D, T), far = See.later(mine, D, T), feed = s => `${BASE}/sale/${s}/sale.ics`, L = far ? [far.o] : lead ? [lead] : hot;
@@ -184,8 +205,8 @@ const chat = () => (prize() ? `${Again.day(prize())} 참기 성공! ` : "") + Se
 const box_ = $("card"), can = () => { try { return !!navigator.canShare?.({ files: [file] }) } catch { return false } };
 $("tell").onclick = async () => {
   const b = See.best(mine, D, T), text = chat(), hot = o => b.hot.includes(o) && (b.top || b.may), hue = o => { const c = W.chip(o.sale ? W.next(S[o.sale].p, T) : null, T)[0]; return c === "no" ? "" : c || "no" };
-  const one = b.lead || mine.length === 1 && mine[0].item && mine[0], tag = label(); if (one) tag[3] = tag[3].replace(one.say + ". ", "");
-  const rows = mine.filter(o => o !== one).sort((x, y) => hot(y) - hot(x)).map(o => [o.say, W.label(o.sale ? S[o.sale].p : [], T, 0)[1], hue(o), o.slug ? `AI ${o.ai}곳 추천, ${D.things[o.item]} ${o.no}위` : ""]);
+  const one = from !== "shot" && (b.lead || mine.length === 1 && mine[0].item && mine[0]), tag = label();      // 캡처는 그 캡처에 가격표를 달아 돌려보낸다 if (one) tag[3] = tag[3].replace(one.say + ". ", "");
+  const rows = (from === "shot" ? mine : mine.filter(o => o !== one).sort((x, y) => hot(y) - hot(x))).map(o => [o.say, W.label(o.sale ? S[o.sale].p : [], T, 0)[1], hue(o), o.slug ? `AI ${o.ai}곳 추천, ${D.things[o.item]} ${o.no}위` : "", o.cut, o.tip]);
   try { file = await Card.draw(tag, rows, [...D.said ? [`${D.said[2]} AI 답 ${D.said[0].toLocaleString()}개 중 세일 시작일을 말한 답은`, `${D.said[1]}개`] : ["AI가 골라 준 거, 지금 사도 돼요?", ""], D.home.replace(/^https?:\/\/|\/$/g, ""), one || rows.slice(0, 3).some(r => r[3]) ? `추천 순위 GenRank.com, ${D.from_}` : ""], one && [D.things[one.item], one.say]) } catch { return Send.tell(text, link(), $("msg")) }
   URL.revokeObjectURL($("cimg").src); $("cimg").src = URL.createObjectURL(file); $("cimg").alt = text; $("ctext").textContent = text; $("cmsg").textContent = "";
   $("cpic").textContent = can() ? "그림 보내기" : "그림 저장"; $("ctxt").textContent = navigator.share ? "글 보내기" : "글 복사"; box_.showModal();
@@ -230,7 +251,7 @@ $("groups").onclick = e => { const b = e.target.closest("button"); if (!b) retur
 mode(false); say();
 const open = async () => {
   const see = /^#see=(.+)$/.exec(location.hash)?.[1], buy = /^#buy=([\w,-]+)$/.exec(location.hash)?.[1];
-  if (location.hash === "#shared") try { const c = await caches.open("shared"), r = await c.match(BASE + "/shared"); if (r) { const t = await r.text(); await c.delete(BASE + "/shared"); plain(); $("ans").value = t; await read(t); return look() } } catch {}
+  if (location.hash === "#shared") try { const c = await caches.open("shared"), r = await c.match(BASE + "/shared"); if (r) { await c.delete(BASE + "/shared"); plain(); if (/^image/.test(r.headers.get("content-type"))) return shot(await r.blob()); const t = await r.text(); $("ans").value = t; await read(t); return look() } } catch {}
   if (buy) { for (const x of buy.split(",")) if (I.some(i => i.id === x)) pick.add(x); if (pick.size) return show(chosen(), "sent") }
   if (see) try {
     await names(); const N = book(), L = see.split(",").slice(0, 12).map(x => { if (x[0] === "!") { const [, s, n] = x.split("!"); const g = NAMES.go[s] || s; return S[g] || !g ? { say: decodeURIComponent(n || "").slice(0, 60), sale: g, tie: s } : null } const top = x[0] === ".", n = N.find(o => o.slug === decodeURIComponent(top ? x.slice(1) : x)); return n && line({ say: n.name, sale: n.sale, tie: n.tie, hit: n, top }) }).filter(o => o && o.say);

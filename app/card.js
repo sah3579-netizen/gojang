@@ -11,9 +11,10 @@ const Card = {
   tag(g, x, y, w, h, cut, c, dot) { g.fillStyle = c; g.beginPath(); g.moveTo(x + cut * .62, y); g.lineTo(x + w, y); g.lineTo(x + w, y + h); g.lineTo(x + cut * .62, y + h); g.lineTo(x, y + h - cut); g.lineTo(x, y + cut); g.fill(); g.fillStyle = "#fff"; g.beginPath(); g.arc(x + cut * .72, y + h / 2, dot, 0, 7); g.fill() },
   // 이름에서 가격표 구멍까지 늘어진 실: 화면의 것과 같다
   string(g, a, b, c, d, e, f, h, i, w = 4, hue = Card.ink) { g.strokeStyle = hue; g.lineWidth = w; g.lineCap = "round"; g.beginPath(); g.moveTo(a, b); g.bezierCurveTo(c, d, e, f, h, i); g.stroke() },
-  // t: 큰 가격표 [빛깔, 윗줄, 아랫줄, 풀어 쓴 말], rows: [[이름, 날짜, 빛깔(없으면 글자만), AI 몇 곳이 추천한 몇 위인지]], foot: 맨 아래의 [한마디, 그 끝의 빨간 수, 주소, 추천 차례를 잰 기간], head: 하나를 고른 목록이면 [무엇, 고른 것]
+  // t: 큰 가격표 [빛깔, 윗줄, 아랫줄, 풀어 쓴 말], rows: [[이름, 날짜, 빛깔(없으면 글자만), AI 몇 곳이 추천한 몇 위인지, 캡처에서 오려 온 줄]], foot: 맨 아래의 [한마디, 그 끝의 빨간 수, 주소, 추천 차례를 잰 기간], head: 하나를 고른 목록이면 [무엇, 고른 것]
   async draw(t, rows, foot, head) {
     await Promise.all(["800 60px G", "500 30px G"].map(f => document.fonts.load(f, "가"))).catch(() => {});
+    const cuts = await Promise.all(rows.map(r => r[4] && new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = r[4] })));      // 캡처를 넣었으면 이름 대신 그 캡처에서 오려 온 줄
     const c = document.createElement("canvas"), g = c.getContext("2d"), L = rows.slice(0, head ? 2 : 3), M = 64, W = 1080 - M * 2, body = (s, w = 500) => g.font = `${w} ${s}px G,"Apple SD Gothic Neo","Noto Sans KR",sans-serif`, gap = v => { if ("letterSpacing" in g) g.letterSpacing = v };
     c.width = c.height = 1080; g.fillStyle = "#fff"; g.fillRect(0, 0, 1080, 1080); g.textBaseline = "alphabetic";
     g.fillStyle = head ? "#5a6067" : Card.ink; body(head ? 38 : 40, head ? 500 : 800); g.fillText(head ? `AI가 골라 준 ${head[0]}` : "AI가 골라 준 거, 지금 사도 돼요?", M, 98);
@@ -30,7 +31,9 @@ const Card = {
       const q = top + h + 16 + k * H, mid = q + 38; if (k) g.fillStyle = "#d9d6ce", g.fillRect(M, q - 2, W, 2);
       body(34, 800); const d = g.measureText(day).width, wide = d + (hue ? 82 : 0); if (hue) Card.tag(g, M + W - wide, mid - 29, wide, 58, 19, Card.hue[hue][0], 7);
       g.fillStyle = hue ? Card.hue[hue][1] : "#5a6067"; g.fillText(day, M + W - d - (hue ? 26 : 0), mid + 13);
-      g.fillStyle = Card.ink; body(39, 800); const say = Card.wrap(g, name, W - wide - 60, 1)[0], a = M + g.measureText(say).width + 10, z = M + W - wide + 14; g.fillText(say, M, mid + 14);
+      const cut = cuts[k], room = W - wide - 44; let a = M + 10; const z = M + W - wide + 14;
+      if (cut) { const w = Math.min(room, 62 * cut.width / cut.height); g.drawImage(cut, 0, 0, w * cut.height / 62, cut.height, M, mid - 31, w, 62); a += Math.min(w, 62 * cut.width / cut.height * L[k][5]) }
+      else { g.fillStyle = Card.ink; body(39, 800); const say = Card.wrap(g, name, W - wide - 60, 1)[0]; a += g.measureText(say).width; g.fillText(say, M, mid + 14) }
       if (hue && z - a > 24) Card.string(g, a, mid - 4, a + (z - a) * .26, mid + 26, a + (z - a) * .74, mid + 26, z, mid, 3.4);
       if (gr) g.fillStyle = "#5a6067", body(29), g.fillText(Card.wrap(g, gr, W - 20, 1)[0], M, mid + 60);
     });

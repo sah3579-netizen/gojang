@@ -4,9 +4,9 @@ self.addEventListener("install", e => e.waitUntil(caches.open(BOX).then(c => c.a
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(l => Promise.all(l.filter(k => k !== BOX && k !== "shared").map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", e => {
   const u = new URL(e.request.url);
-  // 챗GPT 앱의 '공유'에서 이 앱을 고르면 글이 여기로 온다. 밖으로 내보내지 않고 이 기기에 잠깐 두었다가 첫 화면이 꺼내 쓴다
+  // 챗GPT 앱이나 캡처의 '공유'에서 이 앱을 고르면 글이나 그림이 여기로 온다. 밖으로 내보내지 않고 이 기기에 잠깐 두었다가 첫 화면이 꺼내 쓴다
   if (e.request.method === "POST" && u.origin === location.origin && u.pathname === BASE) return e.respondWith((async () => {
-    const f = await e.request.formData(); await (await caches.open("shared")).put(BASE + "shared", new Response([f.get("title"), f.get("text")].filter(Boolean).join("\n")));
+    const f = await e.request.formData(), p = f.get("shot"); await (await caches.open("shared")).put(BASE + "shared", p?.size ? new Response(p, { headers: { "content-type": p.type } }) : new Response([f.get("title"), f.get("text")].filter(Boolean).join("\n")));
     return Response.redirect(BASE + "#shared", 303);
   })());
   if (e.request.method !== "GET" || u.origin !== location.origin || !u.pathname.startsWith(BASE)) return;

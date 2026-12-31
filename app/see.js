@@ -92,7 +92,8 @@ const See = (() => {
     const S = D.sales[o.sale], p = next(o, D, T), h = hang(o, D, T);
     const by = o.slug ? `<span class="by"><a class="gr" href="${GR}/e/${encodeURIComponent(o.slug)}">GenRank ${one ? "" : E(D.things[o.item]) + " "}${o.new ? "새 " : ""}${o.no}위</a></span>` : "";
     const sl = p ? `<small><a class="sl" href="${D.base}/sale/${o.sale}/${D.tail}">${E(W.place(S.n, p))}</a>${S.w && S.w.length < 16 ? `. ${E(S.w)}` : ""}</small>` : "";
-    return `<li><p class="nm"><b>${E(o.say)}</b></p><div class="hg${h.x > .5 ? " long" : ""}" style="--x:${h.x.toFixed(3)}">${p ? W.cord(h.x) : ""}<em class="tg ${h.c}">${h.t}</em>${sl}</div>${by}</li>`;
+    // 캡처를 넣었으면(shot.js) 이름 대신 그 캡처에서 오려 온 줄. 가격표 옆에는 GenRank.com 순위를 적는다
+    return `<li${o.cut ? ' class="ph"' : ""}><p class="nm">${o.cut ? `<img src="${o.cut}" alt="${E(o.say)}">` : `<b>${E(o.say)}</b>`}</p><div class="hg${h.x > .5 ? " long" : ""}" style="--x:${h.x.toFixed(3)}">${p ? W.cord(h.x) : ""}<em class="tg ${h.c}">${h.t}</em>${o.cut && by ? `<small>${by}</small>` : sl}</div>${o.cut ? "" : by}</li>`;
   };
   const rows = (L, D, T) => { const kin = o => (D.kin || {})[o.item] || o.item, one = L.length > 1 && L.every(o => !o.slug || kin(o) === kin(L.find(x => x.slug))); return L.map(o => row(o, D, T, one)).join("") };
   // 한 달 안에 세일이 없을 때 알림을 걸 다음 세일: 답으로 고른 것의, 아니면 목록에서 가장 빠른 것의

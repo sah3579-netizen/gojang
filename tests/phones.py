@@ -8,7 +8,7 @@
   단추   손가락으로 누르기에 작은 것(44px 미만)이 있나. 글 속의 링크는 줄 높이 36px
   글자   읽기 힘든 작은 글자(14px 미만)가 있나. 줄자 눈금과 달 이름은 13px까지
   대비   글자와 바탕의 밝기 차이가 4.5 대 1(큰 글자는 3 대 1)에 못 미치는 곳이 있나
-첫 화면에서는 손가락으로 가격표를 당겨 실이 감기는지, 느린 인터넷과 끊긴 인터넷을 화면에 알리는지도 본다.
+첫 화면에서는 캡처를 넣은 화면과 결제하는 척하는 화면도 같이 재고, 손가락으로 가격표를 당겨 실이 감기는지, 느린 인터넷과 끊긴 인터넷을 화면에 알리는지도 본다.
 """
 import asyncio
 import datetime as dt
@@ -43,6 +43,18 @@ LOOK = r"""() => {
   return out }"""
 
 
+# 글자 읽는 것(Tesseract.js)은 받지 않고, 보기 캡처를 진짜로 읽은 기록(tests/shot.json)을 천천히 돌려준다
+EYE = """self.Tesseract = { createWorker: async (a, b, o) => { const K = __KEEP__; let n = 0; return { reinitialize: async () => {}, recognize: async () => {
+  for (const p of [.2, .6, 1]) { o.logger({ status: "recognizing text", progress: p }); await new Promise(q => setTimeout(q, 200)) }
+  return { data: { blocks: [{ paragraphs: [{ lines: (K[n++] || []).map(l => ({ text: l.text, bbox: { x0: l.bbox[0], y0: l.bbox[1], x1: l.bbox[2], y1: l.bbox[3] }, words: l.words.map(w => ({ text: w[0], bbox: { x0: w[1], x1: w[2] } })) })) }] }] } } } } } }"""
+SHOT = ROOT / "app/shot.png"
+
+
+async def eye(ctx, keep=None):
+    keep = (ROOT / "tests/shot.json").read_text(encoding="utf-8") if keep is None else keep
+    await ctx.route("**/tesseract.min.js", lambda r: r.fulfill(status=200, content_type="application/javascript", body=EYE.replace("__KEEP__", keep)))
+
+
 async def pull(ctx, page):
     """둘째 이름의 가격표를 손가락으로 왼쪽으로 당긴다. 가격표가 손가락을 따라오고, 날짜가 지나가고, 큰 답도 그날의 답이 되고, 놓으면 오늘로 풀리나"""
     spot = "[...document.querySelectorAll('#rows .tg')].map(e => { const r = e.getBoundingClientRect(); return [r.x, r.y, e.textContent] })"
@@ -72,10 +84,21 @@ async def main():
             c = await b.new_context(viewport={"width": w, "height": h}, is_mobile=w < 700, has_touch=w < 900, locale="ko-KR", timezone_id="Asia/Seoul")
             pg = await c.new_page()
             pg.on("pageerror", lambda x: bad.append(f"{name} 오류 {x}"))
+            await eye(c)
             row = {"넘침": 0, "단추": 0, "글자": 0, "대비": 0}
-            for u in PAGES:
-                await pg.goto(base + u)
-                await pg.wait_for_timeout(1500 if u == "/" else 80)
+            for u in PAGES + ["캡처를 넣은 화면", "결제하는 척"]:
+                if u.startswith("/"):
+                    await pg.goto(base + u)
+                    await pg.wait_for_timeout(1500 if u == "/" else 80)
+                elif u == "캡처를 넣은 화면":
+                    await pg.goto(base + "/")
+                    await pg.set_input_files("#pic", str(SHOT))
+                    await pg.wait_for_timeout(3800)
+                    if await pg.evaluate("document.querySelectorAll('#rows .ph img').length") != 3:
+                        bad.append(f"{name} 캡처에서 이름 셋을 못 찾았다")
+                else:
+                    await pg.evaluate("document.getElementById('act').click()")
+                    await pg.wait_for_timeout(300)
                 for k, v in (await pg.evaluate(LOOK)).items():
                     row[k] += len(v)
                     bad += [f"{name} {u} {k}: {x}" for x in v[:3]]
@@ -118,6 +141,29 @@ async def main():
         await pg.wait_for_timeout(900)
         await pg.evaluate("Storage.prototype.setItem = () => { throw new Error('막힘') }; document.getElementById('hang').click()")
         nets["저장을 막아 뒀을 때"] = "저장을 막아" in await pg.evaluate("document.getElementById('hang').innerText")
+        # 캡처: 읽는 동안 얼마나 읽었는지 적는다. 글자 읽는 것을 못 받거나, 아는 이름이 없거나, 사진이 아니면 그렇다고 적는다
+        await c.route("**/tesseract.min.js", lambda r: r.abort())
+        await pg.goto(base + "/")
+        await pg.set_input_files("#pic", str(SHOT))
+        await pg.wait_for_timeout(1200)
+        nets["글자 읽는 것을 못 받았을 때"] = "글자 읽는 것을 못 받았어요" in await pg.evaluate(say) and "다시 하기" in await pg.evaluate(say)
+        await c.unroute("**/tesseract.min.js")
+        await eye(c)
+        await pg.evaluate("document.querySelector('#oops button').click()")
+        await pg.wait_for_timeout(700)
+        nets["캡처를 읽는 동안"] = "사진에서 이름을 읽고 있어요" in await pg.evaluate("document.getElementById('scan').hidden ? '' : document.getElementById('scanw').innerText")
+        await pg.wait_for_timeout(2600)
+        nets["다시 하면 읽나"] = await pg.evaluate("document.querySelectorAll('#rows .ph img').length") == 3
+        await pg.set_input_files("#pic", {"name": "글.png", "mimeType": "image/png", "buffer": b"not a picture"})
+        await pg.wait_for_timeout(900)
+        nets["사진이 아닐 때"] = "사진을 열지 못했어요" in await pg.evaluate(say)
+        await c.unroute("**/tesseract.min.js")
+        await eye(c, "[[]]")
+        await pg.goto(base + "/")
+        await pg.set_input_files("#pic", str(SHOT))
+        await pg.wait_for_timeout(1700)
+        nets["캡처에 아는 이름이 없을 때"] = "사진에서 아는 물건 이름을 못 찾았어요" in await pg.evaluate(say)
+        await pg.goto(base + "/")
         await c.set_offline(True)
         await pg.wait_for_timeout(200)
         nets["끊겼을 때"] = "인터넷이 끊겼어요" in await pg.evaluate("document.getElementById('band').innerText")
@@ -166,6 +212,17 @@ async def main():
             await pg.evaluate("document.getElementById('tie').click()")
             await pg.wait_for_timeout(1500)
             back["다시 묶으면 돌아오나"] = not await pg.evaluate(tags) and await pg.evaluate("document.querySelector('#tag .big').innerText") == say[0]
+        # 결제하는 척: 휴대폰을 쓱 내밀면 세일 전인 것은 실이 붙잡고, 지금 세일 중인 것은 보내 준다
+        shove = """async () => { for (const z of [-2, -6, -9, -7, -3, 2, 7, 8, 4, 0]) { dispatchEvent(new DeviceMotionEvent('devicemotion', { acceleration: { x: 0, y: 0, z }, accelerationIncludingGravity: { x: 0, y: 8, z } })); await new Promise(q => setTimeout(q, 17)) } }"""
+        for line, want in (("1. 유니클로 히트텍\n2. 리안 솔로 유모차", "잠깐!"), ("1. LG 코드제로 청소기", "사도 돼요")):
+            await pg.goto(f"{base}/?{len(want)}")
+            await pg.evaluate(paste, line)
+            await pg.wait_for_timeout(1500)
+            await pg.evaluate("document.getElementById('act').click()")
+            await pg.wait_for_timeout(250)
+            await pg.evaluate(shove)
+            await pg.wait_for_timeout(700)
+            back[f"내밀면 {want}"] = await pg.evaluate("document.getElementById('payw').innerText") == want
         # 다시 올 때: 12월 23일에 걸어 둔 물건은 27일에 실이 나흘 짧아져 있고, 세일이 시작한 1월 1일에는 "9일 참기 성공"
         await c.close()
         c = await b.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR", timezone_id="Asia/Seoul", service_workers="block")
@@ -188,8 +245,8 @@ async def main():
         back["걸이에 남아 있나"] = all("내 걸이에 1가지" in x and "갤럭시 워치9" in x for x in hung) and "4일 짧아졌어요" in hung[1] and "9일 참기 성공" in hung[2]
         bad += [f"다시 올 때: {k} {see} {hung}" for k, v in back.items() if not v]
         await b.close()
-    (ROOT / "data/phones.json").write_text(json.dumps({"pages": len(PAGES), "sizes": sums, "net": nets, "back": back}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    print(f"화면 {len(SIZES)}가지 × 쪽 {len(PAGES)}가지 = {len(SIZES) * len(PAGES)}장면. 걸린 곳 {len(bad)}")
+    (ROOT / "data/phones.json").write_text(json.dumps({"pages": len(PAGES) + 2, "sizes": sums, "net": nets, "back": back}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    print(f"화면 {len(SIZES)}가지 × 쪽 {len(PAGES) + 2}가지 = {len(SIZES) * (len(PAGES) + 2)}장면. 걸린 곳 {len(bad)}")
     print("\n".join(bad[:40]))
     return bool(bad)
 
