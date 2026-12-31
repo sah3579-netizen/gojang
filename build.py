@@ -156,9 +156,9 @@ class Site:
         return self.near(self.tie(item, name))
 
     def days(self, name):
-        """그 이름의 다음 세일까지 며칠인가: (날수, ""는 정해진 날, "~"는 어림한 날). 아는 세일이 없으면 None"""
-        p = self.nxt(self.who({"sale": ""}, name))
-        return (when.left(p, self.x), "~" if p[2] else "") if p else None
+        """그 이름이 나오는 다음 세일과, 거기까지 며칠인지. 아는 세일이 없으면 None"""
+        s = self.who({"sale": ""}, name)
+        return (self.wait(s), s) if self.nxt(s) else None
 
     def seen_at(self, b):
         """그 상표의 이름이 기사에 나온 가게 세일들, 가까운 것부터"""

@@ -21,7 +21,7 @@ import try_paste
 
 ROOT = pathlib.Path(__file__).parent
 OUT = ROOT / "data" / "week.json"
-RULE = 5            # 남기는 방법이 바뀌면 올린다. 다르면 다시 받는다
+RULE = 6            # 남기는 방법이 바뀌면 올린다. 다르면 다시 받는다
 KEEP = 10           # 물건마다 남길 이름 수
 
 

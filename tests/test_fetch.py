@@ -82,13 +82,13 @@ class Fetch(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             read_answers.OUT, read_answers.MANY = pathlib.Path(d) / "said.json", 1
             try:
-                got = read_answers.save({"q": r}, "2026-12-27", {"q"}, lambda n: "samsung" if "갤럭시" in n else "lg" if "LG" in n else "", lambda n: (5, "") if "갤럭시" in n else (0, "") if "LG" in n else None)
+                got = read_answers.save({"q": r}, "2026-12-27", {"q"}, lambda n: "samsung" if "갤럭시" in n else "lg" if "LG" in n else "", lambda n: (5, "samsung") if "갤럭시" in n else (0, "lg") if "LG" in n else None)
                 self.assertEqual(json.loads(read_answers.OUT.read_text(encoding="utf-8")), got)
             finally:
                 read_answers.OUT, read_answers.MANY = was, many
         self.assertEqual(got["rec"]["samsung"], {"n": 3, "start": 1, "end": 0, "won": 1, "at": [0, 1, 3]})      # 한 답에 이름이 둘이어도 한 번만
         self.assertEqual(got["rec"]["lg"], {"n": 2, "start": 0, "end": 1, "won": 0, "at": [2, 3]})
-        self.assertEqual(got["wait"], {"any": {"5": [2, 1, 1], "0": [2, 1, 0]}, "first": {"5": [3, 1, 1], "0": [1, 1, 0]}, "none": 0, "won": 1})      # 며칠 뒤 세일하는 것을 골랐나
+        self.assertEqual(got["wait"], {"any": {"samsung": [2, 1, 1], "lg": [2, 1, 0]}, "first": {"samsung": [3, 1, 1], "lg": [1, 1, 0]}, "none": 0, "won": 1})      # 며칠 뒤 세일하는 것을 골랐나
 
     def test_won_and_stay(self):
         """값을 적은 답과, 세일까지 기다리라고 한 말"""

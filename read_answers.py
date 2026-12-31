@@ -69,7 +69,7 @@ def read(res):
 
 
 def waits(answer, days):
-    """이 답이 골라 준 것들이 며칠 뒤 세일하나: (가장 빠른 것, 맨 앞에 적은 것). days는 이름을 (날수, 어림인지)로 바꿔 주는 함수(build.py)"""
+    """이 답이 골라 준 것들이 며칠 뒤 세일하나: (가장 빠른 것, 맨 앞에 적은 것). days는 이름을 (날수, 세일)로 바꿔 주는 함수(build.py)"""
     L = sorted((x for x in answer.get("entities") or [] if x.get("role", "answer") == "answer"), key=lambda x: x.get("rank") or 99)
     D = [days(x["name"]) for x in L]
     return min((d for d in D if d), default=None), D[0] if D else None
@@ -99,9 +99,9 @@ def save(got, week, items=(), tie=None, days=None):
                 x = out["rec"].setdefault(b, {"n": 0, "start": 0, "end": 0, "won": 0, "at": []})
                 x["n"], x["start"], x["end"], x["won"] = x["n"] + 1, x["start"] + one["start"], x["end"] + one["end"], x["won"] + won
                 x["at"].append(first + n)
-            for k, d in zip(("any", "first"), waits(a, days) if days else (None, None)):      # "5"는 닷새 뒤, "17~"은 17일 뒤 무렵
+            for k, d in zip(("any", "first"), waits(a, days) if days else (None, None)):
                 if d:
-                    h = out["wait"][k].setdefault(f"{d[0]}{d[1]}", [0, 0, 0])      # 답 수, 세일 날짜를 말한 답, 값을 적은 답
+                    h = out["wait"][k].setdefault(d[1], [0, 0, 0])      # 어느 세일이 가장 먼저 오나: 답 수, 세일 날짜를 말한 답, 값을 적은 답
                     h[:] = h[0] + 1, h[1] + (one["start"] or one["end"]), h[2] + won
             out["wait"]["none"] += not (a.get("entities") or [])
             out["stay"] += [{"q": s, "ask": r["question"]["text"], "ai": next((m["name"] for m in r["models"] if m["model_id"] == a["model_id"]), ""), "t": t[:200], "n": first + n} for t in sentences(a["response_text"]) if STAY.search(t) and SALE.search(t)][:1]
