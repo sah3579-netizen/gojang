@@ -123,3 +123,4 @@ textarea{width:100%;display:block;font:inherit;font-family:N,"Apple SD Gothic Ne
 .hush{margin-top:4px;font-size:15.5px;line-height:1.5;color:var(--sub)}.hush b{font-weight:800;color:var(--red)}.hush a{color:var(--ink)}
 
 .dear{padding-bottom:0}.dear p b{font-weight:800}.dear .rows{margin-top:18px;border-top:3px solid var(--ink)}.dear .rows li{padding:14px 0 12px}.dear .rows .nm{margin:0;flex:1 1 auto}.dear .rows .nm a{text-decoration:none}.dear .rows .chip{order:1}.dear .rows small{order:2;flex:1 1 60%;font-size:15px;color:var(--sub);line-height:1.45}.dear .rows .by{order:3}.dear .cite{margin-top:12px;font-size:15px}#hwho .gr{font-size:15px;color:var(--sub);white-space:nowrap}
+.all{margin-top:16px;font-weight:800;font-size:18px}.one.dear h2{margin-top:44px}.one.dear h2 a{text-decoration:none}.one.dear .rows .nm,.one.dear .rows small{flex:1 1 62%}.one.dear .tip+p{margin-top:12px}

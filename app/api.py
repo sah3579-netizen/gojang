@@ -5,10 +5,9 @@
   /questions/results?slugs=...&language=ko   질문 50개까지 한 번에: 네 주 답 수, 이름마다의 언급과 평균 자리(cells_4w), AI의 무게(models),
                                              가장 새 주의 답 원문과 거기 추천된 이름(responses)
 저장과 갱신  refresh()가 날마다 새 주가 끝났는지 보고, 끝났을 때만 다시 받아 data/에 저장한다. 그 사이에는 저장한 것을 쓴다.
-링크         받은 이름이나 등수를 화면에 적는 곳마다 source()로, 그 자료가 나온 GenRank.com 쪽에 잇는다.
+링크         받은 이름이나 등수를 화면에 적는 곳마다 a_link.py의 source()와 cite()로, 그 자료가 나온 GenRank.com 쪽에 잇는다.
 키           환경 변수 GENRANK_API_KEY에서만 읽는다. 화면, 파일, 기록에 남기지 않는다.
 """
-import html
 import json
 import os
 import time
@@ -17,7 +16,6 @@ import urllib.parse
 import urllib.request
 
 BASE = "https://www.genrank.com/api/v2"
-SITE = "https://www.genrank.com/ko-kr"
 GAP = 2.2  # 분당 30번 한도 안에서 천천히
 
 
@@ -33,19 +31,6 @@ def refresh(have, slugs, save, force=False):
         return False
     save(questions(slugs), week)            # GET /questions/results → data/week.json, data/said.json
     return True
-
-
-def page_of(kind, key):
-    """그 자료가 나온 GenRank.com 쪽의 주소. kind: "e"는 제품과 상표, "q"는 질문, "c"는 카테고리"""
-    return f"{SITE}/{kind}/{urllib.parse.quote(key)}"
-
-
-def source(kind, key, text, cls="gr", about=""):
-    """추천 이름과 등수는 이 링크로만 적는다(빠진 곳이 없는지 tests/test_site.py의 test_genrank_links가 본다).
-    source("e", "로보락-s10-maxv-ultra", "GenRank 1위", about="로보락 S10 MaxV Ultra")
-      → <a href="https://www.genrank.com/ko-kr/e/로보락-s10-maxv-ultra">로보락 S10 MaxV Ultra GenRank 1위</a>
-    about은 링크만 따로 읽어 주는 기기에서도 무엇의 등수인지 알게 하는 말이라 화면에는 보이지 않는다"""
-    return f'<a class="{cls}" href="{page_of(kind, key)}">' + (f'<span class="vh">{html.escape(about)} </span>' if about else "") + f"{html.escape(text)}</a>"
 
 
 def latest_week():

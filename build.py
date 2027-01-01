@@ -3,12 +3,13 @@
     python3 build.py                                  # 오늘 날짜로
     python3 build.py --today 2026-12-29 --origin http://localhost:8000 --base ""
 
-따로 열리는 주소마다 HTML 하나를 미리 만든다. 제목, 설명, 공유 그림은 쪽마다 다르고(app/address.py), 이름과 등수는 그 자료가 나온 GenRank.com 쪽 링크로 적는다(app/api.py의 source).
+따로 열리는 주소마다 HTML 하나를 미리 만든다. 제목, 설명, 공유 그림은 쪽마다 다르고(app/address.py), 이름과 등수는 그 자료가 나온 GenRank.com 쪽 링크로 적는다(app/a_link.py의 source, cite).
     /                 home()       첫 화면. 이름마다 제품 쪽 /e/, 가격표 134장마다 질문 쪽 /q/
     /p/{물건}/        one()        GenRank.com 질문 하나에 한 쪽. 추천 이름 열 개마다 /e/, 잰 주는 cite()
     /b/{상표}/        brand()      상표 하나에 한 쪽. 그 상표의 제품마다 /e/
     /c/{갈래}/        group()      카테고리를 묶은 갈래. 카테고리마다 /c/
     /sale/{세일}/     sale()       세일 하나에 한 쪽. 그 세일에 나오는 AI 추천마다 /e/
+    /now/             now_page()   지금 사면 아까운 것 모두. 하나마다 1위의 /e/, 그 질문의 /q/, 세일 날짜를 본 곳
     /month/{달}/  /week/  /said/  /how/
 """
 import csv
@@ -25,12 +26,12 @@ import urllib.parse
 
 import guess
 import when
-from app import address, api
+from app import a_link, address
 from words import ALSO, FAMILY, GROUP, MALLS, NUM, READ, SHOPS, SMALL, STORES, WIDE, ai, fold, ko, tidy
 
 ROOT = pathlib.Path(__file__).parent
 DIST = ROOT / "dist"
-GR, of, source = api.SITE, api.page_of, api.source      # of("q", 질문): 그 자료가 나온 GenRank.com 쪽
+GR, of, source = a_link.SITE, a_link.page_of, a_link.source      # of("q", 질문): 그 자료가 나온 GenRank.com 쪽
 NAME = "그거 곧 세일해요"
 KST = dt.timezone(dt.timedelta(hours=9))
 DAY = dt.timedelta(days=1)
@@ -369,7 +370,7 @@ class Site:
 
     def cite(self, u="", t="", lead="출처"):
         """등수를 보여 주는 자리마다 붙이는 한 줄: GenRank.com의 어느 쪽에서 온, 어느 주의 자료인가"""
-        return f'<p class="cite">{lead}: <a href="{u or GR}">GenRank.com{" " + e(t) if t else ""}</a> <span class="nb">{self.span()}</span></p>'
+        return a_link.cite(self.span(), u, t, lead)
 
     def home(self):
         self.at = "/"
@@ -388,7 +389,7 @@ class Site:
         H = self.strings()
         # 값은 적어 주면서 세일 날은 적지 않는다. AI 답 원문에서 센 것(read_answers.py)
         fact = "" if not t else (f'<p class="fact"><a href="{self.u("/said/")}">' + (f'<span>{t["wk"]}, 값을 적은 AI 답 {t["won"]:,}개</span> <span>며칠부터 세일인지 적은 답은 <b>{t["start"]:,}개</b></span>' if t["won"] else f'<span>{t["wk"]} AI 답 {t["answers"]:,}개 중</span> <span>며칠부터 세일인지 적은 답은 <b>{t["start"]:,}개</b></span>') + "</a></p>")
-        body = f"""<a class="bar" id="bar" href="{self.u("/week/")}" hidden></a><section class="in hero" id="see"><div class="ask"><h1><span>AI가 골라 준 거,</span> <span>지금 사도 돼요?</span></h1><p class="lead"><span>AI 답이나 캡처를 넣으면 세일 날짜를 매달아 드려요.</span> <span>결제하려고 휴대폰을 내밀면 실이 붙잡아요. <button id="act0" type="button">해 보기</button></span></p>{fact}</div>
+        body = f"""<a class="bar" id="bar" href="{self.u("/week/")}" hidden></a><section class="in hero" id="see"><div class="ask"><h1><span>AI가 골라 준 거,</span> <span>지금 사도 돼요?</span></h1><p class="lead"><span>사기 직전 AI 답을 넣으면 세일 날짜를 매달아 드려요.</span> <span>결제하려고 휴대폰을 내밀면 실이 붙잡아요. <button id="act0" type="button">해 보기</button></span></p>{fact}</div>
 <div class="put"><div class="box" id="box"><textarea id="ans" rows="5" aria-label="AI가 준 답이나 제품 이름" placeholder="챗GPT, 제미나이, 네이버 AI가 추천해 준 답을 여기에 붙여 넣으세요. 제품 이름만 적어도 돼요. 글은 어디에도 보내지 않아요" hidden></textarea><p id="oops" role="alert" hidden></p>
 <div id="paper" class="paper"><p id="src" class="src" role="status"><b>보기</b> <span>AI에게 <a href="{of("q", i["slug"])}">“{e(i["ask"])}”</a></span></p><p id="now" aria-live="polite" hidden></p><ol id="rows" class="rows">{li}</ol><p id="hint"><span id="say"><span class="nb">실 길이가 참을 날이에요.</span> <span class="nb">튕기고 당겨 보세요</span></span><button id="cut" type="button" hidden>{SCISSORS}못 참겠어요</button></p></div>
 <div id="scan" class="scan" hidden><img id="scani" alt="넣은 캡처"><i></i><p><b id="scanw" role="status"></b><small>사진은 이 기기 밖으로 나가지 않아요</small></p></div>
@@ -446,7 +447,33 @@ class Site:
         li = "".join(f'<li><p class="nm"><b><a href="{self.u("/p/" + i["id"] + "/")}">{e(i["name"])}</a></b></p>{self.chip(i["s"])}<small>AI 1위 {e(i["names"][0]["name"])}</small><span class="by">{source("e", i["names"][0]["slug"], "GenRank 1위", about=i["names"][0]["name"])}</span></li>' for i in top)
         said = f'그걸 묻고 받은 AI 답 {n:,}개 중 세일이 온다고 날짜를 말해 준 답은 <b>{told:,}개</b>{"뿐이에요" if told else "예요"}.' if n else ""
         return (f'<section class="in far dear"><h2>지금 사면 아까운 것 {len(L)}가지</h2><p>AI가 1위로 꼽은 물건 {len(self.items)}가지 중 <b>{len(L)}가지가 30일 안에 세일해요.</b> {said}</p>'
-                f'<ol class="rows">{li}</ol>{self.cite()}</section>')
+                f'<ol class="rows">{li}</ol><p class="all"><a href="{self.u("/now/")}">{len(L)}가지 다 보기, 하나씩 근거까지</a></p><p class="small">날마다 새로 세요. 일주일 뒤에는 {self.later(7)}가지예요.</p>{self.cite()}</section>')
+
+    def later(self, k):
+        """k일 뒤에 이 쪽을 다시 열면 몇 가지일까"""
+        d, n = self.x + DAY * k, 0
+        for i in self.items:
+            p = when.nxt(self.P.get(i["s"], []), d) if i["s"] else None
+            n += bool(p and 0 < when.left(p, d) <= LIM)
+        return n
+
+    def now_page(self):
+        """지금 사면 아까운 것을 모두, 하나마다 근거 셋을 나란히: GenRank.com의 1위, 세일 날짜를 본 곳, AI 답 가운데 그 날을 말해 준 수"""
+        L, n, told = self.regret()
+        self.at, q = "/now/", self.hush()["hush"]
+        t, by = self.told(), {}
+        for i in L:
+            by.setdefault(i["s"], []).append(i)
+        out = ""
+        for s, H in by.items():
+            li = "".join(f'<li><p class="nm"><b><a href="{self.u("/p/" + i["id"] + "/")}">{e(i["name"])}</a></b></p>{self.chip(s)}<small>AI 1위 {e(i["names"][0]["name"])}' + (f'<br><a href="{of("q", i["slug"])}">이번 주 AI 답 {q[i["id"]][0]}개</a> 중 날짜를 말한 답 {q[i["id"]][1]}개' if i["id"] in q else "") + f'</small><span class="by">{source("e", i["names"][0]["slug"], "GenRank 1위", about=i["names"][0]["name"])}</span></li>' for i in H)
+            src = self.sources(s)
+            out += f'<h2><a href="{self.u("/sale/" + s + "/")}">{e(self.full(s))}</a>까지 참을 것 {len(H)}가지</h2>{f"<p class=small>세일 날짜: {src}</p>" if src else ""}{self.cite()}<ol class="rows">{li}</ol>'
+        none = "하나도 없어요" if not told else f"{told:,}개뿐이에요"
+        body = f"""<article class="in one dear"><h1 class="h">지금 사면 아까운 것<br>{len(L)}가지</h1><p class="tip">AI가 1위로 꼽은 물건 {len(self.items)}가지 중 <b>{len(L)}가지가 {LIM}일 안에 세일해요.</b>{f" 그걸 묻고 받은 AI 답 {n:,}개 중 그날을 말해 준 답은 <b>{none}</b>." if n else ""}</p>
+<p>AI 추천만 봐도, 세일 공지만 봐도 나오지 않아요. 둘을 물건마다 겹쳐 봐야 보여요. 그래서 하나마다 AI 1위가 나온 쪽, 세일 날짜를 본 곳, 이번 주 AI 답을 나란히 적었어요.</p>{out}
+<h2>내일 다시 오면 달라져 있어요</h2><p>세일이 시작한 것은 빠지고 {LIM}일 안에 들어온 것이 더해져요. 일주일 뒤에는 {self.later(7)}가지예요.{f" AI 답은 {t['wk']} 것이고 주마다 새로 세요." if t else ""} <a href="{self.u("/how/")}">날짜 보는 법</a></p></article>"""
+        self.page("/now/", f"지금 사면 아까운 것 {len(L)}가지, 며칠 뒤 세일해요 | {NAME}", f"AI가 1위로 추천한 물건 {len(self.items)}가지 중 {len(L)}가지가 {LIM}일 안에 세일해요. {', '.join(i['name'] for i in L[:4])}. 하나마다 추천과 세일 날짜의 출처를 달았어요.", body, card=("지금 사면 아까운 것", "soon", f"{len(L)}가지가", "곧 세일해요", f"AI가 1위로 꼽은 {len(self.items)}가지 중에서 셌어요"))
 
     def strings(self, n=47, each=3):
         """하프에 걸 물건: 많이 찾는 것부터, 세일 하나에 셋까지. 진짜 하프도 47줄이다. 맨 앞에 보일 것은 가장 먼저 세일할 것"""
@@ -919,6 +946,7 @@ class Site:
         for s in self.sales:
             self.sale(s)
             self.feed(f"/sale/{s}/", self.sales[s]["name"], s)
+        self.now_page()
         self.all_sales()
         for y, m in self.months:
             self.month(y, m)

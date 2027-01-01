@@ -21,7 +21,7 @@ import threading
 
 ROOT = pathlib.Path(__file__).parent.parent
 SIZES = {"작은 휴대폰": (320, 640), "갤럭시 Z폴드(접은 화면)": (344, 882), "갤럭시 S": (360, 780), "아이폰 SE": (375, 667), "아이폰 16": (393, 852), "갤럭시 울트라": (412, 915), "아이폰 16 프로 맥스": (440, 956), "태블릿": (768, 1024), "노트북": (1280, 800)}
-PAGES = ["/", "/week/", "/said/", "/how/", "/b/", "/b/samsung/", "/b/roborock/", "/sale/", "/sale/samsung/", "/sale/babyfair/", "/month/2027-01/", "/month/2027-04/", "/c/digital/", "/c/food/", "/p/tv/", "/p/robot/", "/p/laptop/", "/404.html"]
+PAGES = ["/", "/now/", "/week/", "/said/", "/how/", "/b/", "/b/samsung/", "/b/roborock/", "/sale/", "/sale/samsung/", "/sale/babyfair/", "/month/2027-01/", "/month/2027-04/", "/c/digital/", "/c/food/", "/p/tv/", "/p/robot/", "/p/laptop/", "/404.html"]
 LOOK = r"""() => {
   const out = { 넘침: [], 단추: [], 글자: [], 대비: [] }, d = document.documentElement, say = e => (e.textContent || e.id || e.tagName).trim().slice(0, 18);
   if (d.scrollWidth > d.clientWidth) out.넘침.push(d.scrollWidth - d.clientWidth);

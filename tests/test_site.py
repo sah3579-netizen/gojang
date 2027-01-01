@@ -170,6 +170,18 @@ class Pages(unittest.TestCase):
         for w in (f"지금 사면 아까운 것 {len(L)}가지", f"AI 답 {n:,}개 중", f"<b>{told:,}개</b>", '출처: <a href="https://www.genrank.com/ko-kr">GenRank.com</a>'):
             self.assertIn(w, box)
 
+    def test_now(self):
+        """지금 사면 아까운 것 쪽: 하나마다 1위의 쪽(/e/), 그 질문의 쪽(/q/), 세일 날짜를 본 곳이 나란히 있고 첫 화면에서 이어진다"""
+        L, n, told = self.site.regret()
+        h, q = self.html["/now/"], "https://www.genrank.com/ko-kr/"
+        self.assertTrue('/now/">' in self.html["/"])
+        li = [x.split("</li>")[0] for x in h.split("<li>")[1:] if 'class="nm"' in x]
+        self.assertEqual(len(li), len(L))
+        self.assertTrue(all(f'class="gr" href="{q}e/' in x and 'class="chip' in x for x in li))
+        self.assertEqual(sum(int(m) for m in re.findall(r"이번 주 AI 답 (\d+)개</a> 중", h)), n)      # 하나씩 더하면 첫 화면의 수와 같다
+        self.assertEqual(sum(int(m) for m in re.findall(r"날짜를 말한 답 (\d+)개", h)), told)
+        self.assertEqual(h.count("세일 날짜: "), len({i["s"] for i in L}))
+
     def test_style_in_first_html(self):
         """첫 화면의 바탕(app/base.css)은 쪽마다 첫 HTML에 들어 있고, 다른 꾸밈 파일과 겹치지 않는다"""
         rest = (ROOT / "app/design.css").read_text(encoding="utf-8") + (ROOT / "app/screens.css").read_text(encoding="utf-8")
