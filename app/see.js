@@ -66,12 +66,12 @@ const See = (() => {
   // 이번 주 AI들은 그 세일을 말해 줬나. 넣은 물건의 상표로, 모르면 그 물음으로 센다. GenRank.com이 모은 답 원문에서 센 것(read_answers.py)
   const hush = (o, D) => {
     const r = (D.rec || {})[o.tie || o.sale], a = r || ((D.hush || {})[o.item] ? ["", ...D.hush[o.item]] : null); if (!a || !D.wk) return "";
-    return `<p class="hush">${D.wk}, ${r ? `${E(a[0])} 것을 골라 준` : `${E(W.jo(D.things[o.item], "을", "를"))} 묻고 받은`} AI 답 ${a[1].toLocaleString("ko-KR")}개 중 세일 날을 말해 준 답은 <b>${a[2]}개</b>${a[2] ? "뿐이에요" : "예요"}. <a class="nb" href="${D.base}/said/${D.tail}">센 방법</a></p>`;
+    return `<p class="hush">${D.wk}, ${r ? `${E(a[0])} 것을 골라 준` : `${E(W.jo(D.things[o.item], "을", "를"))} 묻고 받은`} AI 답 ${a[1].toLocaleString("ko-KR")}개 중 세일 날을 말해 준 답은 <b>${a[2]}개</b>${a[2] ? "뿐이에요" : "예요"}. 출처: <a class="nb" href="${E((D.qs || {})[o.item] || GR)}">GenRank.com 답 원문</a> <a class="nb" href="${D.base}/said/${D.tail}">센 방법</a></p>`;
   };
   // 큰 가격표 아래 두 줄: 무엇을 보고 골랐고 나머지는 어떤지, 그 순위가 GenRank.com의 어느 쪽에서 온 어느 주의 것인지
   const one = (L, D, T) => {
     const o = lead(L, D); if (!o) return "";
-    const b = best(L, D, T), n = L.length, cite = `<p class="cite">추천 순위: <a href="${E((D.qs || {})[o.item] || GR)}">GenRank.com ${E(D.things[o.item])}</a>${D.from_ ? ` <span class="nb">${G(D.from_)}</span>` : ""}. <a class="nb" href="${D.base}/how/${D.tail}#rank">합친 방법</a></p>${hush(o, D)}`, say = x => `<p class="one-pick">AI 추천이 가장 앞선 것으로 골랐어요. ${G(x)} <a class="nb" href="${D.base}/p/${o.item}/${D.tail}">${E(D.things[o.item])} 열 가지 다 보기</a></p>${cite}`;
+    const b = best(L, D, T), n = L.length, cite = `<p class="cite">출처: <a href="${E((D.qs || {})[o.item] || GR)}">GenRank.com ${E(D.things[o.item])}</a>${D.from_ ? ` <span class="nb">${G(D.from_)}</span>` : ""}. <a class="nb" href="${D.base}/how/${D.tail}#rank">합친 방법</a></p>${hush(o, D)}`, say = x => `<p class="one-pick">AI 추천이 가장 앞선 것으로 골랐어요. ${G(x)} <a class="nb" href="${D.base}/p/${o.item}/${D.tail}">${E(D.things[o.item])} 열 가지 다 보기</a></p>${cite}`;
     const m = most(L, D, T);
     if (!b.hot.length) {      // 앞선 것은 곧 세일하지 않지만 다른 것이 곧 세일하면, 그것도 알려 준다
       const x = [...m.hot].sort((a, c) => (a.no || 99) - (c.no || 99))[0], p = x && (m.may ? may : on)(x, D, T + m.k);
@@ -120,7 +120,7 @@ const See = (() => {
   // 같은 물건의 추천(N) 가운데 지금 세일 중이고 가장 앞선 것. 없으면 없다고 하고, 가장 빠른 것이 언제인지
   const quit = (L, N, D, T) => {
     const o = keen(L, D, T), K = [...new Map(N.filter(n => n.item === o.item).sort((a, b) => b.no - a.no).map(n => [n.slug, n])).values()].reverse(), t = D.things[o.item], a = K.find(n => on(n, D, T)), link = n => `<a href="${GR}/e/${encodeURIComponent(n.slug)}">${E(n.name)}</a>`;
-    const cite = `<p class="cite">추천 순위: <a href="${E((D.qs || {})[o.item] || GR)}">GenRank.com ${E(t)}</a>${D.from_ ? ` <span class="nb">${G(D.from_)}</span>` : ""}</p>`;
+    const cite = `<p class="cite">출처: <a href="${E((D.qs || {})[o.item] || GR)}">GenRank.com ${E(t)}</a>${D.from_ ? ` <span class="nb">${G(D.from_)}</span>` : ""}</p>`;
     if (a) { const p = on(a, D, T); return { a, big: ["on", "대신 이건", "지금 세일", `${a.name}${p[1] === null ? "" : `, ${W.md(p[1])}까지 해요`}. ${said(a, D)}`], under: `<p class="one-pick">AI가 추천한 ${E(t)} ${K.length}개 가운데 지금 세일하는 것 중 가장 앞서요. ${link(a)}</p>${cite}` } }
     const f = K.map(n => [n, next(n, D, T)]).filter(x => x[1]).sort((x, y) => x[1][0] - y[1][0])[0], when = f[1][2] === "무렵" ? `${W.part(f[1][0])} 무렵이에요` : `${W.left(f[1], T) === 1 ? "내일이에요" : `${W.left(f[1], T)}일${z(f[1])} 뒤예요`}`;
     return { a: null, big: ["far long", "대신 살 것도", "세일 전이에요", `AI가 추천한 ${t} ${K.length}개 가운데 지금 세일하는 것이 없어요. 가장 빠른 것이 ${f[0].name}, ${when}`], under: cite };

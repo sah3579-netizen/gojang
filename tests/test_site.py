@@ -152,7 +152,7 @@ class Pages(unittest.TestCase):
         """등수를 적은 곳마다 그 자료가 나온 GenRank.com 쪽으로 가는 링크가 있다: 첫 화면의 이름 셋, 가격표 134장, 새 1위 셋, 물건 쪽"""
         h, q = self.html["/"], "https://www.genrank.com/ko-kr/"
         self.assertEqual(h.count('class="gk" href="' + q), len(self.site.items))
-        self.assertEqual(h.count('class="gr" href="' + q + "e/"), (3 if shutil.which("node") else 0) + len(self.site.news()))
+        self.assertEqual(h.count('class="gr" href="' + q + "e/"), (3 if shutil.which("node") else 0) + len(self.site.news()) + 1 + h[h.find('<section class="in far dear">'):].split('</section>')[0].count('<li>'))     # 걸어 두기의 이름 하나, 지금 사면 아까운 것
         for i in self.site.items:
             p = self.html[f"/p/{i['id']}/"]
             self.assertTrue(p.count(q + "e/") >= min(5, len(i["names"])) and (f'{q}q/{i["slug"]}' if i["slug"] else f'{q}c/{i["category"]}') in p, i["id"])
@@ -160,6 +160,15 @@ class Pages(unittest.TestCase):
         # 링크만 따로 읽어도 무엇의 등수인지 안다: "로보락 S10 MaxV Ultra GenRank 1위", "GenRank TV 1위 삼성"
         for about, text in re.findall(r'<a class="g[rk]" href="[^"]+">(?:<span class="vh">([^<]+)</span>)?([^<]+)</a>', h):
             self.assertTrue(about.strip() and "GenRank" in about + text and "위" in about + text, (about, text))
+
+    def test_regret(self):
+        """지금 사면 아까운 것: 1위 물건의 세일 날짜와 AI 답 원문을 겹쳐 센 수가 화면에 그대로 있다"""
+        L, n, told = self.site.regret()
+        near = [i["id"] for i in self.site.items if i["s"] and 0 < self.site.wait(i["s"]) <= 30]
+        self.assertEqual(sorted(near), sorted(i["id"] for i in L))
+        box = self.html["/"].split('<section class="in far dear">')[1].split("</section>")[0]
+        for w in (f"지금 사면 아까운 것 {len(L)}가지", f"AI 답 {n:,}개 중", f"<b>{told:,}개</b>", '출처: <a href="https://www.genrank.com/ko-kr">GenRank.com</a>'):
+            self.assertIn(w, box)
 
     def test_style_in_first_html(self):
         """첫 화면의 바탕(app/base.css)은 쪽마다 첫 HTML에 들어 있고, 다른 꾸밈 파일과 겹치지 않는다"""

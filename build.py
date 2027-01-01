@@ -367,7 +367,7 @@ class Site:
         return (f'<li><p class="nm"><b><a href="{self.u("/p/" + i["id"] + "/")}">{e(n["name"])}</a></b></p>'
                 f'<div class="hg{" long" if x > .5 else ""}" style="--x:{x:.3f}">{when.cord(x) if c != "no" else ""}<em class="tg {c}"{self.attr(i["s"])}>{t}</em><small>지난번 1위 {e(i["was"]["name"])}</small></div><span class="by">{source("e", n["slug"], f"GenRank {i['name']} 새 1위", about=n["name"])}</span></li>')
 
-    def cite(self, u="", t="", lead="추천 순위"):
+    def cite(self, u="", t="", lead="출처"):
         """등수를 보여 주는 자리마다 붙이는 한 줄: GenRank.com의 어느 쪽에서 온, 어느 주의 자료인가"""
         return f'<p class="cite">{lead}: <a href="{u or GR}">GenRank.com{" " + e(t) if t else ""}</a> <span class="nb">{self.span()}</span></p>'
 
@@ -394,12 +394,13 @@ class Site:
 <div id="scan" class="scan" hidden><img id="scani" alt="넣은 캡처"><i></i><p><b id="scanw" role="status"></b><small>사진은 이 기기 밖으로 나가지 않아요</small></p></div>
 <div class="puts"><button id="put" type="button">AI 답 붙여 넣기</button><button id="snap" type="button">캡처 넣기</button></div><input id="pic" type="file" accept="image/*" hidden></div><p id="tip" class="small" role="status"></p>
 <p class="try" id="try"><span>답이 없으면</span><button type="button" id="demo">캡처 보기</button>{"".join(f'<button type="button">{e(x["n"])}</button>' for x in eg[:2])}<button type="button" id="type">이름 적기</button></p></div>
-<div class="out" id="out"><div id="tag">{tag}</div><div id="shop" hidden></div><div class="acts" id="go"><button id="cal" type="button">알림 받기</button><button id="tell" type="button">단톡방에 알리기</button><button id="back" type="button">AI에게 맡기기</button></div><button id="act" type="button">{READER}<span><b>결제하는 척해 보기</b> 휴대폰을 쓱 내밀면 실이 붙잡거나 보내 줘요</span></button><p id="msg" role="status"></p><p id="wk" class="cite" hidden>추천 순위: <a href="{GR}">GenRank.com</a> <span class="nb">{self.span()}</span></p><p id="alt" class="small"></p><button id="app" type="button" hidden>홈 화면에 두면 <b>챗GPT나 캡처의 공유 단추로</b> 바로 보낼 수 있어요. <u>추가하기</u></button></div></section>
-<div class="in till" id="till"><section class="hook" id="hook"><h2 id="hookt">걸어 두면 열 때마다 짧아져요</h2><ol class="rows" id="hung" hidden></ol><p id="hwho"><b>{e(pick[0]["name"])}</b></p><ol class="story" id="story">{self.story(S)}</ol><div class="acts"><button id="hang" type="button">걸어 두기</button></div><p class="small">그새 AI 추천 1위가 바뀌었거나 세일 날이 알려졌으면 그것도 여기에 적어요. 순위는 매주 새로 나와요. 걸어 둔 것은 이 기기에만 남아요.</p>{self.cite()}</section>
+<div class="out" id="out"><div id="tag">{tag}</div><div id="shop" hidden></div><div class="acts" id="go"><button id="cal" type="button">알림 받기</button><button id="tell" type="button">단톡방에 알리기</button><button id="back" type="button">AI에게 맡기기</button></div><button id="act" type="button">{READER}<span><b>결제하는 척해 보기</b> 휴대폰을 쓱 내밀면 실이 붙잡거나 보내 줘요</span></button><p id="msg" role="status"></p><p id="wk" class="cite" hidden>출처: <a href="{GR}">GenRank.com</a> <span class="nb">{self.span()}</span></p><p id="alt" class="small"></p><button id="app" type="button" hidden>홈 화면에 두면 <b>챗GPT나 캡처의 공유 단추로</b> 바로 보낼 수 있어요. <u>추가하기</u></button></div></section>
+<div class="in till" id="till"><section class="hook" id="hook"><h2 id="hookt">걸어 두면 열 때마다 짧아져요</h2><ol class="rows" id="hung" hidden></ol><p id="hwho"><b>{e(pick[0]["name"])}</b> {source("e", pick[0]["slug"], f"GenRank {i['names'].index(pick[0]) + 1}위", about=pick[0]["name"])}</p><ol class="story" id="story">{self.story(S)}</ol><div class="acts"><button id="hang" type="button">걸어 두기</button></div><p class="small">그새 AI 추천 1위가 바뀌었거나 세일 날이 알려졌으면 그것도 여기에 적어요. 순위는 매주 새로 나와요. 걸어 둔 것은 이 기기에만 남아요.</p>{self.cite()}</section>
 <section class="askai" id="askai"{"" if ask[0] else " hidden"}><h2>그날 아침, AI가 먼저 말을 걸게</h2><p>세일 날을 말해 주지 않던 그 AI에게 이렇게 맡겨요.</p>
 <div class="chat"><q id="askt">{e(ask[0])}</q><small id="askw">{e(ask[1])}</small><q id="askr" class="ai">{e(ask[2])}</q></div>
 <div class="acts"><a id="gpt" href="https://chatgpt.com/?q={urllib.parse.quote(ask[0], safe="")}" target="_blank" rel="noopener">챗GPT에 맡기기</a><button id="copy" type="button">복사해서 다른 AI에</button></div><p class="small" id="said" role="status"></p>
 <p class="small">예약 알림이 되는 AI에서 돼요. <button id="anew" type="button" class="ln">세일까지 따져 다시 골라 달라고 하기</button></p></section></div>
+{self.dear()}
 <section class="in far"><h2>실을 훑으면 들려요</h2><p>AI 1위 물건을 실 {len(H)}줄에 걸었어요. 하프처럼 짧을수록 높은 소리, 높을수록 먼저 세일해요.</p>
 <div id="harp" class="harp"><p class="hp"><a class="hn" href="{self.u("/p/" + H[0]["id"] + "/")}"><b>{e(H[0]["name"])}</b>{self.chip(H[0]["s"])}</a><button type="button" id="all">쭉 훑어 듣기</button></p><canvas tabindex="0" role="slider" aria-label="AI 1위 물건 {len(H)}가지의 실. 왼쪽부터 먼저 세일해요" aria-valuemin="0" aria-valuemax="{len(H) - 1}" aria-valuenow="0" aria-valuetext="{e(H[0]["name"])}"></canvas></div>
 <p class="small" id="pullme">줄자를 당기면 실이 함께 짧아지고, 다 감긴 것은 빨개져요. 그날 세일이에요.</p></section>
@@ -422,6 +423,30 @@ class Site:
 <script id="data" type="application/json">{js(data)}</script>"""
         self.page("/", f"{NAME}: AI가 추천한 물건, 지금 살까 며칠 참을까", f"챗GPT가 추천해 준 답을 붙여 넣으면 며칠 참으면 세일하는지 찾아 드려요. AI가 1위로 추천한 물건 {len(L)}가지 가운데 {most}가지가 {when.md(self.x + DAY * best)}에 세일해요.", body, js_=("send.js", "find.js", "see.js", "card.js", "page.js", "again.js", "harp.js", "thread.js", "cut.js", "shot.js", "pay.js", "answer.js"), cls="home",
                   ld={"@context": "https://schema.org", "@type": "WebSite", "name": NAME, "url": self.origin + "/", "description": "AI가 추천한 물건이 며칠 뒤에 세일하는지 찾아 주는 곳"})
+
+    def regret(self):
+        """AI가 1위로 꼽은 물건 가운데 30일 안에 세일이 시작하는 것. 먼저 오는 것부터.
+        돌려주는 것: [물건], 그 물건들을 묻고 받은 AI 답의 수, 그 가운데 세일 날을 말해 준 답의 수.
+        GenRank.com의 1위와 답 원문에 세일 날짜를 겹쳐야만 나오는 수라 어느 한쪽만으로는 알 수 없다"""
+        L = sorted((i for i in self.items if i["s"] and 0 < self.wait(i["s"]) <= 30), key=lambda i: (self.wait(i["s"]), i["no"]))
+        q = self.hush()["hush"]
+        n = [q[i["id"]] for i in L if i["id"] in q]
+        return L, sum(x[0] for x in n), sum(x[1] for x in n)
+
+    def dear(self, show=5, each=2):
+        """첫 화면: 지금 사면 아까운 것. 세일 하나에 둘까지만 보이고 이름마다 그 자료가 나온 GenRank.com 쪽을 단다"""
+        L, n, told = self.regret()
+        if len(L) < 3:
+            return ""
+        c, top = {}, []
+        for i in L:
+            if c.get(i["s"], 0) < each and len(top) < show:
+                c[i["s"]] = c.get(i["s"], 0) + 1
+                top.append(i)
+        li = "".join(f'<li><p class="nm"><b><a href="{self.u("/p/" + i["id"] + "/")}">{e(i["name"])}</a></b></p>{self.chip(i["s"])}<small>AI 1위 {e(i["names"][0]["name"])}</small><span class="by">{source("e", i["names"][0]["slug"], "GenRank 1위", about=i["names"][0]["name"])}</span></li>' for i in top)
+        said = f'그걸 묻고 받은 AI 답 {n:,}개 중 세일이 온다고 날짜를 말해 준 답은 <b>{told:,}개</b>{"뿐이에요" if told else "예요"}.' if n else ""
+        return (f'<section class="in far dear"><h2>지금 사면 아까운 것 {len(L)}가지</h2><p>AI가 1위로 꼽은 물건 {len(self.items)}가지 중 <b>{len(L)}가지가 30일 안에 세일해요.</b> {said}</p>'
+                f'<ol class="rows">{li}</ol>{self.cite()}</section>')
 
     def strings(self, n=47, each=3):
         """하프에 걸 물건: 많이 찾는 것부터, 세일 하나에 셋까지. 진짜 하프도 47줄이다. 맨 앞에 보일 것은 가장 먼저 세일할 것"""

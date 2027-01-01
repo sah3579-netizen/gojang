@@ -49,7 +49,7 @@ const show = (L, how) => {
 const goal = () => { const b = See.best(mine, D, T), far = See.later(mine, D, T); return far ? [far.o] : b.lead && b.hot.length ? [b.lead] : b.hot };
 const hook = () => {
   const L = goal(), s = L.length ? Again.story(L[0], D, T) : "", has = waits.has(L); $("story").innerHTML = s; $("story").hidden = $("hwho").hidden = $("hang").hidden = !s || has;
-  const n = waits.all().length; if (s) $("hwho").innerHTML = `<b>${E(L[0].say)}</b>${L.length > 1 ? ` 말고도 ${L.length - 1}가지` : ""}${n ? (L.length > 1 ? "를 더 걸어 두면" : "도 걸어 두면") : ""}`; $("hook").hidden = !s && !n;
+  const n = waits.all().length; if (s) $("hwho").innerHTML = `<b>${E(L[0].say)}</b>${L[0].slug ? ` <a class="gr" href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(L[0].slug)}"><span class="vh">${E(L[0].say)} </span>GenRank ${L[0].no}위</a>` : ""}${L.length > 1 ? ` 말고도 ${L.length - 1}가지` : ""}${n ? (L.length > 1 ? "를 더 걸어 두면" : "도 걸어 두면") : ""}`; $("hook").hidden = !s && !n;
 };
 $("hang").onclick = () => { waits.add(goal()); if (!waits.has(goal())) return $("hang").textContent = Notice.nosave; hook(); $("hookt").scrollIntoView({ block: "nearest" }) };
 // AI에게 맡기기: 세일 날을 말해 주지 않던 AI에게, 그날 아침 먼저 알려 달라고 시킨다. 챗GPT는 글이 채워진 채로 열리고, 다른 AI에는 복사해서 붙여 넣는다

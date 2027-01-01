@@ -1,6 +1,6 @@
 # 그거 곧 세일해요
 
-AI가 골라 준 거, 지금 사도 돼요? **결제하려고 휴대폰을 내밀면, 곧 세일하는 물건일 때 실이 휴대폰을 붙잡습니다. "잠깐! 13일만 참아요."** AI에게 추천을 받고 결제하려던 바로 그 순간에 엽니다. AI 답을 붙여 넣거나 캡처를 넣으면 이름마다 실이 묶이고, 그 끝에 세일 날짜를 적은 가격표가 달립니다. 실 길이가 참을 날입니다.
+AI가 골라 준 거, 지금 사도 돼요? **결제하려고 휴대폰을 내밀면, 곧 세일하는 물건일 때 실이 휴대폰을 붙잡습니다. "잠깐! 13일만 참아요."** 여는 사람은 챗GPT가 골라 준 로봇청소기를 밤에 결제하려다 "지금 사도 되나?" 하고 멈칫한 사람입니다. AI 답을 붙여 넣거나 캡처를 넣으면 이름마다 실이 묶이고, 그 끝에 세일 날짜를 적은 가격표가 달립니다. 실 길이가 참을 날입니다.
 
 **열어 보기: https://sah3579-netizen.github.io/sale/** (넣을 것이 없으면 [캡처 보기])
 
@@ -13,9 +13,12 @@ AI가 골라 준 거, 지금 사도 돼요? **결제하려고 휴대폰을 내�
 3. **캡처한 AI 답에 가격표가 매달립니다**(`app/shot.js`). 사진 속 글자를 휴대폰 안에서 읽고, "로보락 510"처럼 잘못 읽은 이름은 GenRank.com 이름표로 "S10"이라고 바로잡습니다.
 4. **그날 아침 AI가 먼저 말을 겁니다**(`app/see.js`의 `ask`). 세일 날을 말해 주지 않던 그 AI에게 "1월 14일 아침 9시에 먼저 알려 줘"를 채워 맡깁니다.
 
-## 여기서만 알 수 있는 사실 (`read_answers.py`)
+## 여기서만 알 수 있는 사실 둘 (`build.py`의 `regret`, `read_answers.py`)
 
-GenRank.com이 12월 27일 주에 AI 여섯에게 받은 답 4,283개의 원문을 다 뒤졌습니다. AI는 값은 적어 주면서 언제 싸지는지는 말하지 않습니다.
+**하나. AI가 1위로 꼽은 물건 134가지 중 18가지는 30일 안에 세일합니다. 그걸 묻고 받은 AI 답 108개 중 그 날짜를 알려 준 답은 0개입니다**(1월 2일에 셈, 날마다 다시 셈). GenRank.com의 1위와 답 원문에 세일 날짜 191개를 겹쳐야 나오는 수라, 어느 한쪽만 봐서는 알 수 없습니다. 첫 화면의 "지금 사면 아까운 것"에 유모차(12일 뒤), 로봇청소기(1월 중순 무렵)처럼 먼저 오는 것부터 적습니다.
+
+**둘. AI는 값은 적어 주면서 언제 싸지는지는 말하지 않습니다.**
+GenRank.com이 12월 27일 주에 AI 여섯에게 받은 답 4,283개의 원문을 다 뒤져 셌습니다.
 
 | 값을 적은 답 | 언제쯤 세일인지라도 말한 답 | 세일까지 기다려 보라고 한 답 | 며칠부터 세일인지 말한 답 |
 |---:|---:|---:|---:|
@@ -38,11 +41,11 @@ save(questions(slugs), week)              # 새 주면 GET /questions/results �
 
 GenRank.com에 없는 것은 세일 날짜뿐입니다. 세일 42가지의 공지와 기사를 하나씩 열어 191개를 모았고(`data/dates.csv`), 어림한 날은 "쯤", "무렵"이라고 적습니다.
 
-이름과 등수는 모두 그 자료가 나온 쪽으로 가는 링크이고, 옆에 잰 주를 적습니다(`source`, 시험은 `test_genrank_links`). 첫 HTML의 첫 줄입니다(꾸밈용 속성은 뺐습니다).
+자료를 적은 곳마다 바로 옆에 출처 링크("GenRank 1위", "출처: GenRank.com 로봇청소기")가 있고, 누르면 그 자료가 나온 제품 쪽과 질문 쪽이 열립니다. 잰 주도 옆에 적습니다(`source`, 시험은 `test_genrank_links`). 첫 HTML의 첫 줄입니다(꾸밈용 속성은 뺐습니다).
 
 ```html
 <b>로보락 S10 MaxV Ultra</b> <em>1월 중순 무렵</em> <a href="https://www.genrank.com/ko-kr/e/로보락-s10-maxv-ultra">로보락 S10 MaxV Ultra GenRank 1위</a>
-추천 순위: <a href="https://www.genrank.com/ko-kr/q/home-vacuums-best-robot-vacuum">GenRank.com 로봇청소기</a> 12월 6일~27일 네 주
+출처: <a href="https://www.genrank.com/ko-kr/q/home-vacuums-best-robot-vacuum">GenRank.com 로봇청소기</a> 12월 6일~27일 네 주
 ```
 
 ## 주소 290개, 제목과 설명과 공유 그림이 다 다릅니다 (`app/address.py`, `og.py`)
@@ -75,7 +78,7 @@ GenRank.com에 없는 것은 세일 날짜뿐입니다. 세일 42가지의 공�
 pip install pillow fonttools brotli
 python3 build.py --origin http://localhost:8000 --base ""   # dist/ 에 290쪽
 python3 -m http.server 8000 -d dist
-python3 -m unittest discover -s tests                       # 시험 91개
+python3 -m unittest discover -s tests                       # 시험 92개
 GENRANK_API_KEY=... python3 fetch_week.py                   # 새 주 받기. 키는 환경 변수와 저장소 비밀 칸에만
 ```
 
