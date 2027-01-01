@@ -329,8 +329,8 @@ class Site:
     def draw(self, L):
         """보기의 큰 가격표와 줄들. 화면에서 쓰는 app/see.js를 그대로 부른다. node가 없으면 이름만 적어 두고 화면에서 그린다"""
         if not shutil.which("node"):
-            return "", "".join(f'<li><b>{e(o["say"])}</b></li>' for o in L)
-        return self.run("R([S.big(S.tag(A[0],D,T))+S.one(A[0],D,T),S.rows(A[0],D,T)])", [L])
+            return "", "", "".join(f'<li><b>{e(o["say"])}</b></li>' for o in L)
+        return self.run("R([S.big(S.tag(A[0],D,T)),S.one(A[0],D,T),S.rows(A[0],D,T)])", [L])
 
     def story(self, L):
         """걸이의 세 장면: 오늘 → 며칠 뒤 다시 열면 → 그날. 화면에서 쓰는 again.js를 그대로 부른다"""
@@ -377,7 +377,7 @@ class Site:
         L = self.items
         i, pick, k = self.sample()
         S = [dict({"say": n["name"], "sale": n["sale"], "no": i["names"].index(n) + 1, "item": i["id"], "slug": n["slug"], "ai": n["ai"], "tie": n["tie"]}, **({"new": 1} if i["was"] and n is i["names"][0] else {})) for n in pick]
-        tag, li = self.draw(S)
+        tag, one, li = self.draw(S)
         ask = self.run("R(S.ask(A[0],D,T,A[1])||['','',''])", [S, self.origin + "/"]) if shutil.which("node") else ["", "", ""]
         d, c, best = self.x + DAY * k, sum(self.red(x, k) for x in L), self.jump()
         most = sum(self.red(x, best) for x in L)
@@ -390,12 +390,12 @@ class Site:
         # 값은 적어 주면서 세일 날은 적지 않는다. AI 답 원문에서 센 것(read_answers.py)
         fact = "" if not t else (f'<p class="fact"><a href="{self.u("/said/")}">' + (f'<span>{t["wk"]}, 값을 적은 AI 답 {t["won"]:,}개</span> <span>며칠부터 세일인지 적은 답은 <b>{t["start"]:,}개</b></span>' if t["won"] else f'<span>{t["wk"]} AI 답 {t["answers"]:,}개 중</span> <span>며칠부터 세일인지 적은 답은 <b>{t["start"]:,}개</b></span>') + "</a></p>")
         body = f"""<a class="bar" id="bar" href="{self.u("/week/")}" hidden></a><section class="in hero" id="see"><div class="ask"><h1><span>AI가 골라 준 거,</span> <span>지금 사도 돼요?</span></h1><p class="lead"><span>사기 직전 AI 답을 넣으면 세일 날짜를 매달아 드려요.</span> <span>결제하려고 휴대폰을 내밀면 실이 붙잡아요. <button id="act0" type="button">해 보기</button></span></p>{fact}</div>
-<div class="put"><div class="box" id="box"><textarea id="ans" rows="5" aria-label="AI가 준 답이나 제품 이름" placeholder="챗GPT, 제미나이, 네이버 AI가 추천해 준 답을 여기에 붙여 넣으세요. 제품 이름만 적어도 돼요. 글은 어디에도 보내지 않아요" hidden></textarea><p id="oops" role="alert" hidden></p>
+<div class="put"><div class="box" id="box"><textarea id="ans" rows="5" aria-label="AI가 준 답이나 제품 이름" placeholder="챗GPT, 제미나이, 네이버 AI가 추천해 준 답을 여기에 붙여 넣으세요. 제품 이름만 적어도 돼요. 글은 어디에도 보내지 않아요" enterkeyhint="go" hidden></textarea><p id="guess" class="guess" aria-label="이걸 찾으세요?" hidden></p><p id="oops" role="alert" hidden></p>
 <div id="paper" class="paper"><p id="src" class="src" role="status"><b>보기</b> <span>AI에게 <a href="{of("q", i["slug"])}">“{e(i["ask"])}”</a></span></p><p id="now" aria-live="polite" hidden></p><ol id="rows" class="rows">{li}</ol><p id="hint"><span id="say"><span class="nb">실 길이가 참을 날이에요.</span> <span class="nb">튕기고 당겨 보세요</span></span><button id="cut" type="button" hidden>{SCISSORS}못 참겠어요</button></p></div>
 <div id="scan" class="scan" hidden><img id="scani" alt="넣은 캡처"><i></i><p><b id="scanw" role="status"></b><small>사진은 이 기기 밖으로 나가지 않아요</small></p></div>
 <div class="puts"><button id="put" type="button">AI 답 붙여 넣기</button><button id="snap" type="button">캡처 넣기</button></div><input id="pic" type="file" accept="image/*" hidden></div><p id="tip" class="small" role="status"></p>
 <p class="try" id="try"><span>답이 없으면</span><button type="button" id="demo">캡처 보기</button>{"".join(f'<button type="button">{e(x["n"])}</button>' for x in eg[:2])}<button type="button" id="type">이름 적기</button></p></div>
-<div class="out" id="out"><div id="tag">{tag}</div><div id="shop" hidden></div><div class="acts" id="go"><button id="cal" type="button">알림 받기</button><button id="tell" type="button">단톡방에 알리기</button><button id="back" type="button">AI에게 맡기기</button></div><button id="act" type="button">{READER}<span><b>결제하는 척해 보기</b> 휴대폰을 쓱 내밀면 실이 붙잡거나 보내 줘요</span></button><p id="msg" role="status"></p><p id="wk" class="cite" hidden>출처: <a href="{GR}">GenRank.com</a> <span class="nb">{self.span()}</span></p><p id="alt" class="small"></p><button id="app" type="button" hidden>홈 화면에 두면 <b>챗GPT나 캡처의 공유 단추로</b> 바로 보낼 수 있어요. <u>추가하기</u></button></div></section>
+<div class="out" id="out"><div id="tag">{tag}</div><div id="shop" hidden></div><div class="acts" id="go"><button id="cal" type="button">알림 받기</button><button id="tell" type="button">단톡방에 알리기</button><button id="back" type="button">AI에게 맡기기</button></div><p id="msg" role="status"></p><div id="one">{one}</div><button id="act" type="button">{READER}<span><b>결제하는 척해 보기</b> 휴대폰을 쓱 내밀면 실이 붙잡거나 보내 줘요</span></button><p id="wk" class="cite" hidden>출처: <a href="{GR}">GenRank.com</a> <span class="nb">{self.span()}</span></p><p id="alt" class="small"></p><button id="app" type="button" hidden>홈 화면에 두면 <b>챗GPT나 캡처의 공유 단추로</b> 바로 보낼 수 있어요. <u>추가하기</u></button></div></section>
 <div class="in till" id="till"><section class="hook" id="hook"><h2 id="hookt">걸어 두면 열 때마다 짧아져요</h2><ol class="rows" id="hung" hidden></ol><p id="hwho"><b>{e(pick[0]["name"])}</b> {source("e", pick[0]["slug"], f"GenRank {i['names'].index(pick[0]) + 1}위", about=pick[0]["name"])}</p><ol class="story" id="story">{self.story(S)}</ol><div class="acts"><button id="hang" type="button">걸어 두기</button></div><p class="small">그새 AI 추천 1위가 바뀌었거나 세일 날이 알려졌으면 그것도 여기에 적어요. 순위는 매주 새로 나와요. 걸어 둔 것은 이 기기에만 남아요.</p>{self.cite()}</section>
 <section class="askai" id="askai"{"" if ask[0] else " hidden"}><h2>그날 아침, AI가 먼저 말을 걸게</h2><p>세일 날을 말해 주지 않던 그 AI에게 이렇게 맡겨요.</p>
 <div class="chat"><q id="askt">{e(ask[0])}</q><small id="askw">{e(ask[1])}</small><q id="askr" class="ai">{e(ask[2])}</q></div>
@@ -422,7 +422,7 @@ class Site:
 {f'''<section class="in week" id="week"><h2>AI 1위가 바뀌었어요</h2><p>지난번과 1위가 달라진 물건 {len(chg)}가지 가운데 {"곧 세일하는 셋이에요" if len(self.news()) == 3 and all(self.wait(x["s"]) <= LIM for x in self.news()) else "몇 가지예요"}.</p><ol class="rows">{"".join(self.fresh(x) for x in self.news())}</ol><div class="foot">{self.cite()}<p class="all"><a href="{self.u("/week/")}">이번 주에 달라진 것 다 보기</a></p></div></section>''' if chg else ""}
 {self.why()}
 <script id="data" type="application/json">{js(data)}</script>"""
-        self.page("/", f"{NAME}: AI가 추천한 물건, 지금 살까 며칠 참을까", f"챗GPT가 추천해 준 답을 붙여 넣으면 며칠 참으면 세일하는지 찾아 드려요. AI가 1위로 추천한 물건 {len(L)}가지 가운데 {most}가지가 {when.md(self.x + DAY * best)}에 세일해요.", body, js_=("send.js", "find.js", "see.js", "card.js", "page.js", "again.js", "harp.js", "thread.js", "cut.js", "shot.js", "pay.js", "answer.js"), cls="home",
+        self.page("/", f"{NAME}: AI가 추천한 물건, 지금 살까 며칠 참을까", f"챗GPT가 추천해 준 답을 붙여 넣으면 며칠 참으면 세일하는지 찾아 드려요. AI가 1위로 추천한 물건 {len(L)}가지 가운데 {most}가지가 {when.md(self.x + DAY * best)}에 세일해요.", body, js_=("send.js", "find.js", "see.js", "card.js", "page.js", "again.js", "harp.js", "thread.js", "cut.js", "shot.js", "pay.js", "hint.js", "answer.js"), cls="home",
                   ld={"@context": "https://schema.org", "@type": "WebSite", "name": NAME, "url": self.origin + "/", "description": "AI가 추천한 물건이 며칠 뒤에 세일하는지 찾아 주는 곳"})
 
     def regret(self):

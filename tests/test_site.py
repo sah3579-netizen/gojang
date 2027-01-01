@@ -182,6 +182,17 @@ class Pages(unittest.TestCase):
         self.assertEqual(sum(int(m) for m in re.findall(r"날짜를 말한 답 (\d+)개", h)), told)
         self.assertEqual(h.count("세일 날짜: "), len({i["s"] for i in L}))
 
+    def test_hint(self):
+        """이름을 다 안 적어도 고를 이름이 나온다(app/hint.js). 물건 이름을 다 적었으면 고르라고 하지 않고 바로 답한다"""
+        if not shutil.which("node"):
+            return
+        js = "const H=require(process.argv[1]);const [T,N,Q]=JSON.parse(process.argv[2]);const h=H({at:{},things:T,names:()=>N,pick(){}});console.log(JSON.stringify(Q.map(q=>h.find(q,N))))"
+        T, N = [i["name"] for i in self.site.items], [n[0] for n in self.site.known()["names"]]
+        a, b, c, d = json.loads(subprocess.run(["node", "-e", js, str(ROOT / "app/hint.js"), json.dumps([T, N, ["로보", "유모", "유모차", "없는물건이름"]])], capture_output=True, text=True, check=True).stdout)
+        self.assertTrue(a and all(x.startswith("로보락") for x in a) and len(a) <= 4)
+        self.assertEqual(b[0], "유모차")
+        self.assertEqual((c, d), ([], []))
+
     def test_style_in_first_html(self):
         """첫 화면의 바탕(app/base.css)은 쪽마다 첫 HTML에 들어 있고, 다른 꾸밈 파일과 겹치지 않는다"""
         rest = (ROOT / "app/design.css").read_text(encoding="utf-8") + (ROOT / "app/screens.css").read_text(encoding="utf-8")

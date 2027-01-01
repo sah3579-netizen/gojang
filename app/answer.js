@@ -5,7 +5,8 @@ const $ = i => document.getElementById(i);
 // ---------- 1. 붙여 넣은 글을 읽는다. 느릴 때, 못 받았을 때, 아는 이름이 없을 때는 Notice.watch가 oops로 알린다 ----------
 const read = async (text, how = "paste") => {
   if (!text.trim()) return;
-  const L = await Notice.watch(oops, async () => { await names(); return Paste.find(text, NAMES).map(line) }, () => read(text, how));
+  const kind = I.find(i => flat(i.n) === flat(text));      // "유모차"처럼 물건만 적었으면 AI 추천 1~3위로 답한다
+  const L = await Notice.watch(oops, async () => { await names(); if (kind) { how = "top"; return NAMES.names.filter(n => n[2] === kind.id && n[3] <= 3).map(([say, slug, item, no, tie, ai]) => ({ say, sale: kind.s[no - 1] || "", tie: tie || "", no, item, slug, ai })) } return Paste.find(text, NAMES).map(line) }, () => read(text, how));
   if (L.length) show(L, how);
 };
 // 캡처를 넣으면 사진 속 글자를 읽어(shot.js) 똑같이 답한다. 읽는 동안에는 그 사진 위로 노란 줄자가 지나간다
@@ -21,8 +22,9 @@ const shot = async file => {
 const line = o => ({ say: o.say, sale: o.sale || "", tie: o.tie || "", ...(o.hit ? { no: o.hit.no, item: o.hit.item, slug: o.hit.slug, ai: o.hit.ai } : {}), ...(o.top ? { top: 1 } : {}) });      // no, slug, ai: GenRank.com에서 몇 위인지, 어느 쪽인지, AI 몇 곳이 추천했는지
 // 붙여 넣은 칸 바로 아래에, 무엇이 안 됐고 무엇을 하면 되는지. again이 있으면 "다시 하기" 단추도
 const oops = (html, again) => {
+  if (html === Notice.none) { if (hint.show($("ans").value)) return clear(); hint.few() }      // 이름을 적는 중이면 틀렸다고 하지 않고 고를 이름을 보여 준다
   if (!html) return; $("oops").hidden = false; $("oops").innerHTML = `<span>${html}</span>`; if (html === Notice.slow) return;
-  $("paper").hidden = $("out").hidden = $("till").hidden = true; $("ans").hidden = false; mine = []; from = "none";
+  $("paper").hidden = $("out").hidden = $("till").hidden = true; $("ans").hidden = false; $("put").parentNode.classList.remove("see"); $("put").textContent = "AI 답 붙여 넣기"; mine = []; from = "none";
   if (again) { const b = document.createElement("button"); b.type = "button"; b.textContent = Notice.again; b.onclick = again; $("oops").append(b) }
 };
 // ---------- 2. 찾은 이름마다 실에 가격표를 매달고, 며칠 참을지 한마디로 답한다 ----------
@@ -30,9 +32,10 @@ const show = (L, how) => {
   const o = See.lead(L, D); if (o && how !== "shot") L = [o, ...L.filter(x => x !== o)];      // 답으로 고른 것을 맨 위에. 캡처는 그 캡처의 차례대로
   mine = L; from = how; $("oops").hidden = true; $("paper").hidden = $("out").hidden = $("till").hidden = false; $("tip").textContent = ""; hero.classList.toggle("mine", how !== "sample"); hero.style.setProperty("--late", `${.3 + .16 * Math.min(L.length, 4)}s`);      // 큰 가격표는 작은 것들이 다 달린 다음에
   if (document.activeElement !== $("ans")) $("ans").hidden = true;
-  $("put").textContent = how === "sample" ? "AI 답 붙여 넣기" : "다른 답 붙여 넣기"; $("rows").classList.toggle("sh", L.some(o => o.cut));
-  if (/^(?:paste|pick|shot)$/.test(how)) box.set("mine", JSON.stringify({ t: T, L: L.map(({ cut, tip, ...o }) => o) }));
-  if (how !== "sample" || !drawn) fill("tag", See.big(label()) + See.one(L, D, T)), thread.unwind(), fill("rows", See.rows(L, D, T));
+  const live = !$("ans").hidden; if (!live) hint.off();      // 적는 동안에는 그 단추가 "답 보기"
+  $("put").textContent = how === "sample" ? "AI 답 붙여 넣기" : live ? "답 보기" : "다른 답 붙여 넣기"; $("put").parentNode.classList.toggle("see", live && how !== "sample"); $("rows").classList.toggle("sh", L.some(o => o.cut));
+  if (/^(?:paste|pick|shot|top)$/.test(how)) box.set("mine", JSON.stringify({ t: T, L: L.map(({ cut, tip, ...o }) => o) }));
+  if (how !== "sample" || !drawn) fill("tag", See.big(label())), fill("one", See.one(L, D, T)), thread.unwind(), fill("rows", See.rows(L, D, T));
   src(); drawn = how === "sample"; $("msg").textContent = ""; $("go").hidden = false; $("say").innerHTML = calm; $("cut").hidden = !See.keen(L, D, T);
   const b = See.best(L, D, T), now = b.top && !b.k ? [...new Set(b.hot.map(o => o.sale))].filter(s => S[s].u).slice(0, 2) : [];
   // 지금이 세일이면 바로 가서 살 수 있게 세일하는 곳을 열어 주고, 알림은 끝나는 날에
@@ -89,10 +92,10 @@ const label = () => { const t = See.tag(mine, D, T), n = prize(); return n ? [t[
 const thread = Thread({ rows: $("rows"), now: $("now"), tag: $("tag"), list: () => mine, big: k => k ? See.then(mine, D, T, k) : label(), D, T, max: MAX });
 Sway([$("rows"), $("tag"), $("shelf"), { style: { setProperty: (_, a) => harp.sway(+a) } }]);
 // 못 참겠어요: 실을 끊고 기다리지 않을 때의 답을 낸다. 움직임은 cut.js, 답은 See.quit
-const tie = () => { drawn = false; $("tag").h = $("rows").h = ""; show(mine, from) };
+const tie = () => { drawn = false; $("tag").h = $("one").h = $("rows").h = ""; show(mine, from) };
 Cut({ rows: $("rows"), btn: $("cut"), stop: () => { thread.halt(); names().catch(() => {}) }, answer: async () => {
   try { await names() } catch { tie(); return $("tip").textContent = Notice.failed }
-  const q = See.quit(mine, book(), D, T), n = document.createElement("div"); n.innerHTML = See.big(q.big) + q.under; n.firstChild.classList.add("flip"); $("tag").replaceChildren(...n.childNodes);
+  const q = See.quit(mine, book(), D, T), n = document.createElement("div"); n.innerHTML = See.big(q.big); $("one").innerHTML = q.under; n.firstChild.classList.add("flip"); $("tag").replaceChildren(...n.childNodes);
   $("go").hidden = $("alt").hidden = $("wk").hidden = true; $("shop").hidden = !q.a || !S[q.a.sale].u; if (q.a) $("shop").innerHTML = `<a href="${E(S[q.a.sale].u)}" target="_blank" rel="noopener">세일하는 곳 열기</a>`;
   $("cut").hidden = true; $("say").innerHTML = `실을 끊었어요. <button type="button" id="tie">다시 묶기</button>`; $("tie").onclick = tie; if ($("tag").getBoundingClientRect().bottom > innerHeight) look();
 } });
@@ -101,7 +104,7 @@ const act = Pay({ box: $("pay"), stage: $("payb"), card: $("payc"), rope: $("pay
 $("act").onclick = $("act0").onclick = act; $("payx").onclick = () => $("pay").close();
 const calm = $("say").innerHTML;
 const hero = $("see"), note = { try: n => `<b>보기로 넣은 ${n}가지</b>예요.`, sent: n => `<b>받은 ${n}가지</b>예요.`, wait: n => `<b>기다리는 ${n}가지</b>예요.`, pick: n => `<b>고른 ${n}가지</b>예요.`, shot: n => `<b>캡처에서 ${n}가지</b>를 찾았어요.`, paste: n => `<b>${n}가지</b>를 찾았어요.`,
-  kept: n => { const away = T - (JSON.parse(box.get("mine") || "{}").t ?? T); return `<b>${away ? `${day(away)} 전에` : "아까"} 넣은 ${n}가지</b>예요.` } };
+  top: () => `<b>${E(D.things[mine[0].item])}</b> AI 추천 1~${Math.max(...mine.map(o => o.no))}위예요.`, kept: n => { const away = T - (JSON.parse(box.get("mine") || "{}").t ?? T); return `<b>${away ? `${day(away)} 전에` : "아까"} 넣은 ${n}가지</b>예요.` } };
 const src = () => {
   if (from === "sample") return $("src").innerHTML = `<b>보기</b> <span>AI에게 <a href="${See.GR}/q/${E(D.q)}">“${E(D.ask)}”</a></span>`;
   $("src").innerHTML = `<span>${note[from](mine.length)}</span><button type="button" id="edit">고치기</button><button type="button" id="drop">지우기</button>`;
@@ -110,8 +113,12 @@ const src = () => {
 };
 // 붙여 넣는 칸은 쓸 때만 나온다. 쓰고 있는 동안에는 감추지 않는다
 let before = null;
-const clear = () => { for (const x of ["paper", "out", "oops", "till", "scan"]) $(x).hidden = true };
-const type = (t = "", tip = "") => { if (mine.length) before = [mine, from]; $("ans").hidden = false; $("ans").value = t; $("tip").textContent = tip; $("ans").focus(); if (!t) clear() };
+const clear = () => { for (const x of ["paper", "out", "oops", "till", "scan"]) $(x).hidden = true; $("put").parentNode.classList.remove("see"); $("put").textContent = "AI 답 붙여 넣기" };
+const type = (t = "", tip = "") => { if (mine.length) before = [mine, from]; $("ans").hidden = false; $("ans").value = t; $("tip").textContent = tip; $("ans").focus(); if (!t) clear(), hint.few(), names().catch(() => {}); scrollBy({ top: $("box").getBoundingClientRect().top - 8, behavior: still ? "auto" : "smooth" }) };      // 자판이 올라와도 칸과 답이 보이게 맨 위로
+// 이름을 다 적었으면 자판을 내리고 답으로 간다: "답 보기" 단추나 자판의 이동 단추
+const done = async () => { clearTimeout(wait); const t = $("ans").value; $("ans").blur(); await read(t); if (mine.length) look() };
+const hint = Hint({ at: $("guess"), things: I.map(i => i.n), names: () => self.NAMES ? NAMES.names.map(n => n[0]) : [], pick: x => { $("ans").value = x; done() } });
+$("ans").addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing && !$("ans").value.includes("\n")) e.preventDefault(), done() });
 const fill = (i, html) => { const x = $(i); if (x.h !== html) x.h = x.innerHTML = html };      // 같은 것을 또 그리면 가격표가 다시 매달리니, 달라졌을 때만
 let drawn = !!BUILT && W.num(BUILT) === T;      // 오늘 만든 쪽이면 보기는 이미 그려져 있다
 const urgent = () => { const o = See.alt(mine, book(), D, T); if (o) $("alt").innerHTML = See.other(o, D, T), $("alt").hidden = false };
@@ -120,12 +127,12 @@ const look = () => { const a = $("box").getBoundingClientRect(), z = ($("out").h
 [...$("try").querySelectorAll("button:not(#type,#demo)")].forEach((b, k) => b.onclick = () => { $("ans").value = D.tries[k]; read(D.tries[k], "try").then(look) });
 $("type").onclick = () => type("", "버즈4 프로처럼 제품 이름만 적어도 돼요.");
 let wait = 0;
-$("ans").addEventListener("input", () => { clearTimeout(wait); wait = setTimeout(() => $("ans").value.trim() ? read($("ans").value) : clear(), 250) });
+$("ans").addEventListener("input", () => { clearTimeout(wait); wait = setTimeout(() => $("ans").value.trim() ? (names().then(() => hint.show($("ans").value)).catch(() => {}), read($("ans").value)) : (clear(), hint.few()), 250) });
 // 아무것도 안 적고 나가면 보던 것으로 돌아간다. 누르던 단추가 밀려나지 않게 조금 뒤에
 $("ans").addEventListener("blur", () => setTimeout(() => { if (!$("ans").value.trim() && document.activeElement !== $("ans") && $("paper").hidden) show(...before || [D.sample, "sample"]) }, 300));
 // 복사해 둔 것이 글이면 글로, 그림이면 캡처로 읽는다
 const picture = async () => { for (const x of await navigator.clipboard.read()) { const t = x.types.find(t => t.startsWith("image/")); if (t) return x.getType(t) } throw 0 };
-$("put").onclick = async () => { try { const t = await navigator.clipboard.readText(); if (!t.trim()) return shot(await picture()); $("ans").value = t; $("ans").blur(); await read(t); look() } catch { type("", "위 칸을 길게 눌러 붙여 넣어 주세요.") } };
+$("put").onclick = async () => { if ($("put").parentNode.classList.contains("see")) return done(); try { const t = await navigator.clipboard.readText(); if (!t.trim()) return shot(await picture()); $("ans").value = t; $("ans").blur(); await read(t); look() } catch { type("", "위 칸을 길게 눌러 붙여 넣어 주세요.") } };
 $("snap").onclick = () => { Shot.warm().catch(() => {}); $("pic").value = ""; $("pic").click() };      // 사진을 고르는 동안 글자 읽는 것을 미리 받아 둔다
 $("pic").onchange = () => shot($("pic").files[0]);
 $("demo").onclick = async () => { Shot.warm().catch(() => {}); try { shot(await (await fetch(D.shot)).blob()) } catch { oops(Notice.photo.failed, $("demo").onclick) } };
