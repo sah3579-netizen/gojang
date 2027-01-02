@@ -41,7 +41,7 @@ const show = (L, how) => {
   // 지금이 세일이면 바로 가서 살 수 있게 세일하는 곳을 열어 주고, 알림은 끝나는 날에
   $("shop").hidden = !now.length; $("shop").innerHTML = now.map(s => `<a href="${E(S[s].u)}" target="_blank" rel="noopener">${now.length > 1 ? E(S[s].o) + " 열기" : "세일하는 곳 열기"}</a>`).join("");
   const far = See.later(L, D, T);
-  $("wk").hidden = !!b.lead || !L.some(o => o.slug);
+  const w1 = L.find(o => o.slug), wa = $("wk").querySelector("a"); $("wk").hidden = !!b.lead || !w1; if (w1 && (D.qs || {})[w1.item]) { wa.href = D.qs[w1.item]; wa.textContent = "GenRank.com " + D.things[w1.item]; }
   $("cal").hidden = !b.top && !b.may && !far || b.top && !b.k && !See.on(b.hot[0], D, T)[1]; $("cal").textContent = far ? "다음 세일 알림" : b.top && !b.k ? "끝나는 날 알림" : "알림 받기";
   $("alt").innerHTML = See.mall(L, D, T); $("alt").hidden = !$("alt").innerHTML;
   if (self.NAMES) urgent(); else names().then(urgent).catch(() => {});
@@ -52,7 +52,7 @@ const show = (L, how) => {
 const goal = () => { const b = See.best(mine, D, T), far = See.later(mine, D, T); return far ? [far.o] : b.lead && b.hot.length ? [b.lead] : b.hot };
 const hook = () => {
   const L = goal(), s = L.length ? Again.story(L[0], D, T) : "", has = waits.has(L); $("story").innerHTML = s; $("story").hidden = $("hwho").hidden = $("hang").hidden = !s || has;
-  const n = waits.all().length; if (s) $("hwho").innerHTML = `<b>${E(L[0].say)}</b>${L[0].slug ? ` <a class="gr" href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(L[0].slug)}"><span class="vh">${E(L[0].say)} </span>GenRank ${L[0].no}위</a>` : ""}${L.length > 1 ? ` 말고도 ${L.length - 1}가지` : ""}${n ? (L.length > 1 ? "를 더 걸어 두면" : "도 걸어 두면") : ""}`; $("hook").hidden = !s && !n;
+  const n = waits.all().length; if (s) $("hwho").innerHTML = `<b>${E(L[0].say)}</b>${L[0].slug ? ` <a class="gr" href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(L[0].slug)}"><span class="vh">${E(L[0].say)} </span>GenRank ${L[0].no}위</a>` : ""}${L.length > 1 ? ` 말고도 ${L.length - 1}가지` : ""}${n ? (L.length > 1 ? "를 더 걸어 두면" : "도 걸어 두면") : ""}`; $("hook").hidden = !s && !n; const q = (s ? L : waits.all()).find(o => (D.qs || {})[o.item]), c = $("hook").querySelector(".cite a"); if (q && c) { c.href = D.qs[q.item]; c.textContent = "GenRank.com " + D.things[q.item]; }
 };
 $("hang").onclick = () => { waits.add(goal()); if (!waits.has(goal())) return $("hang").textContent = Notice.nosave; hook(); $("hookt").scrollIntoView({ block: "nearest" }) };
 // AI에게 맡기기: 세일 날을 말해 주지 않던 AI에게, 그날 아침 먼저 알려 달라고 시킨다. 챗GPT는 글이 채워진 채로 열리고, 다른 AI에는 복사해서 붙여 넣는다

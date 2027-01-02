@@ -161,13 +161,20 @@ class Pages(unittest.TestCase):
         for about, text in re.findall(r'<a class="g[rk]" href="[^"]+">(?:<span class="vh">([^<]+)</span>)?([^<]+)</a>', h):
             self.assertTrue(about.strip() and "GenRank" in about + text and "위" in about + text, (about, text))
 
+    def test_cite_goes_to_the_page(self):
+        """출처 줄은 GenRank.com 첫 쪽이 아니라 그 자료가 나온 질문이나 카테고리 쪽으로 간다 (답 4천 개를 모두 센 수만 첫 쪽)"""
+        import re
+        for p, h in self.html.items():
+            for m in re.findall(r'<p class="cite">(?:출처|AI마다 1위|적어도[^:]*): <a href="([^"]+)"', h):
+                self.assertRegex(m, r"genrank\.com/ko-kr/[qc]/.", p)
+
     def test_regret(self):
         """지금 사면 아까운 것: 1위 물건의 세일 날짜와 AI 답 원문을 겹쳐 센 수가 화면에 그대로 있다"""
         L, n, told = self.site.regret()
         near = [i["id"] for i in self.site.items if i["s"] and 0 < self.site.wait(i["s"]) <= 30]
         self.assertEqual(sorted(near), sorted(i["id"] for i in L))
         box = self.html["/"].split('<section class="in far dear">')[1].split("</section>")[0]
-        for w in (f"지금 사면 아까운 것 {len(L)}가지", f"AI 답 {n:,}개 중", f"<b>{told:,}개</b>", '출처: <a href="https://www.genrank.com/ko-kr">GenRank.com</a>'):
+        for w in (f"지금 사면 아까운 것 {len(L)}가지", f"AI 답 {n:,}개 중", f"<b>{told:,}개</b>", '출처: <a href="https://www.genrank.com/ko-kr/q/'):
             self.assertIn(w, box)
 
     def test_now(self):
